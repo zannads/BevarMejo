@@ -11,6 +11,7 @@ git --version
 BRANCH="master"
 REPRODUCIBILITY=false
 BUILD_EPANET=false
+QUIET_EPANET=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --dev)
@@ -23,6 +24,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --build-epanet)
             BUILD_EPANET=true
+            shift
+            ;;
+        --latest-quiet)
+            QUIET_EPANET=true
             shift
             ;;
         *)
@@ -46,42 +51,62 @@ if [ $BUILD_EPANET ]; then
     cmake --build "./build"
 fi
 
-if [ "$REPRODUCIBILITY" = true ]; then
+if [ "$REPRODUCIBILITY" = true ] || [ "$QUIET_EPANET" = true ]; then
     # If reproducibility mode on, prepare also the other worktrees
-    echo "Reproducibility mode enabled. Preparing also older EPANET versions on their own worktrees"
+    echo "Reproducibility/quiet mode enabled. Preparing various EPANET versions on their own worktrees."
 
     # if my remote has not been added yet, add it (necessary for the branches)
     if ! git remote | grep -q '^worktree-src$'; then
         git remote add --tags worktree-src git@github.com:zannads/EPANET.git
     fi
 
-    git fetch worktree-src
+    git fetch worktree-src --tags
 
-    # If the worktree folder has not been made ready, prepare it
-    if [ ! -d ../EPANET.beme ]; then
-        mkdir ../EPANET.beme
-    fi
+    mkdir -p ../EPANET.beme
 
     # Function to create the EPANET worktrees with my naming convention
     create_EPANET_worktree() {
-        local ver=$1
-        local dir="../EPANET.beme/${ver}"
+        local version=$1
+        local directory="../EPANET.beme/${version}"
+        
+        # Forward extra arg to the build system
+        local cmake_policy_arg="${2:-}"
 
-        if [ -d "$dir" ]; then
-        git worktree remove "$dir"
+        if [ -d "$directory" ]; then
+            git worktree remove --force "$directory"
         fi
-        git worktree add -f "$dir" "beme/en-v$ver"
+        
+        if [ "$version" = "quiet" ]; then
+            local git_target="beme/en-quiet"
+
+            git worktree add --force "$directory" "$git_target"
+        else
+            local git_target="beme/en-v${version}" # <- targets the branch when we need
+            # the "quiet" version of the old version. If we use the tag, we get
+            # the original EPANET at that version:
+            # local git_target="beme-EN_v${version}"
+
+            git worktree add --detach --force "$directory" "$git_target"
+        fi
 
         if [ $BUILD_EPANET ]; then
-            cmake -B "$dir/build" -S "$dir"
-            cmake --build "$dir/build"
+            cmake -B "$directory/build" -S "$directory" \
+                "-DCMAKE_BUILD_TYPE:STRING=Release" \
+                $cmake_policy_arg
+            cmake --build "$directory/build" --config Release
         fi
     }
 
     # Actually checkout the worktrees
-    create_EPANET_worktree "25.9.30"
-    create_EPANET_worktree "24.12.21"
-    create_EPANET_worktree "24.6.18"  
+    if [ "$REPRODUCIBILITY" = true ]; then
+        create_EPANET_worktree "25.9.30"
+        create_EPANET_worktree "24.12.21" "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+        create_EPANET_worktree "24.6.18" "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+    fi
+
+    if [ "$QUIET_EPANET" = true ]; then
+        create_EPANET_worktree "quiet"
+    fi
 fi
 
 # EPANET setup completed.
@@ -91,23 +116,26 @@ cd ../../../ # Move back to main folder
 
 # Function to build bemelib with CMake (with my naming convention)
 build_beme_cmake() {
-    local ver=$1
-    local dir="./releases/${ver}"
+    local version=$1
+    local directory="./releases/${version}"
 
     # Clean out the folder before building (if exists)
-    if [ -d "$dir" ]; then
-        rm -r "$dir"
+    if [ -d "$directory" ]; then
+        rm -r "$directory"
     fi
 
     # Set extra argument if reproducibility mode is enabled
-    local extra_arg=""
-    if [ "$REPRODUCIBILITY" = true ]; then
-        extra_arg="-DREPRODUCIBILITY_MODE=ON"
+    local extra_args=()
+    if [ "$version" = "latest" ] && [ "$QUIET_EPANET" = true ]; then
+        extra_args="-DUSE_BEME_EPANET_FORK=ON"
     fi
 
     # Configure and build the projet
-    cmake -B "$dir" -S ./bemelib "-DPROJECT_VERSION:STRING=${ver}" $extra_arg
-    cmake --build "$dir"
+    cmake -B "$directory" -S ./bemelib \
+        "-DPROJECT_VERSION:STRING=${version}" \
+        "-DCMAKE_BUILD_TYPE:STRING=Release" \
+        "${extra_args[@]}"
+    cmake --build "$directory" --config Release
 }
 
 # Actually build the default (latest) version of bemelib

@@ -53,6 +53,12 @@ elseif(BEME_VERSION_INT LESS 251200)
   message(WARNING "Using EPANET previous version (24-12-21). Results differ from latest.")
 endif()
 
+if(BEME_VERSION_INT LESS BEME_LATEST_VERSION_INT)
+    set(BEME_USE_PINNED_EN_WORKTREE ON)
+else()
+    set(BEME_USE_PINNED_EN_WORKTREE OFF)
+endif()
+
 # Add version-specific preprocessor definitions
 add_compile_definitions(
     BEME_VERSION_INT=${BEME_VERSION_INT}
