@@ -1,6 +1,6 @@
-import importlib.resources
 try:
-    __version__ = importlib.resources.files("pybeme").joinpath("VERSION").read_text().strip()
+    from importlib.metadata import version
+    __version__ = version("pybeme")
 except Exception:
     __version__ = "unknown"
     
