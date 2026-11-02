@@ -71,13 +71,13 @@ message(STATUS "BèvarMéjo output files' keys style: ${OUT_STYLE}")
 # ------------------------------------------------------------------------------
 # Pagmo
 # ------------------------------------------------------------------------------
-find_package(Pagmo REQUIRED)
+find_package(Pagmo CONFIG REQUIRED)
 message(STATUS "Found Pagmo: ${Pagmo_DIR}")
 
 # ------------------------------------------------------------------------------
 # nlohmann_json
 # ------------------------------------------------------------------------------
-find_package(nlohmann_json 3.2.0 REQUIRED)
+find_package(nlohmann_json 3.2.0 CONFIG REQUIRED)
 message(STATUS "Found nlohmann_json ${nlohmann_json_VERSION}: ${nlohmann_json_DIR}")
 
 # ------------------------------------------------------------------------------
