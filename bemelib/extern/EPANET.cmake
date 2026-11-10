@@ -5,24 +5,30 @@
 # ------------------------------------------------------------------------------
 # Determine EPANET version tag and directory
 # ------------------------------------------------------------------------------
-option(USE_BEME_EPANET_FORK "Use the quiet EPANET worktree for optimization" OFF)
+option(BEME_EPANET_QUIET "Use the quiet EPANET worktree for optimization" OFF)
 
-if(NOT DEFINED EPANET_ROOT)
-  if(BEME_USE_PINNED_EN_WORKTREE)
+# When EPANET_ROOT is defined we override everything, when is not if in reproducibility mode
+# EPANET has to be in a specific subfolder. If the BEME_EPANET_QUIET is ON, then
+# EPANET is used from an alternative directory ending with "-quiet"
+if(DEFINED EPANET_ROOT)
+  set(EPANET_DIR "${EPANET_ROOT}")
+
+else()
+  set(EPANET_DIR "${CMAKE_CURRENT_LIST_DIR}/EPANET")
+
+  if(_BEME_REPRODUCIBILITY_ON)
     math(EXPR EN_YY "${BEME_EN_VERSION_INT} / 10000")
     math(EXPR EN_MM "(${BEME_EN_VERSION_INT} % 10000) / 100")
     math(EXPR EN_DD "${BEME_EN_VERSION_INT} % 100")
     set(EPANET_VERSION_TAG "${EN_YY}.${EN_MM}.${EN_DD}")
-    # Default: worktree in extern/EPANET.beme/
-    # Override with: -DEPANET_DIR=/custom/path
-    set(EPANET_DIR "${PROJECT_SOURCE_DIR}/extern/EPANET.beme/${EPANET_VERSION_TAG}")
-  elseif(USE_BEME_EPANET_FORK)
-    set(EPANET_DIR "${PROJECT_SOURCE_DIR}/extern/EPANET.beme/quiet")
-  else()
-    set(EPANET_DIR "${PROJECT_SOURCE_DIR}/extern/EPANET")
+    # worktree of reproducibility is in extern/EPANET.beme/{version}
+    set(EPANET_DIR "${EPANET_DIR}.beme/${EPANET_VERSION_TAG}")
   endif()
-else()
-  set(EPANET_DIR "${EPANET_ROOT}")
+
+  if(BEME_EPANET_QUIET)
+    set(EPANET_DIR "${EPANET_DIR}-quiet")
+  endif()
+  
 endif()
 
 # Verify worktree exists

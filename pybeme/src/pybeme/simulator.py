@@ -19,6 +19,7 @@ except ImportError:
     epyt_available = False
 
 from .utility import formulations_conversions as fc
+from .utility.epanet_versions import get_owa_epanet_version
 from .utility.bemelib_versions import get_bemelib_installed_releases, get_working_bemelib_release
 from ._config import get_beme_project_path
 
@@ -147,7 +148,7 @@ class Simulator:
             return self.networks
         
     if epyt_available:
-        def epanet_networks(self, remove_files: bool = True) -> list:
+        def epanet_networks(self, remove_files: bool = True, quiet_build=False) -> list:
             # Return the water network models
             # Run with the saveinp flag
             # List the inp files
@@ -156,12 +157,24 @@ class Simulator:
 
             # Get the release version to run the correct executable
             release_info = get_working_bemelib_release(self.data["bemelib_version"])
+            epanetlib_path = os.path.join(
+                get_beme_project_path(),
+                "bemelib",
+                "extern",
+                "EPANET.beme",
+                str(release_info.epanet_version)+("-quiet" if quiet_build else ""),
+                "build",
+                "lib",
+                "libepanet2.dylib"
+            )
 
             networks = []
             for inp_file in inp_files:
-                enet = epanet(inp_file, version=2.3, ph=True, loadfile=True,
-                              customlib=os.path.join(get_beme_project_path(), "bemelib", "extern", "EPANET.beme", str(release_info.epanet_version)[1:], "build", "lib", "libepanet2.dylib"),
-                              display_msg=True, display_warnings=True)
+                enet = epanet(inp_file, ph=True, loadfile=True,
+                              version=get_owa_epanet_version(release_info.epanet_version),
+                              customlib=epanetlib_path,
+                              display_msg=True, display_warnings=True
+                )
                 networks.append(enet)
                 if remove_files:
                     os.remove(inp_file)
