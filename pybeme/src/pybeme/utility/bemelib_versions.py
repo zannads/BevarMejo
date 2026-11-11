@@ -5,13 +5,13 @@ import subprocess
 from packaging import version
 V = version.Version
 
-from .._config import get_beme_project_path
+from .._config import get_beme_project_path, get_use_quiet_builds
 
 def get_bemelib_release_compat_versions(version_dir: pathlib.Path):
     try:
         # Run the command: beme-sim --compat-range
         result = subprocess.run(
-            [str(version_dir)+"/cli/beme-sim", "--compat-range"],
+            [str(version_dir/"bin"/"beme-sim"), "--compat-range"],
             capture_output=True,
             text=True,    # Automatically decodes bytes to string
             check=True    # Raises an error if the C++ code crashes
@@ -44,7 +44,7 @@ def get_bemelib_release_epanet_versions(version_dir: pathlib.Path):
     try:
         # Run the command: beme-sim --epanet-version
         result = subprocess.run(
-            [str(version_dir)+"/cli/beme-sim", "--epanet-version"],
+            [str(version_dir/"bin"/"beme-sim"), "--epanet-version"],
             capture_output=True,
             text=True,    # Automatically decodes bytes to string
             check=True    # Raises an error if the C++ code crashes
@@ -83,9 +83,18 @@ class BeMelibReleaseInfo:
     epanet_owa_version: float
     compat_range: tuple[V, V]
 
-def get_bemelib_installed_releases():
+def get_bemelib_installed_releases() -> set[BeMelibReleaseInfo]:
     """
-    Returns a dictionary with the bemelib releases installed on the beme project path.
+    Return the bemelib releases installed in the project's 'releases' folder.
+
+    Args:
+        
+    Returns:
+        set[BeMelibReleaseInfo]: Releases whose executable could be queried
+            successfully. Folders that fail are skipped with a printed warning.
+
+    Raises:
+        RuntimeError: If the project has no 'releases' folder.
     """
 
     beme_dir = get_beme_project_path()
@@ -96,8 +105,17 @@ def get_bemelib_installed_releases():
                 "Path doesn't contain the 'releases' folder",
                 f"Path: '{beme_dir}'"
             )
-    
-    releases = [item for item in releases_dir.iterdir() if item.is_dir()]
+
+    releases:list[pathlib.Path] = []
+    for item in releases_dir.iterdir():
+        if not item.is_dir():
+            continue
+        if not get_use_quiet_builds() and item.name.endswith("-quiet"):
+            continue
+        if get_use_quiet_builds() and not item.name.endswith("-quiet"):
+            continue
+
+        releases.append(item)
 
     installed_releases: set[BeMelibReleaseInfo] = set()
     for release in releases:
@@ -126,30 +144,40 @@ def get_bemelib_installed_releases():
     return installed_releases
 
 
-def get_working_bemelib_release(problem_version: str):
+def get_working_bemelib_release(
+        problem_version: str | V,
+    ) -> BeMelibReleaseInfo:
     """
-    Given a problem version (as int or string), returns the appropriate release version
-    based on the version compatibility ranges.
-    
+    Find the installed bemelib release able to run a given problem version.
+
+    A release is selected when the problem version falls inside its
+    compatibility range (as reported by `beme-sim --compat-range`).
+
     Args:
-        problem_version: The version number of the problem file, either as int (e.g., 250200) 
-                        or string (e.g., 'v25.02.0')
+        problem_version: Version of the problem file, either as a string
+            (e.g. 'v25.2.0' or '25.2.0') or as a `packaging.version.Version`.
         
     Returns:
-        str: The release version that can run this problem in format 'release/XX.XX.XX'
+        BeMelibReleaseInfo: The first matching release found in the project's
+            'releases' folder.
+
+    Raises:
+        RuntimeError: If no installed release is compatible with the version.
     """
-    # Convert string version to integer if needed
-    if isinstance(problem_version, str) and problem_version.startswith('v'):
-        # Remove 'v' prefix and split by dots
-        ver = version.parse(problem_version[1:])
-        
-    releases = get_bemelib_installed_releases()
+    ver = (version.parse(problem_version.lstrip("v"))
+           if isinstance(problem_version, str) else problem_version)
+
+    # Sorted by (version, name) so the choice never depends on set order
+    releases = sorted(
+        get_bemelib_installed_releases(),
+        key=lambda r: (r.version, r.name),
+    )
 
     for release in releases:
         min_v, max_v = release.compat_range
         if min_v <= ver <= max_v:
             return release
-        
+
     raise RuntimeError(
         "Impossible to find a working release of bemelib in the set project path."
     )

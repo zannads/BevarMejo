@@ -15,7 +15,7 @@ QUIET_EPANET=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --dev)
-            BRANCH="dev/main"
+            BRANCH="dev/restarting"
             shift
             ;;
         --reproducibility)
@@ -117,17 +117,18 @@ cd ../../../ # Move back to main folder
 # Function to build bemelib with CMake (with my naming convention)
 build_beme_cmake() {
     local version=$1
-    local directory="./releases/${version}"
-
-    # Clean out the folder before building (if exists)
-    if [ -d "$directory" ]; then
-        rm -r "$directory"
-    fi
+    local directory="./bemelib/builds/releases/${version}"
 
     # Set extra argument if reproducibility mode is enabled
     local extra_args=()
     if [ "$QUIET_EPANET" = true ]; then
         extra_args="-DBEME_EPANET_QUIET=ON"
+        directory+="-quiet"
+    fi
+
+    # Clean out the folder before building (if exists)
+    if [ -d "$directory" ]; then
+        rm -r "$directory"
     fi
 
     # Configure and build the projet

@@ -141,9 +141,14 @@ def setup_callbacks(app, experiments):
 
         net = experiments[expname].simulator(final_indv_coord).epanet_networks()[0]
 
-        print(net.getLinkCount())
         # How to render it on dash?? https://plotly.com/blog/dash-matplotlib/
-        fig_net_matplotlib=net.plot(title='Network', nodesID=True, linksID=True)
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore",
+                message="FigureCanvasAgg is non-interactive",
+                category=UserWarning,
+            )
+            fig_net_matplotlib = net.plot(title='Network', nodesID=True, linksID=True)
         buf=BytesIO()
         fig_net_matplotlib.savefig(buf, format='png')
         # fig_net_matplotlib.savefig('.tmp/network.png', format='png')
@@ -156,7 +161,6 @@ def setup_callbacks(app, experiments):
         fig_res=subplots.make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.1, subplot_titles=('Patterns', 'Pressure [m]', 'Flow [m3/s]'))
 
         # Run the simulation
-        print(net.getLinkCount())
         hres = net.getComputedHydraulicTimeSeries()
 
         # def remove_epanet_temp_files():
@@ -247,6 +251,9 @@ def main():
         
     # Get experiments directory from first argument
     experiments_dir = sys.argv[1]
+
+    # set the use of quiet or not library
+    pybeme.set_use_quiet_builds(False)
     
     # Load experiments
     experiments = pybeme.load_experiments(experiments_dir, verbose=False)

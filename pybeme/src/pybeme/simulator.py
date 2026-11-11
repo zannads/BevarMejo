@@ -79,8 +79,9 @@ class Simulator:
 
         # Get the release version to run the correct executable
         release_info = get_working_bemelib_release(self.data["bemelib_version"])
+        release_sim_exe = release_info.full_path / "bin" / "beme-sim"
 
-        command = f'{release_info.full_path}/cli/beme-sim {simu_filepath} {cli_flags} --savefv --savemetrics'
+        command = f'{release_sim_exe} {simu_filepath} {cli_flags} --savefv --savemetrics'
 
         # Run the command
         simre = subprocess.run(command, shell=True, check=False, capture_output=True, text=True)
@@ -147,7 +148,7 @@ class Simulator:
             return self.networks
         
     if epyt_available:
-        def epanet_networks(self, remove_files: bool = True, quiet_build=False) -> list[epanet]:
+        def epanet_networks(self, remove_files: bool = True) -> list[epanet]:
             # Return the water network models
             # Run with the saveinp flag
             # List the inp files
@@ -161,16 +162,7 @@ class Simulator:
             for inp_file in inp_files:
                 enet = epanet(inp_file, ph=True, loadfile=True,
                     version=release_info.epanet_owa_version,
-                    customlib = os.path.join(
-                        get_beme_project_path(),
-                        "bemelib",
-                        "extern",
-                        "EPANET.beme",
-                        str(release_info.epanet_beme_version)+("-quiet" if quiet_build else ""),
-                        "build",
-                        "lib",
-                        "libepanet2.dylib"
-                    ),
+                    customlib = str(release_info.full_path / "lib" / "libepanet2.dylib"),
                     display_msg=True,
                     display_warnings=True,
                 )
