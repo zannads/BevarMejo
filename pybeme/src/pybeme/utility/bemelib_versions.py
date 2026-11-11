@@ -63,13 +63,24 @@ def get_bemelib_release_epanet_versions(version_dir: pathlib.Path):
             f"Stderr: {e.stderr}"
         ) from e
     
+def get_owa_epanet_version(beme_epanet_version: str | V):
+    if isinstance(beme_epanet_version, str):
+        v = version.parse(beme_epanet_version)
+    else:
+        v = beme_epanet_version
+
+    if v < V("25.7.17"):
+        return 2.2
+    else:
+        return 2.3
 
 @dataclass(frozen=True)
 class BeMelibReleaseInfo:
     name: str
     version: V
     full_path: pathlib.Path
-    epanet_version: V
+    epanet_beme_version: V
+    epanet_owa_version: float
     compat_range: tuple[V, V]
 
 def get_bemelib_installed_releases():
@@ -93,14 +104,16 @@ def get_bemelib_installed_releases():
         try:
             compat_range = get_bemelib_release_compat_versions( release )
             effective_ver = compat_range[1] # max compatible version is this executable version
-            epanet_ver = get_bemelib_release_epanet_versions( release )
+            epanet_beme_ver = get_bemelib_release_epanet_versions( release )
+            epanet_owa_ver = get_owa_epanet_version(epanet_beme_ver)
 
             installed_releases.add(
                 BeMelibReleaseInfo(
                     name=release.name,
                     version=effective_ver,
                     full_path=release,
-                    epanet_version=epanet_ver,
+                    epanet_beme_version=epanet_beme_ver,
+                    epanet_owa_version=epanet_owa_ver,
                     compat_range=compat_range
                 )
             )
@@ -140,3 +153,12 @@ def get_working_bemelib_release(problem_version: str):
     raise RuntimeError(
         "Impossible to find a working release of bemelib in the set project path."
     )
+
+def is_latest_bemelib_release(v: BeMelibReleaseInfo | V | str) -> bool:
+    if isinstance(v, BeMelibReleaseInfo):
+        v = v.version
+    elif isinstance(v, str):
+        v = V(v.lstrip("v"))
+
+    releases = get_bemelib_installed_releases()
+    return (len(releases)>0) and (v == max(r.version for r in releases))
