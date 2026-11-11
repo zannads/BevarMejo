@@ -68,13 +68,16 @@ WaterDistributionSystem::WaterDistributionSystem(const fsys::path& inp_file, std
             EN_close(a_ph);
             EN_deleteproject(a_ph);
 
+#ifndef BEME_EPANET_QUIET
             std::cout << "EPANET project deleted\n";
+#endif
         }
     });
-    
+#ifdef BEME_EPANET_QUIET
     errorcode = EN_setreport(this->ph(), "SUMMARY NO");
     errorcode = EN_setreport(this->ph(), "STATUS NO");
     errorcode = EN_setreport(this->ph(), "MESSAGES NO");
+#endif
 
     // Do everything you need to do on your Project before loading the network
     if (preprocessf)

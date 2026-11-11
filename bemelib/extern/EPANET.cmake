@@ -27,6 +27,7 @@ else()
 
   if(BEME_EPANET_QUIET)
     set(EPANET_DIR "${EPANET_DIR}-quiet")
+    add_compile_definitions(BEME_EPANET_QUIET)
   endif()
   
 endif()
