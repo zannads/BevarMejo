@@ -165,7 +165,6 @@ auto solve_hydraulics(bevarmejo::WaterDistributionSystem& a_wds, const HydSimSet
     {
         int errorcode = EN_runH(ph, &t);
 
-#if BEME_VERSION_INT < 240401
         // If you save only the reporting time steps (as EPANET and wntr do) instead of all hydraulic steps,
         // you may get an incorrect estimate of the energy leaving the system. This happens because EPANET
         // can insert extra time steps in the simulation. When energy is calculated as Flow x Head x TimeStep,
@@ -174,10 +173,7 @@ auto solve_hydraulics(bevarmejo::WaterDistributionSystem& a_wds, const HydSimSet
         // This is correctly done for the ENERGY property in EPANET, but if you compute any metric integrating through time 
         // a variable of a network element (e.g., the volume of undelivered demand of a node), you will get a wrong estimate.
         // Until v24.04.00, the default behaviour was to save only the reporting time steps.
-        if (t % a_settings.report_resolution() == 0)
-        {
-#endif
-        // Retrieve_results guarantees that all results were written or none.
+
         detail::retrieve_results(errorcode, t, a_wds, res);
 
         // In early termination mode, a warning is sufficient to stop the simulation.
@@ -187,10 +183,6 @@ auto solve_hydraulics(bevarmejo::WaterDistributionSystem& a_wds, const HydSimSet
         {
             break;
         }
-
-#if BEME_VERSION_INT < 240401
-        }
-#endif
       
         errorcode = EN_nextH(ph, &delta_t);
         assert(errorcode < 100);

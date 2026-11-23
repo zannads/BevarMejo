@@ -39,7 +39,7 @@ include(cmake/LatestVersionConfig.cmake)
 # ------------------------------------------------------------------------------
 # START OF THE MAIN CMAKE FILE
 # ------------------------------------------------------------------------------
-project ("BèvarMéjo" VERSION ${PROJECT_VERSION})
+project ("BèvarMéjo" VERSION ${BEME_LATEST_VERSION_STR})
 
 include(cmake/ValidVersionConfig.cmake)
 

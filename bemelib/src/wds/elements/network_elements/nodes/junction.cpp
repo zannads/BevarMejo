@@ -199,10 +199,9 @@ void Junction::__retrieve_EN_results()
         "Junction ID: ", m__name);
     emitter_flow = epanet::convert_flow_to_L_per_s(ph, emitter_flow);
 
-#if BEME_VERSION_INT >= 250200
     // After v25.02.00 we started using a new EPANET version (Commit at 2024/07/12).
     // This new version allows to retireve a couple more info from the API.
-    // Mainly the leakage and the ...
+    // Mainly the leakage and other types of flows.
     double leakage_flow = 0.0;
     errorcode = EN_getnodevalue(ph, m__en_index, EN_LEAKAGEFLOW, &leakage_flow);
     beme_throw_if_EN_error(errorcode,
@@ -210,20 +209,15 @@ void Junction::__retrieve_EN_results()
         "Error originating from the EPANET API while retrieving value: EN_LEAKAGEFLOW",
         "Junction ID: ", m__name);
     leakage_flow = epanet::convert_flow_to_L_per_s(ph, leakage_flow);
-#endif
     
     // If a Junction with a demand is experiencing a negative pressure with a DDA,
     // the demand was not satisfied and it should go as a demand undelivered.
     // This is equivalent to check if the warning flag of EPANET is set to 6.
     double outflow = m__outflow.when_t(t);
-#if BEME_VERSION_INT <241100
-    // HOTFIX, a junction must not experience negative pressure, head could be
-    // slighlty above zero, but below the elevation and water would not flow out.
-    // A simple oversight in the code, that may have caused wrong calculations in the past.
-    if (ph->hydraul.DemandModel == DDA && outflow > 0 &&  m__head.when_t(t) < 0)
-#else
+    // Before v24.11.0, I was uncorrectly comparing head < 0 when it should be 
+    // head < elevation to check that pressure is not negative. Simple oversight
+    // with no implication on Anytown, but still an error.
     if (ph->hydraul.DemandModel == DDA && outflow > 0 &&  m__head.when_t(t) < m__elevation)
-#endif
     {
         m__demand.commit(t, outflow);
         m__consumption.commit(t, 0);
@@ -231,11 +225,7 @@ void Junction::__retrieve_EN_results()
     }
     else
     {
-#if BEME_VERSION_INT >= 250200
         m__consumption.commit(t, outflow - emitter_flow - leakage_flow);
-#else
-        m__consumption.commit(t, outflow - emitter_flow);
-#endif
         m__undelivered_demand.commit(t, undeliv);
         m__demand.commit(t, m__consumption.when_t(t) + m__undelivered_demand.when_t(t));
     }

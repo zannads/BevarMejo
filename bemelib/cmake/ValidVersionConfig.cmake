@@ -3,12 +3,6 @@
 math(EXPR BEME_VERSION_INT 
     "${PROJECT_VERSION_MAJOR} * 10000 + ${PROJECT_VERSION_MINOR} * 100 + ${PROJECT_VERSION_PATCH}")
 
-if(BEME_VERSION_INT EQUAL BEME_LATEST_VERSION_INT)
-    set(_BEME_REPRODUCIBILITY_ON FALSE)
-else()
-    set(_BEME_REPRODUCIBILITY_ON TRUE)
-endif()
-
 # Check that the project version is a valid version string (
 # in bounds/years, no BEME_PATCH version greater than 99, BEME_MINOR version is a valid month
 set(BEME_FIRST_VERSION_INT 230600)
@@ -34,8 +28,10 @@ elseif(BEME_VERSION_INT LESS 250200)
     set(BEME_MIN_VERSION_INT 241200)
 elseif(BEME_VERSION_INT LESS 251200)
     set(BEME_MIN_VERSION_INT 250200)
-else() # BEME_VERSION_INT >= 251200
+elseif(BEME_VERSION_INT LESS 261200)
     set(BEME_MIN_VERSION_INT 251200)
+else()
+    set(BEME_MIN_VERSION_INT 261200)
 endif()
 
 # ==============================================================================
@@ -48,16 +44,6 @@ endif()
 # ==============================================================================
 
 set(BEME_EN_VERSION_INT 250930) # DEFAULT: Commit at 2025-09-30 on Master (EPANET v2.3.3)
-
-if(BEME_VERSION_INT LESS 250200)
-  # Before February 2025, we were using EPANET with the commit at 18th June 2024
-  set(BEME_EN_VERSION_INT 240618)
-  message(WARNING "Using EPANET previous version (24-06-18). Results differ from latest.")
-elseif(BEME_VERSION_INT LESS 251200)
-  # Before December 2025 we were using EPANET with the commit at 21st December 2024
-  set(BEME_EN_VERSION_INT 241221)
-  message(WARNING "Using EPANET previous version (24-12-21). Results differ from latest.")
-endif()
 
 # Add version-specific preprocessor definitions
 add_compile_definitions(
