@@ -3,6 +3,12 @@
 math(EXPR BEME_VERSION_INT 
     "${PROJECT_VERSION_MAJOR} * 10000 + ${PROJECT_VERSION_MINOR} * 100 + ${PROJECT_VERSION_PATCH}")
 
+if(BEME_VERSION_INT EQUAL BEME_LATEST_VERSION_INT)
+    set(_BEME_REPRODUCIBILITY_ON FALSE)
+else()
+    set(_BEME_REPRODUCIBILITY_ON TRUE)
+endif()
+
 # Check that the project version is a valid version string (
 # in bounds/years, no BEME_PATCH version greater than 99, BEME_MINOR version is a valid month
 set(BEME_FIRST_VERSION_INT 230600)

@@ -4,6 +4,7 @@ import warnings
 
 # Internal state
 _BEME_PROJ__PATH = None
+_USE_QUIET_BUILDS = False
 
 def set_beme_project_path(path: str):
     """
@@ -57,3 +58,14 @@ def get_beme_project_path():
         return fallback
 
     raise RuntimeError("Beme project directory not found. Use 'set_beme_project_path()' to point to it.")
+
+def set_use_quiet_builds(value: bool):
+    """Select whether bemelib releases built with quiet EPANET ('-quiet' folders) are used."""
+    global _USE_QUIET_BUILDS
+    _USE_QUIET_BUILDS = bool(value)
+
+def get_use_quiet_builds() -> bool:
+    # Environment variable is the fallback when not set explicitly
+    if _USE_QUIET_BUILDS:
+        return True
+    return os.getenv("BEME_USE_QUIET_BUILDS", "").lower() in ("1", "true", "yes")

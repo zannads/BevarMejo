@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.12'",
@@ -568,7 +568,7 @@ wheels = [
 
 [[package]]
 name = "pybeme"
-version = "26.1.0"
+version = "26.11.0"
 source = { editable = "." }
 dependencies = [
     { name = "epyt" },
@@ -579,7 +579,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "epyt", specifier = ">=1.2.2" },
+    { name = "epyt", specifier = "==1.2.2" },
     { name = "numpy", specifier = ">=2.4.0" },
     { name = "packaging", specifier = ">=25.0" },
     { name = "plotly", specifier = ">=6.5.0" },
