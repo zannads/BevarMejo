@@ -30,11 +30,9 @@ error_cases=(
 )
 
 # Create log directory if it doesn't exist
-if [[ ! -d "$HOME/var" ]]; then
-    mkdir "$HOME/var"
-fi
-if [[ ! -d "$HOME/var/log" ]]; then
-    mkdir "$HOME/var/log"
+log_dir="$HOME/.local/var/log/bevarmejo-tests"
+if [[ ! -d $log_dir ]]; then
+    mkdir -p "${log_dir}"
 fi
 
 success=true
@@ -48,15 +46,15 @@ run_test() {
     local variation=$3
     local expected_result=$4
     
-    local version_dir=$bevarmejo_dir/releases/$version
-    local bemesim=$version_dir/cli/beme-sim
+    local version_dir=$bevarmejo_dir/releases/beme-$version-macos-arm64
+    local bemesim=$version_dir/bin/beme-sim
     local bemedata=$HOME/data/.bevarmejo-test/experiments
     local filename=$(printf "bemesim__%03d-%d" $experiment $variation)
     
     # Debug output
     echo "  Testing: $filename.json"
     
-    local output_file="$HOME/var/log/output_${version}_${filename}.log"
+    local output_file="${log_dir}/output_${version}_${filename}.log"
     echo "    Running command..."
     $bemesim $bemedata/$filename.json > $output_file 2>&1
     local result=$?
