@@ -426,3 +426,4 @@ docs/git-ignore-docs
 
 # For the worktrees of the EPANET git submodule
 bemelib/extern/EPANET.beme/
+bemelib/extern/EPANET-quiet/
