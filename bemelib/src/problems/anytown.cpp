@@ -40,21 +40,12 @@ namespace anytown {
 
 namespace io::key
 {
-#if BEME_VERSION_INT < 240601
-static constexpr bemeio::AliasedKey at_inp {"WDS inp", "AT inp"}; // "WDS inp", "AT inp"
-static constexpr bemeio::AliasedKey at_subnets {"WDS UDEGs", "AT subnets"}; // "WDS UDEGs", "AT subnets"
-static constexpr bemeio::AliasedKey exi_pipe_opts {"Existing pipe options"}; // "Existing pipe options"
-static constexpr bemeio::AliasedKey new_pipe_opts {"New pipe options"}; // "New pipe options"
-static constexpr bemeio::AliasedKey tank_opts {"Tank costs", "Tank options"}; // "Tank costs", "Tank options"
-static constexpr bemeio::AliasedKey opers {"Operations", "Pump group operations"}; // "Operations", "Pump group operations"
-#else
 static constexpr bemeio::AliasedKey at_inp {"AT inp"}; // "AT inp"
 static constexpr bemeio::AliasedKey at_subnets {"AT subnets"}; // "AT subnets"
 static constexpr bemeio::AliasedKey exi_pipe_opts {"Existing pipe options"}; // "Existing pipe options"
 static constexpr bemeio::AliasedKey new_pipe_opts {"New pipe options"}; // "New pipe options"
 static constexpr bemeio::AliasedKey tank_opts {"Tank options"}; // "Tank options"
 static constexpr bemeio::AliasedKey opers {"Pump group operations"}; // "Pump group operations"
-#endif
 static constexpr bemeio::AliasedKey max_vel{"Pipe max velocity"}; // "Pipe max velocity"
 static constexpr bemeio::AliasedKey cap_cost{"Additional capital cost"}; // "Additional capital cost"
 static constexpr bemeio::AliasedKey ds_fail_sols{"N ds failed sols"}; // "N ds failed sols"
@@ -1614,12 +1605,9 @@ auto fnt1::apply_dv__tanks(
 		// The riser has a well defined length, diameter could be a dv, but I fix it to 16 inches for now
 		auto riser_id = std::string("Ris_")+std::to_string(i);
 
-#if BEME_VERSION_INT < 241200
-		auto& riser = anytown.install_pipe(riser_id, new_tank_id, junction_id);
-#else
-		// We changed the direction because the riser RISES from the junction to the tank.
+		// In v24.12.0, we changed the direction because the riser RISES from 
+		// the junction to the tank. This produces slightly different results.
 		auto& riser = anytown.install_pipe(riser_id, junction_id, new_tank_id);
-#endif
 
 		riser.diameter(16.0*MperFT/12*1000);
 		riser.length(bevarmejo::anytown::riser_length__ft*MperFT);
@@ -1627,11 +1615,7 @@ auto fnt1::apply_dv__tanks(
 
 		// do it again in EPANET
 		int riser_idx = 0;
-#if BEME_VERSION_INT < 241200
-		errco = EN_addlink(anytown.ph(), riser_id.c_str(), EN_PIPE, new_tank_id.c_str(), junction_id.c_str(), &riser_idx);
-#else
 		errco = EN_addlink(anytown.ph(), riser_id.c_str(), EN_PIPE, junction_id.c_str(), new_tank_id.c_str(), &riser_idx);
-#endif
 		assert(errco <= 100);
 
 		errco = EN_setpipedata(anytown.ph(), riser_idx,

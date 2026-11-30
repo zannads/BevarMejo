@@ -1,27 +1,24 @@
 #!/bin/bash
 set -e
 
+# We need to execute this script from the reopository root. The script should 
+# be in the 'scripts' directory.
+# We use `cd folder && pwd` to enter the directory and print its absolute path.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$ROOT_DIR"
+
 # This is mandatory software
 cmake --version
 git --version
 
-# Parse arguments: two things can be done at this moment:
-# 1. dev mode [--dev flag]
-# 2. reproducibility mode (builds all previous releases) [--reproducibility flag]
-BRANCH="master"
-REPRODUCIBILITY=false
+# Parse arguments to trigger the following behaviours:
+# 1. build EPANET on its own too [--build-epanet flag]
+# 2. use the quiet EPANET variant [--quiet flag]
 BUILD_EPANET=false
 QUIET_EPANET=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --dev)
-            BRANCH="dev/restarting"
-            shift
-            ;;
-        --reproducibility)
-            REPRODUCIBILITY=true
-            shift
-            ;;
         --build-epanet)
             BUILD_EPANET=true
             shift
@@ -37,16 +34,12 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-cd .. # Move out of the scripts folder
-
-git checkout $BRANCH
-
 # Prepare the submodule and add my remote to have the extra branches
 git submodule init
 git submodule update
-cd bemelib/extern/EPANET
+cd "$ROOT_DIR/bemelib/extern/EPANET"
 
-# Function to build EPANET on a given directory
+# Function to build EPANET on a given directory
 build_EPANET() {
     local directory=$1
     # Forward extra arg to the build system
@@ -81,10 +74,8 @@ create_EPANET_worktree() {
     git worktree add --detach --force "$directory" "$git_target"
 }
 
-if [ "$REPRODUCIBILITY" = true ]; then
-    # If reproducibility mode on, prepare also the other worktrees
-    echo "Reproducibility mode enabled. Preparing various EPANET versions on their own worktrees."
-
+# Actually build the latest based on the git submodule (let the function decide)
+if [ "$QUIET_EPANET" = true ]; then
     # if my remote has not been added yet, add it (necessary for the branches)
     if ! git remote | grep -q '^worktree-src$'; then
         git remote add --tags worktree-src git@github.com:zannads/EPANET.git
@@ -92,19 +83,6 @@ if [ "$REPRODUCIBILITY" = true ]; then
 
     git fetch worktree-src --tags
 
-    mkdir -p ../EPANET.beme
-
-    # Actually checkout the worktrees
-    create_EPANET_worktree "beme-EN_v24.6.18" "../EPANET.beme/24.6.18"
-    build_EPANET "../EPANET.beme/24.6.18" "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
-    create_EPANET_worktree "beme-EN_v24.12.21" "../EPANET.beme/24.12.21"
-    build_EPANET "../EPANET.beme/24.12.21" "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
-    create_EPANET_worktree "beme-EN_v25.9.30" "../EPANET.beme/25.9.30"
-    build_EPANET "../EPANET.beme/25.9.30"
-fi
-
-# Actually build the latest based on the git submodule (let the function decide)
-if [ "$QUIET_EPANET" = true ]; then
     create_EPANET_worktree "beme/en" "../EPANET"
 fi
 build_EPANET "../EPANET" 
@@ -112,7 +90,7 @@ build_EPANET "../EPANET"
 # EPANET setup completed.
 # ----------------------------
 
-cd ../../../ # Move back to main folder
+cd "$ROOT_DIR"
 
 # Function to build bemelib with CMake (with my naming convention)
 build_beme_cmake() {
@@ -133,19 +111,10 @@ build_beme_cmake() {
 
     # Configure and build the projet
     cmake -B "$directory" -S ./bemelib \
-        "-DPROJECT_VERSION:STRING=${version}" \
         "-DCMAKE_BUILD_TYPE:STRING=Release" \
         "${extra_args[@]}"
     cmake --build "$directory" --config Release
 }
-
-# If reproducibility mode on, build also the other versions
-if [ "$REPRODUCIBILITY" = true ]; then
-    versions=("24.4.0" "24.6.0" "24.10.99" "24.11.99" "25.1.99" "25.11.99")
-    for ver in "${versions[@]}"; do
-        build_beme_cmake "$ver"
-    done
-fi
 
 # Actually build the default (latest) version of bemelib
 build_beme_cmake "latest"
