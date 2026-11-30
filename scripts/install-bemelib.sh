@@ -5,8 +5,6 @@
 # Set QUIET_EPANET=true to package the quiet build.
 set -euo pipefail
 
-LATEST_VERSION="26.12.0"
-
 # resolve paths relative to the script so it can be run from anywhere
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -18,7 +16,8 @@ suffix=""
 
 if [ -z "$dest" ]; then
     dest="$beme_v"
-    [ "$dest" = latest ] && dest="$LATEST_VERSION"
+    # Read `version` from bemelib/vcpkg.json and parse it
+    [ "$dest" = latest ] && dest="$(jq -er '.version | select(type == "string" and length > 0)' ../bemelib/vcpkg.json)"
 fi
 
 beme_src="../bemelib/builds/releases/${beme_v}${suffix}/cli"
