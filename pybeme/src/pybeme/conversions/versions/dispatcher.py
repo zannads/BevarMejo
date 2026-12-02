@@ -21,6 +21,6 @@ def to_version(
     # Logic will go here
 
     # For now just chnage the version
-    converted.data["bemelib_version"] = str(requested_v)
+    converted.data["bemelib_version"] = "v"+str(requested_v)
 
     return converted
