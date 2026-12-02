@@ -1,17 +1,25 @@
 from dataclasses import dataclass
-import pathlib
+from pathlib import Path
 import subprocess
+from typing import Tuple
 
 from packaging import version
 V = version.Version
 
 from .._config import get_beme_project_path, get_use_quiet_builds
 
-def get_bemelib_release_compat_versions(version_dir: pathlib.Path):
+def _get_bemelib_compat_versions(
+        dir: str | Path,
+        subdir: str | Path,   
+    ) -> Tuple[V, V]:
+
+    dir = Path(dir)
+    sim_exe = dir / subdir / "beme-sim"
+
     try:
         # Run the command: beme-sim --compat-range
         result = subprocess.run(
-            [str(version_dir/"bin"/"beme-sim"), "--compat-range"],
+            [str(sim_exe), "--compat-range"],
             capture_output=True,
             text=True,    # Automatically decodes bytes to string
             check=True    # Raises an error if the C++ code crashes
@@ -21,7 +29,7 @@ def get_bemelib_release_compat_versions(version_dir: pathlib.Path):
         output = result.stdout.strip()
         if "-" not in output:
             raise RuntimeError(
-                f"Impossible to get the compatible versions for this beme executable: {version_dir}. "
+                f"Impossible to get the compatible versions for this beme executable: {dir}. "
                 f"We expect a range of versions in output but we got: '{output}'"
             )
 
@@ -33,18 +41,31 @@ def get_bemelib_release_compat_versions(version_dir: pathlib.Path):
         
     except subprocess.CalledProcessError as e:
         raise RuntimeError(
-            f"Impossible to get the compatible versions for this beme executable: {version_dir}. "
+            f"Impossible to get the compatible versions for this beme executable: {dir}. "
             "An error was raised while calling the beme executable.",
             f"Exit code: {e.returncode}\n"
             f"Stdout: {e.stdout}\n"
             f"Stderr: {e.stderr}"
         ) from e
+
+def get_bemelib_build_compat_versions(version_dir: str | Path):
+    return _get_bemelib_compat_versions(dir=version_dir, subdir="cli")
+
+def get_bemelib_release_compat_versions(version_dir: str | Path):
+    return _get_bemelib_compat_versions(dir=version_dir, subdir="bin")
+
+def _get_bemelib_epanet_version(
+        dir: str | Path,
+        subdir: str | Path,   
+    ) -> V:
+
+    dir = Path(dir)
+    sim_exe = dir / subdir / "beme-sim"
     
-def get_bemelib_release_epanet_versions(version_dir: pathlib.Path):
     try:
         # Run the command: beme-sim --epanet-version
         result = subprocess.run(
-            [str(version_dir/"bin"/"beme-sim"), "--epanet-version"],
+            [str(sim_exe), "--epanet-version"],
             capture_output=True,
             text=True,    # Automatically decodes bytes to string
             check=True    # Raises an error if the C++ code crashes
@@ -62,7 +83,13 @@ def get_bemelib_release_epanet_versions(version_dir: pathlib.Path):
             f"Stdout: {e.stdout}\n"
             f"Stderr: {e.stderr}"
         ) from e
-    
+
+def get_bemelib_build_epanet_version(version_dir: Path):
+    return _get_bemelib_epanet_version(dir=version_dir, subdir="cli")
+
+def get_bemelib_release_epanet_version(version_dir: Path):
+    return _get_bemelib_epanet_version(dir=version_dir, subdir="bin")
+
 def get_owa_epanet_version(beme_epanet_version: str | V):
     if isinstance(beme_epanet_version, str):
         v = version.parse(beme_epanet_version)
@@ -78,10 +105,41 @@ def get_owa_epanet_version(beme_epanet_version: str | V):
 class BeMelibReleaseInfo:
     name: str
     version: V
-    full_path: pathlib.Path
+    full_path: Path
     epanet_beme_version: V
     epanet_owa_version: float
     compat_range: tuple[V, V]
+    _is_build: bool
+
+    @classmethod
+    def from_build_dir(cls, build_dir: Path) -> "BeMelibReleaseInfo":
+        compat_range = get_bemelib_build_compat_versions(build_dir)
+        epanet_beme_ver = get_bemelib_build_epanet_version(build_dir)
+
+        return cls(
+            name=build_dir.name,
+            version=compat_range[1],
+            full_path=build_dir,
+            epanet_beme_version=epanet_beme_ver,
+            epanet_owa_version=get_owa_epanet_version(epanet_beme_ver),
+            compat_range=compat_range,
+            _is_build=True,
+        )
+
+    @classmethod
+    def from_release_dir(cls, release_dir: Path) -> "BeMelibReleaseInfo":
+        compat_range = get_bemelib_release_compat_versions(release_dir)
+        epanet_beme_ver = get_bemelib_release_epanet_version(release_dir)
+
+        return cls(
+            name=release_dir.name,
+            version=compat_range[1],
+            full_path=release_dir,
+            epanet_beme_version=epanet_beme_ver,
+            epanet_owa_version=get_owa_epanet_version(epanet_beme_ver),
+            compat_range=compat_range,
+            _is_build=False,
+        )
 
 def get_bemelib_installed_releases() -> set[BeMelibReleaseInfo]:
     """
@@ -106,7 +164,7 @@ def get_bemelib_installed_releases() -> set[BeMelibReleaseInfo]:
                 f"Path: '{beme_dir}'"
             )
 
-    releases:list[pathlib.Path] = []
+    releases:list[Path] = []
     for item in releases_dir.iterdir():
         if not item.is_dir():
             continue
@@ -120,20 +178,8 @@ def get_bemelib_installed_releases() -> set[BeMelibReleaseInfo]:
     installed_releases: set[BeMelibReleaseInfo] = set()
     for release in releases:
         try:
-            compat_range = get_bemelib_release_compat_versions( release )
-            effective_ver = compat_range[1] # max compatible version is this executable version
-            epanet_beme_ver = get_bemelib_release_epanet_versions( release )
-            epanet_owa_ver = get_owa_epanet_version(epanet_beme_ver)
-
             installed_releases.add(
-                BeMelibReleaseInfo(
-                    name=release.name,
-                    version=effective_ver,
-                    full_path=release,
-                    epanet_beme_version=epanet_beme_ver,
-                    epanet_owa_version=epanet_owa_ver,
-                    compat_range=compat_range
-                )
+                BeMelibReleaseInfo.from_release_dir(release)
             )
         except Exception as e:
             print(
