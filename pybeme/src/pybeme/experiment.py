@@ -166,6 +166,7 @@ class Experiment:
     
     @property
     def ids(self) -> pd.Series:
+        """Individual IDs as unsigned 64-bit integers."""
         if self.__ids is None:
             # Cache the ids in a multi-index pandas series.
             # Index: island, generation, individual
@@ -182,7 +183,7 @@ class Experiment:
             
             # Convert to MultiIndex Series
             multi_index = pd.MultiIndex.from_tuples(index_list, names=['island', 'generation', 'individual'])
-            self.__ids = pd.Series(values, index=multi_index, name='id', dtype='int')
+            self.__ids = pd.Series(values, index=multi_index, name='id', dtype='uint64')
 
         return self.__ids
     
