@@ -1,8 +1,8 @@
 import os 
 import json
 import subprocess
-import sys
-from typing import Optional
+from pathlib import Path
+from typing import Optional, Self
 
 import numpy as np
 from packaging.version import Version
@@ -20,7 +20,7 @@ except ImportError:
     epyt_available = False
 
 from .utility import formulations_conversions as fc
-from .utility.bemelib_versions import get_bemelib_installed_releases, get_working_bemelib_release
+from .utility.bemelib_versions import BeMelibReleaseInfo, get_bemelib_installed_releases, get_working_bemelib_release
 from .conversions.versions.dispatcher import to_version
 
 class Simulator:
@@ -72,26 +72,47 @@ class Simulator:
 
         return full_path
     
-    def run(self, cli_flags: str = "") -> np.array:
+    def run(
+            self,
+            bemelib_rel: Optional[BeMelibReleaseInfo] = None,
+            cli_flags: str = "",
+            verbose: bool = False,
+            output_log: str | Path | None = None,
+        ) -> np.ndarray:
         # Run the c++ simulator from command line
         
         # Save the data to a file that the cli will read
         simu_filepath = self.save()
 
-        # Get the release version to run the correct executable
-        release_info = get_working_bemelib_release(self.data["bemelib_version"])
-        release_sim_exe = release_info.full_path / "bin" / "beme-sim"
+        # Get the release version to run the correct executable unless explicitly set
+        if bemelib_rel is None:
+            bemelib_rel = get_working_bemelib_release(self.data["bemelib_version"])
 
-        command = f'{release_sim_exe} {simu_filepath} {cli_flags} --savefv --savemetrics'
+        command = f'{bemelib_rel.sim_exe} {simu_filepath} {cli_flags} --savefv --savemetrics'
 
         # Run the command
         simre = subprocess.run(command, shell=True, check=False, capture_output=True, text=True)
-        print("Standard output:")
-        print(simre.stdout)
-        print("Standard error:")
-        print(simre.stderr)
-        print("Return code:")
-        print(simre.returncode)
+        
+        if output_log is not None:
+            log_path = Path(output_log)
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            with log_path.open("w", encoding="utf-8") as f:
+                f.write(f"Return code: {simre.returncode}\n")
+                f.write("\n--- stdout ---\n")
+                f.write(simre.stdout or "")
+                f.write("\n--- stderr ---\n")
+                f.write(simre.stderr or "")
+
+        elif verbose:
+            print("Standard output:")
+            print(simre.stdout)
+            print("Standard error:")
+            print(simre.stderr)
+            print("Return code:")
+            print(simre.returncode)
+        
+        else:
+            pass
 
         # Upload the resulting fitness vector and delete the temporary file
         with open(f"{self.data['id']}.fv.json", 'r') as file:
@@ -194,7 +215,7 @@ class Simulator:
         else:
             raise ValueError(f"Unsupported problem type: {problem}")
 
-    def set_version(self, version: str | Version) -> "Simulator":
+    def set_version(self, version: str | Version) -> Self:
         """
         Converts the simulator object to a different version.
         """

@@ -141,6 +141,18 @@ class BeMelibReleaseInfo:
             _is_build=False,
         )
 
+    @property
+    def _exe_dir(self) -> Path:
+        return self.full_path / ("cli" if self._is_build else "bin")
+
+    @property
+    def sim_exe(self) -> Path:
+        return self._exe_dir / "beme-sim"
+
+    @property
+    def opt_exe(self) -> Path:
+        return self._exe_dir / "beme-opt"
+
 def get_bemelib_installed_releases() -> set[BeMelibReleaseInfo]:
     """
     Return the bemelib releases installed in the project's 'releases' folder.
