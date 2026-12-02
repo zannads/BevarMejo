@@ -5,6 +5,7 @@ import sys
 from typing import Optional
 
 import numpy as np
+from packaging.version import Version
 
 try:
     import wntr
@@ -20,7 +21,7 @@ except ImportError:
 
 from .utility import formulations_conversions as fc
 from .utility.bemelib_versions import get_bemelib_installed_releases, get_working_bemelib_release
-from ._config import get_beme_project_path
+from .conversions.versions.dispatcher import to_version
 
 class Simulator:
     # I need to create a dict with:
@@ -193,3 +194,10 @@ class Simulator:
         else:
             raise ValueError(f"Unsupported problem type: {problem}")
 
+    def set_version(self, version: str | Version) -> "Simulator":
+        """
+        Converts the simulator object to a different version.
+        """
+        converted = to_version(self, requested_v=version)
+        self.data = converted.data
+        return self
