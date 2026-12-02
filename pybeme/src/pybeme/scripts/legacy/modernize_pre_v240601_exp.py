@@ -2,7 +2,7 @@ import json
 import os
 import sys
 
-from refactor_json_keys_case import recursive_refactor, kebab_case_to_snake_case
+from pybeme.utility.refactor_json_keys_case import recursive_refactor, kebab_case_to_snake_case
 
 if __name__ == '__main__':
     """
