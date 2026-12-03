@@ -43,7 +43,7 @@ endif()
 # with tag `beme-en-vYY.mm.dd`. 
 # ==============================================================================
 
-set(BEME_EN_VERSION_INT 250930) # DEFAULT: Commit at 2025-09-30 on Master (EPANET v2.3.3)
+set(BEME_EN_VERSION_INT 260219) # Commit at 2026-02-19 on `master` (EPANET v2.3.5)
 
 # Add version-specific preprocessor definitions
 add_compile_definitions(
