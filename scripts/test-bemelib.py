@@ -52,8 +52,29 @@ def test_bemelib_is_unchanged(
 
     target_version = build_rel.version
 
-    def write_record(log_file, record):
-        log_file.write(json.dumps(record, allow_nan=False) + "\n")
+    def write_record(log_file, record, reorder=True):
+        if reorder:
+            d = {k: record[k]
+                for k in [
+                    'record',
+                    'run_id',
+                    'experiment',
+                    'individual_id',
+                    'status',
+                    'absolute_difference',
+                    'relative_difference',
+                    'target_fitness',
+                    'source_fitness',
+                    'island',
+                    'generation',
+                    'individual_index',
+                    'decision_vector',
+                ]
+                if k in record
+            }
+        else:
+            d = record
+        log_file.write(json.dumps(d, allow_nan=False) + "\n")
         log_file.flush()
 
     summary: dict[str, dict[str, Any]] = {
@@ -75,7 +96,7 @@ def test_bemelib_is_unchanged(
             "target_version": str(target_version),
             "rtol": rtol,
             "atol": atol,
-        })
+        }, reorder=False)
 
         for exp_name, exp in tqdm(
             test_exps.items(),
