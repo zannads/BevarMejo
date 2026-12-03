@@ -166,6 +166,7 @@ class Experiment:
     
     @property
     def ids(self) -> pd.Series:
+        """Individual IDs as unsigned 64-bit integers."""
         if self.__ids is None:
             # Cache the ids in a multi-index pandas series.
             # Index: island, generation, individual
@@ -182,7 +183,7 @@ class Experiment:
             
             # Convert to MultiIndex Series
             multi_index = pd.MultiIndex.from_tuples(index_list, names=['island', 'generation', 'individual'])
-            self.__ids = pd.Series(values, index=multi_index, name='id', dtype='int')
+            self.__ids = pd.Series(values, index=multi_index, name='id', dtype='uint64')
 
         return self.__ids
     
@@ -346,13 +347,15 @@ class Experiment:
         # By default, we assume is not complete. It is, if a property "time_end" is correctly filled.
         self.completed = False
         if ('time_start' not in experiment_results):
-            print("Old experiment, no time information")
+            if verbose:
+                print("Old experiment, no time information")
             self.completed = True # I know they were all completed
         elif ('time_end' in experiment_results and
             experiment_results['time_end'] is not None):
             self.completed = True # Assume it is actually a valid date
         else:
-            print("Building from uncomplete island files because the experiment terminated earlier.")
+            if verbose:
+                print("Building from uncomplete island files because the experiment terminated earlier.")
 
         islands = { }
         for island_relpath in experiment_results['archipelago']['islands']:
