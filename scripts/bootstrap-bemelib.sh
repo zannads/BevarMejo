@@ -34,19 +34,35 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Prepare the submodule and add my remote to have the extra branches
+# ----------------------------
+# EPANET setup start
+
 git submodule init
 git submodule update
 cd "$ROOT_DIR/bemelib/extern/EPANET"
 
-# Function to build EPANET on a given directory
-build_EPANET() {
+configure_EPANET() {
     local directory=$1
+    local git_target=$2
     # Forward extra arg to the build system
-    local cmake_policy_arg="${2:-}"
+    local cmake_policy_arg="${3:-}"
 
     if [ "$QUIET_EPANET" = true ]; then
         directory+="-quiet"
+        git_target+="-quiet"
+
+        # if my remote has not been added yet, add it (necessary for the branches)
+        if ! git remote | grep -q '^worktree-src$'; then
+            git remote add --tags worktree-src git@github.com:zannads/EPANET.git
+        fi
+
+        git fetch worktree-src --tags
+
+        if [ -d "$directory" ]; then
+            git worktree remove --force "$directory"
+        fi
+
+        git worktree add --detach --force "$directory" "$git_target"
     fi
 
     if [ "$BUILD_EPANET" = true ]; then
@@ -57,38 +73,13 @@ build_EPANET() {
     fi
 }
 
-# Function to create the EPANET worktrees of a target in a given directory
-create_EPANET_worktree() {
-    local git_target=$1
-    local directory=$2
-
-    if [ "$QUIET_EPANET" = true ]; then
-        git_target+="-quiet"
-        directory+="-quiet"
-    fi
-
-    if [ -d "$directory" ]; then
-        git worktree remove --force "$directory"
-    fi
-
-    git worktree add --detach --force "$directory" "$git_target"
-}
-
-# Actually build the latest based on the git submodule (let the function decide)
-if [ "$QUIET_EPANET" = true ]; then
-    # if my remote has not been added yet, add it (necessary for the branches)
-    if ! git remote | grep -q '^worktree-src$'; then
-        git remote add --tags worktree-src git@github.com:zannads/EPANET.git
-    fi
-
-    git fetch worktree-src --tags
-
-    create_EPANET_worktree "beme/en" "../EPANET"
-fi
-build_EPANET "../EPANET" 
+configure_EPANET "../EPANET" "beme-EN_v26.02.19"
 
 # EPANET setup completed.
 # ----------------------------
+
+# ----------------------------
+# BeMe setup start
 
 cd "$ROOT_DIR"
 
@@ -118,5 +109,8 @@ build_beme_cmake() {
 
 # Actually build the default (latest) version of bemelib
 build_beme_cmake "latest"
+
+# BeMe setup completed.
+# ----------------------------
 
 exit 0
