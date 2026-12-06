@@ -1,7 +1,9 @@
 import copy
 import os 
 import json
+from pathlib import Path
 import re
+from typing import Dict
 
 import numpy as np
 import pandas as pd
@@ -414,13 +416,17 @@ class Experiment:
 
         return experiment_results
 
-def load_experiments(experiment_folder: str, verbose=False) -> dict:
+def load_experiments(
+        experiment_folder: str | Path,
+        verbose=False
+) -> Dict[str, Experiment]:
     """
     Load all the experiments in a folder.
     Multi-experiments folder is supported look into folders.
     """
+    experiment_folder = Path(experiment_folder)
     # If the folder is non existing or non a directory, raise an error
-    if not os.path.exists(experiment_folder) or not os.path.isdir(experiment_folder):
+    if not experiment_folder.exists() or not experiment_folder.is_dir():
         raise FileNotFoundError(f"Folder {experiment_folder} does not exist.")
     
     experiments = { }
@@ -432,21 +438,21 @@ def load_experiments(experiment_folder: str, verbose=False) -> dict:
 
     if 'output' in os.listdir(experiment_folder):
         # list the experiment files (bemexp__*.json) in the output folder
-        experiment_files = [f for f in os.listdir(os.path.join(experiment_folder, 'output')) if f.startswith('bemeexp__') and f.endswith('.json')]
+        experiment_files = [f for f in os.listdir(experiment_folder / 'output') if f.startswith('bemeexp__') and f.endswith('.json')]
         
         if verbose:
             print(f"Loading {len(experiment_files)} experiments in folder {experiment_folder}...")
             print(" ")
 
         for experiment_file in experiment_files:
-            experiment_namefile = os.path.join(experiment_folder, 'output', experiment_file)
-            experiment = Experiment(experiment_namefile, verbose) # Load the experiment
+            experiment_namefile = experiment_folder.joinpath('output', experiment_file)
+            experiment = Experiment(str(experiment_namefile), verbose) # Load the experiment
             experiments[experiment.name] = experiment
 
     else:
         # We are in a folder of folders
         for folder in os.listdir(experiment_folder):
-            if os.path.isdir(os.path.join(experiment_folder, folder)):
+            if experiment_folder.joinpath(folder).is_dir():
                 if verbose:
                     print(f"Loading experiments in folder {folder}...")
                     print(" ")
