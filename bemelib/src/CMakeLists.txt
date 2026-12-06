@@ -94,7 +94,6 @@ set(BEME_PROBLEM
 set(BEME_PROBLEMS
         "${PROJECT_SOURCE_DIR}/src/problems/anytown.cpp"
         "${PROJECT_SOURCE_DIR}/src/problems/hanoi.cpp"
-        "${PROJECT_SOURCE_DIR}/src/problems/anytown_systol25.cpp"
 )
 
 add_library(bemelib 

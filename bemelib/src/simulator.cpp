@@ -658,9 +658,6 @@ namespace detail {
         if (prob.is<bevarmejo::anytown::Problem>()) {
             return static_cast<bevarmejo::WDSProblem*>(prob.extract<bevarmejo::anytown::Problem>());
         }
-        if (prob.is<bevarmejo::anytown_systol25::Problem>()) {
-            return static_cast<bevarmejo::WDSProblem*>(prob.extract<bevarmejo::anytown_systol25::Problem>());
-        }
         if (prob.is<bevarmejo::hanoi::fbiobj::Problem>()) {
             return static_cast<bevarmejo::WDSProblem*>(prob.extract<bevarmejo::hanoi::fbiobj::Problem>());
         }
