@@ -69,6 +69,7 @@ def test_bemelib_is_unchanged(
                     'generation',
                     'individual_index',
                     'decision_vector',
+                    'error',
                 ]
                 if k in record
             }
