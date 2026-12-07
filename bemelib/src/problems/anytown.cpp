@@ -266,6 +266,7 @@ Problem::Problem(
     else if (a_formulation_str == io::value::systol_hr) {
         m__formulation = Formulation::systol_hr;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+		m__max_velocity__m_per_s = max_velocity__m_per_s;
         m__has_design = true;
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -275,6 +276,7 @@ Problem::Problem(
     else if (a_formulation_str == io::value::systol_mr) {
         m__formulation = Formulation::systol_mr;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical;
+		m__max_velocity__m_per_s = max_velocity__m_per_s;
         m__has_design = true;
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -284,6 +286,7 @@ Problem::Problem(
     else if (a_formulation_str == io::value::systol_fr) {
         m__formulation = Formulation::systol_fr;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::FireUndDemHierarchical;
+		m__max_velocity__m_per_s = max_velocity__m_per_s;
         m__has_design = true;
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -293,6 +296,7 @@ Problem::Problem(
     else if (a_formulation_str == io::value::systol_ar) {
         m__formulation = Formulation::systol_ar;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+		m__max_velocity__m_per_s = max_velocity__m_per_s;
         m__has_design = true;
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
