@@ -224,6 +224,42 @@ def test_bemelib_is_unchanged(
 
     return unchanged, summary, log_test_file
 
+def print_summary(
+        unchanged: bool,
+        summary: Dict[str, Dict[str, int]],
+        log_test_file: Path
+    ) -> None:
+
+    print("Summary:")
+    
+    status = (
+        "\033[32msuccess\033[0m"
+        if unchanged
+        else "\033[31mfailed\033[0m"
+    )
+    def print_exp(
+            name:str,
+            counts: Dict[str, int],
+            indent: str
+        ) -> None:
+        print(f"{indent}{name}:")
+        print(f"{indent}  tested decision vectors: {counts['n_samples']}")
+        for result in ("passed", "failed", "mismatch"):
+            count = counts[result]
+            percent = count / counts['n_samples'] * 100
+            print(f"{indent}  {result}: {count} ({percent:.2f}%)")
+
+    total_counts = {
+        result: sum(experiment[result] for experiment in summary.values())
+        for result in ("n_samples", "passed", "failed", "mismatch")
+    }
+    print_exp(f"  Status: {status}", total_counts, "  ")
+    print("Detailed logs:")
+    print(f"  file: {log_test_file}")
+    print(f"  experiments: {log_test_file.with_suffix('.d')}")
+    for experiment_name, counts in summary.items():
+        print_exp(experiment_name, counts, "    ")
+
 import argparse
 
 def main() -> int:
@@ -245,23 +281,13 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    unchanged, summary, log_path = test_bemelib_is_unchanged(
+    unchanged, summary, log_test_file = test_bemelib_is_unchanged(
         args.build_dir,
         args.experiments_dir,
         args.coverage_pct,
     )
 
-    print("Summary:")
-    print(f"  Status: {'success' if unchanged else 'failed'}")
-    print(f"  N. tested decision vectors: {sum(s['n_samples'] for s in summary.values())}")
-    print( "   of which")
-    print(f"   passed: {sum(s['passed'] for s in summary.values())}")
-    print(f"   failed: {sum(s['failed'] for s in summary.values())}")
-    print(f"   mismatch: {sum(s['mismatch'] for s in summary.values())}")
-    print( "Detailed logs:")
-    print(f"  file: {log_path}")
-    print(f"  experiments: {Path(log_path.parent, log_path.stem+'.d')}")
-    print(json.dumps(summary, indent=2))
+    print_summary(unchanged, summary, log_test_file)
     
     return 0 if unchanged else 1
 
