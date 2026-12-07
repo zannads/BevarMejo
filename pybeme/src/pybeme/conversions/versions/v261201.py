@@ -13,6 +13,9 @@ In this version, the following changed:
         - anytown
             - "at_inp" -> "eps_inp"
             - "at_subnets" -> "eps_subnetworks" (optional)
+    - Operations in the anytown decision vector of mixed problems are at the 
+      end. Basically tanks moved earlier. We rearrange the dv based on the 
+      mixed anytown problem sub-formulation (f1, f2, etc.).
 """
 from __future__ import annotations
 
@@ -54,9 +57,33 @@ def upgrade(simr: Simulator) -> None:
         if "at_subnets" in problem['parameters']:
             _rename_problem_param(simr, "at_subnets", "eps_subnetworks")
 
-        # TODO: dvs order
+        if ptype.startswith("bevarmejo::anytown::mixed::"):
+
+            mixed_subform = ptype.split("::")[-1]
+
+            if mixed_subform in ["f1", "f2", "f3", "f4"]:
+                dv_size = 2
+            elif mixed_subform == "f5":
+                dv_size = 6
+            elif mixed_subform == "f6":
+                dv_size = 4
+            else:
+                raise ValueError(f"Unkown sub-formulation of `anytown` problem `mixed`: {mixed_subform}")
+
+            max_n_installable_tanks = 2
+
+            new_tanks_gene = dv_size * max_n_installable_tanks
+            operations_gene = 24 
+
+            new_dv = simr.data['decision_vector']
+            new_dv = (
+                new_dv[:-operations_gene-new_tanks_gene] + 
+                new_dv[-new_tanks_gene:] + 
+                new_dv[-operations_gene-new_tanks_gene:-new_tanks_gene]
+            )
+            simr.data['decision_vector'] = new_dv
     
-    simr.data["bemelib_version"] = f"v{VERSION}"
+    simr.data['bemelib_version'] = f"v{VERSION}"
 
     return
 
@@ -83,13 +110,37 @@ def downgrade(simr: Simulator) -> None:
 
     elif ptype.startswith("bevarmejo::anytown"):
 
-        # TODO: dvs order
+        if ptype.startswith("bevarmejo::anytown::mixed::"):
+        
+            mixed_subform = ptype.split("::")[-1]
+
+            if mixed_subform in ["f1", "f2", "f3", "f4"]:
+                dv_size = 2
+            elif mixed_subform == "f5":
+                dv_size = 6
+            elif mixed_subform == "f6":
+                dv_size = 4
+            else:
+                raise ValueError(f"Unkown sub-formulation of `anytown` problem `mixed`: {mixed_subform}")
+
+            max_n_installable_tanks = 2
+
+            new_tanks_gene = dv_size * max_n_installable_tanks
+            operations_gene = 24 
+
+            new_dv = simr.data['decision_vector']
+            new_dv = (
+                new_dv[:-new_tanks_gene-operations_gene] + 
+                new_dv[-operations_gene:] + 
+                new_dv[-new_tanks_gene-operations_gene:-operations_gene]
+            )
+            simr.data['decision_vector'] = new_dv
 
         if "eps_subnetworks" in problem['parameters']:
             _rename_problem_param(simr, "eps_subnetworks", "at_subnets")
         _rename_problem_param(simr, "eps_inp", "at_inp")    
     
-    simr.data["bemelib_version"] = f"v{PREVIOUS}"
+    simr.data['bemelib_version'] = f"v{PREVIOUS}"
 
     return
 
