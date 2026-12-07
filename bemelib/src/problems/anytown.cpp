@@ -64,10 +64,10 @@ static const std::string mixed_f5 = "mixed::f5";
 static const std::string rehab_f6 = "rehab::f6";
 static const std::string mixed_f6 = "mixed::f6";
 static const std::string opertns_f2 = "operations::f2";
-static const std::string systol_hr = "systol::hyd_rel";
-static const std::string systol_mr = "systol::mec_rel";
-static const std::string systol_fr = "systol::fire_rel";
-static const std::string systol_ar = "systol::all_rel";
+static const std::string systol_hr = "systol25::hyd_rel";
+static const std::string systol_mr = "systol25::mec_rel";
+static const std::string systol_fr = "systol25::fire_rel";
+static const std::string systol_ar = "systol25::all_rel";
 } // namespace io::value
 
 // Extra information for the formulations.
