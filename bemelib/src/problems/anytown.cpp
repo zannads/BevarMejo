@@ -631,270 +631,6 @@ void Problem::load_other_data(
 } // Problem::load_other_data()
 
 //==============================================================================
-// Pagmo problem interface
-//==============================================================================
-
-//------------------------------------------------------------------------------
-// Optional
-//------------------------------------------------------------------------------
-
-auto Problem::get_nobj() const -> std::vector<double>::size_type {
-    if (m__formulation == Formulation::systol_ar) {
-        return 4ul;
-    }
-
-    return 2ul;
-}
-
-auto Problem::get_nec() const -> std::vector<double>::size_type {
-	return 0ul;
-}
-
-auto Problem::get_nic() const -> std::vector<double>::size_type {
-	return 0ul;
-}
-
-//------------------------------------------------------------------------------
-// Mandatory
-//------------------------------------------------------------------------------
-auto Problem::fitness(
-	const std::vector<double>& pagmo_dv
-) const -> std::vector<double> {
-    // Let's pre-allocate in case something doesn't work out.
-	std::vector<double> fitv(
-        get_nobj()+get_nec()+get_nic(),
-        std::numeric_limits<double>::max()
-    );
-
-    // First thing first reconvert back from the pagmo ordering to the beme one.
-    // Then, we can apply the dvs to the object.
-	const auto dvs = m__dv_adapter.from_pagmo_to_beme(pagmo_dv);
-
-    apply_dv(dvs);
-
-    const auto eps_results = sim::solvers::epanet::solve_hydraulics(
-        *m__anytown,
-        m__eps_settings
-    );
-
-    if (!m__inp_base_filename.empty()) {
-		auto orig_filename_stem = fsys::path(m__anytown_filename).stem().string();
-		
-		auto out_file = fsys::current_path()/fsys::path(
-			m__inp_base_filename + 
-			bemeio::other::sep__beme_filenames +
-			orig_filename_stem +
-			bemeio::other::sep__beme_filenames +
-			"EPS" +
-			bemeio::other::sep__beme_filenames +
-			"0" +
-			bemeio::other::ext__inp
-		);
-
-		int errco = EN_saveinpfile(this->m__anytown->ph(), out_file.string().c_str());
-		assert(errco <= 100);
-
-		bevarmejo::io::stream_out(std::cout,
-			"EPANET '.inp' file saved in: ",
-			out_file.string(),
-			"\n"
-		);
-	}
-
-    if (!sim::solvers::epanet::is_successful_with_warnings(eps_results))
-	{
-		bemeio::stream_out( std::cerr, "Error in the hydraulic simulation. \n");
-		reset_dv(dvs);
-		return fitv;
-	}
-
-    // First objective is always cost for all formulations.
-	fitv[0] = cost(dvs);
-	
-	// Second objective is the of__reliability, based on the formulation
-	switch (m__reliability_obj_func_formulation) {
-
-    case ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined:
-        fitv[1] = fr1::of__reliability(*m__anytown);
-        break;
-
-    case ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical:
-        fitv[1] = fr2::of__reliability(
-            *m__anytown,
-            eps_results,
-            m__max_velocity__m_per_s,
-            m__ds_failed_sols,
-            m__ds_unsati_sols
-        );
-        break;
-
-    case ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical: {
-        const auto mrsim_results = sim::solvers::epanet::solve_hydraulics(
-            *m__anytown,
-            m__mrsim__settings
-        );
-        
-        fitv[1] = fr3::of__reliability(
-            *m__anytown,
-            eps_results,
-            mrsim_results,
-            m__max_velocity__m_per_s,
-            m__ds_failed_sols,
-            m__ds_unsati_sols
-        );
-        break;
-    }
-    case ReliabilityObjectiveFunctionFormulation::FireUndDemHierarchical: {
-        fitv[1] = fr4::of__reliability(
-            eps_results,
-            m__ds_failed_sols,
-            *m__anytown,
-            m__max_velocity__m_per_s,
-            m__ds_unsati_sols,
-            *m__ff_anytown,
-            m__ffsim_settings,
-            m__ff_anytown_filename,
-            m__inp_base_filename
-        );
-        break;
-    }
-    default:
-        std::abort();
-    }
-
-    if (m__formulation == Formulation::systol_ar) {
-        const auto mrsim_results = sim::solvers::epanet::solve_hydraulics(
-            *m__anytown,
-            m__mrsim__settings
-        );
-        
-        fitv[2] = fr3::of__reliability(
-            *m__anytown,
-            eps_results,
-            mrsim_results,
-            m__max_velocity__m_per_s,
-            m__ds_failed_sols,
-            m__ds_unsati_sols
-        );
-
-        fitv[3] = fr4::of__reliability(
-            eps_results,
-            m__ds_failed_sols,
-            *m__anytown,
-            m__max_velocity__m_per_s,
-            m__ds_unsati_sols,
-            *m__ff_anytown,
-            m__ffsim_settings,
-            m__ff_anytown_filename,
-            m__inp_base_filename
-        );
-    }
-
-    if (!m__metrics_filename.empty()) {
-		auto filename = fsys::current_path()/fsys::path(
-			m__metrics_filename + 
-			bemeio::other::ext__beme_metrics +
-			bemeio::other::ext__json
-		);
-
-		Json jout = {
-			{"capital_cost", m__cached_metrics.capital_cost},
-			{"energy_cost_per_day", m__cached_metrics.energy_cost_per_day} 
-		};
-
-		std::ofstream out_file(filename);
-		if (!out_file.is_open()) {
-			bevarmejo::io::stream_out(std::cerr,
-				"Impossible to save the metrics to file.",
-				"Could not open the metrics file."
-				"File:", filename, "\n",
-				"\nContent:\n",
-				jout
-			);
-			
-		}
-		else {
-			out_file << jout.dump() << std::endl;
-			out_file.close();
-
-			bevarmejo::io::stream_out(std::cout,
-				"Metrics saved in file: ",
-				filename.string(),
-				"\n"
-			);
-		}
-	}
-
-	reset_dv(dvs);
-    return fitv;
-}
-
-auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<double>> {
-	std::vector<double> lb;
-	std::vector<double> ub;
-
-	const auto append_bounds= [&lb, &ub](auto&& bounds_func, auto&&... args) {
-		auto [lower, upper] = bounds_func(std::forward<decltype(args)>(args)...);
-		lb.insert(lb.end(), lower.begin(), lower.end());
-		ub.insert(ub.end(), upper.begin(), upper.end());
-	};
-
-	if (m__has_design) {
-        if (m__exi_pipes_formulation == ExistingPipesFormulation::FarmaniEtAl2005) {
-            append_bounds(fep1::bounds__exis_pipes,
-                std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name),
-                m__exi_pipe_options
-            );
-        }
-	    else if (m__exi_pipes_formulation == ExistingPipesFormulation::Combined) {
-		    append_bounds(fep2::bounds__exis_pipes,
-                std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name),
-                m__exi_pipe_options
-            );
-        } else { std::abort(); }
-	
-		append_bounds(fnp1::bounds__new_pipes,
-			std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name),
-			m__new_pipe_options
-		);
-	
-        if (m__new_tanks_formulation == NewTanksFormulation::Simple) {
-            append_bounds(fnt1::bounds__tanks,
-                std::as_const(*m__anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc__subnet_name),
-                m__tank_options
-            );
-        }
-        else if (m__new_tanks_formulation == NewTanksFormulation::FarmaniEtAl2005) {
-            append_bounds(fnt2::bounds__tanks,
-                std::as_const(*m__anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc__subnet_name),
-                m__tank_options,
-                m__new_pipe_options
-            );
-	    }
-        else if (m__new_tanks_formulation == NewTanksFormulation::LocVolRisDiamH2DRatio) {
-            append_bounds(fnt3::bounds__tanks,
-                std::as_const(*m__anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc__subnet_name),
-                m__tank_options,
-                m__new_pipe_options
-            );
-	    } else { std::abort(); }
-    } // if has design
-
-    if (m__has_operations) {
-		append_bounds(pgo_dv::bounds__pumps,
-			std::as_const(*m__anytown).pumps()
-		);
-	}
-
-	// We added the bound in the beme order, so now we use the adpater to map 
-    // them to the pagmo order.
-	return {
-        m__dv_adapter.from_beme_to_pagmo(lb),
-        m__dv_adapter.from_beme_to_pagmo(ub)
-    };
-}    
-
-//==============================================================================
 // Objective functions
 //==============================================================================
 
@@ -1738,12 +1474,12 @@ auto mean_mre(
 }
 
 auto fr3::of__reliability(
-    const WDS& anytown,
+    WDS& anytown,
     const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
-    const bevarmejo::sim::solvers::epanet::HydSimResults &mr_sim_res,
     const double max_velocity__m_per_s,
     const std::size_t discrete_steps_failed_solutions,
-    const std::size_t discrete_steps_unsati_solutions
+    const std::size_t discrete_steps_unsati_solutions,
+	const sim::solvers::epanet::HydSimSettings& mr_sim_settings
 ) -> double {
     const auto value = _hierarchical(
         eps_sim_res,
@@ -1757,6 +1493,11 @@ auto fr3::of__reliability(
     if (value > 0.0) {
         return value;
     }
+
+	const auto mr_sim_res = sim::solvers::epanet::solve_hydraulics(
+		anytown,
+		mr_sim_settings
+	);
 
     return - mean_mre(anytown, mr_sim_res);
 }
@@ -3277,6 +3018,263 @@ void pgo_dv::reset_dv__pumps(
 	// revert its changes.
 	return;
 }
+
+//==============================================================================
+// Pagmo problem interface
+//==============================================================================
+
+//------------------------------------------------------------------------------
+// Optional
+//------------------------------------------------------------------------------
+
+auto Problem::get_nobj() const -> std::vector<double>::size_type {
+    if (m__formulation == Formulation::systol_ar) {
+        return 4ul;
+    }
+
+    return 2ul;
+}
+
+auto Problem::get_nec() const -> std::vector<double>::size_type {
+	return 0ul;
+}
+
+auto Problem::get_nic() const -> std::vector<double>::size_type {
+	return 0ul;
+}
+
+//------------------------------------------------------------------------------
+// Mandatory
+//------------------------------------------------------------------------------
+auto Problem::fitness(
+	const std::vector<double>& pagmo_dv
+) const -> std::vector<double> {
+    // Let's pre-allocate in case something doesn't work out.
+	std::vector<double> fitv(
+        get_nobj()+get_nec()+get_nic(),
+        std::numeric_limits<double>::max()
+    );
+
+    // First thing first reconvert back from the pagmo ordering to the beme one.
+    // Then, we can apply the dvs to the object.
+	const auto dvs = m__dv_adapter.from_pagmo_to_beme(pagmo_dv);
+
+    apply_dv(dvs);
+
+    const auto eps_results = sim::solvers::epanet::solve_hydraulics(
+        *m__anytown,
+        m__eps_settings
+    );
+
+    if (!m__inp_base_filename.empty()) {
+		auto orig_filename_stem = fsys::path(m__anytown_filename).stem().string();
+		
+		auto out_file = fsys::current_path()/fsys::path(
+			m__inp_base_filename + 
+			bemeio::other::sep__beme_filenames +
+			orig_filename_stem +
+			bemeio::other::sep__beme_filenames +
+			"EPS" +
+			bemeio::other::sep__beme_filenames +
+			"0" +
+			bemeio::other::ext__inp
+		);
+
+		int errco = EN_saveinpfile(this->m__anytown->ph(), out_file.string().c_str());
+		assert(errco <= 100);
+
+		bevarmejo::io::stream_out(std::cout,
+			"EPANET '.inp' file saved in: ",
+			out_file.string(),
+			"\n"
+		);
+	}
+
+    if (!sim::solvers::epanet::is_successful_with_warnings(eps_results))
+	{
+		bemeio::stream_out( std::cerr, "Error in the hydraulic simulation. \n");
+		reset_dv(dvs);
+		return fitv;
+	}
+
+    // First objective is always cost for all formulations.
+	fitv[0] = cost(dvs);
+	
+	// Second objective is the of__reliability, based on the formulation
+	switch (m__reliability_obj_func_formulation) {
+
+    case ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined:
+        fitv[1] = fr1::of__reliability(*m__anytown);
+        break;
+
+    case ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical:
+        fitv[1] = fr2::of__reliability(
+            *m__anytown,
+            eps_results,
+            m__max_velocity__m_per_s,
+            m__ds_failed_sols,
+            m__ds_unsati_sols
+        );
+        break;
+
+    case ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical: 
+        fitv[1] = fr3::of__reliability(
+            *m__anytown,
+            eps_results,
+            m__max_velocity__m_per_s,
+            m__ds_failed_sols,
+            m__ds_unsati_sols,
+			m__mrsim__settings
+        );
+        break;
+    
+    case ReliabilityObjectiveFunctionFormulation::FireUndDemHierarchical: {
+        fitv[1] = fr4::of__reliability(
+            eps_results,
+            m__ds_failed_sols,
+            *m__anytown,
+            m__max_velocity__m_per_s,
+            m__ds_unsati_sols,
+            *m__ff_anytown,
+            m__ffsim_settings,
+            m__ff_anytown_filename,
+            m__inp_base_filename
+        );
+        break;
+    }
+    default:
+        std::abort();
+    }
+
+    if (m__formulation == Formulation::systol_ar) {
+		if (fitv[1] > 0.0) {
+			fitv[2] = 0.0;
+			fitv[3] = 0.0;
+		}
+		else {
+			const auto mrsim_results = sim::solvers::epanet::solve_hydraulics(
+				*m__anytown,
+				m__mrsim__settings
+			);
+			
+			fitv[2] = - mean_mre(*m__anytown, mrsim_results);
+
+			fitv[3] = - mean_fireflow_undelivered_demand(
+				*m__ff_anytown,
+				m__ffsim_settings,
+				m__ff_anytown_filename,
+				m__inp_base_filename
+			);
+		}
+    }
+
+    if (!m__metrics_filename.empty()) {
+		auto filename = fsys::current_path()/fsys::path(
+			m__metrics_filename + 
+			bemeio::other::ext__beme_metrics +
+			bemeio::other::ext__json
+		);
+
+		Json jout = {
+			{"capital_cost", m__cached_metrics.capital_cost},
+			{"energy_cost_per_day", m__cached_metrics.energy_cost_per_day} 
+		};
+
+		std::ofstream out_file(filename);
+		if (!out_file.is_open()) {
+			bevarmejo::io::stream_out(std::cerr,
+				"Impossible to save the metrics to file.",
+				"Could not open the metrics file."
+				"File:", filename, "\n",
+				"\nContent:\n",
+				jout
+			);
+			
+		}
+		else {
+			out_file << jout.dump() << std::endl;
+			out_file.close();
+
+			bevarmejo::io::stream_out(std::cout,
+				"Metrics saved in file: ",
+				filename.string(),
+				"\n"
+			);
+		}
+	}
+
+	reset_dv(dvs);
+    return fitv;
+}
+
+auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<double>> {
+	std::vector<double> lb;
+	std::vector<double> ub;
+
+	const auto append_bounds= [&lb, &ub](auto&& bounds_func, auto&&... args) {
+		auto [lower, upper] = bounds_func(std::forward<decltype(args)>(args)...);
+		lb.insert(lb.end(), lower.begin(), lower.end());
+		ub.insert(ub.end(), upper.begin(), upper.end());
+	};
+
+	if (m__has_design) {
+        if (m__exi_pipes_formulation == ExistingPipesFormulation::FarmaniEtAl2005) {
+            append_bounds(fep1::bounds__exis_pipes,
+                std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name),
+                m__exi_pipe_options
+            );
+        }
+	    else if (m__exi_pipes_formulation == ExistingPipesFormulation::Combined) {
+		    append_bounds(fep2::bounds__exis_pipes,
+                std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name),
+                m__exi_pipe_options
+            );
+        } else { std::abort(); }
+	
+		append_bounds(fnp1::bounds__new_pipes,
+			std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name),
+			m__new_pipe_options
+		);
+	
+        if (m__new_tanks_formulation == NewTanksFormulation::Simple) {
+            append_bounds(fnt1::bounds__tanks,
+                std::as_const(*m__anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc__subnet_name),
+                m__tank_options
+            );
+        }
+        else if (m__new_tanks_formulation == NewTanksFormulation::FarmaniEtAl2005) {
+            append_bounds(fnt2::bounds__tanks,
+                std::as_const(*m__anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc__subnet_name),
+                m__tank_options,
+                m__new_pipe_options
+            );
+	    }
+        else if (m__new_tanks_formulation == NewTanksFormulation::LocVolRisDiamH2DRatio) {
+            append_bounds(fnt3::bounds__tanks,
+                std::as_const(*m__anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc__subnet_name),
+                m__tank_options,
+                m__new_pipe_options
+            );
+	    } else { std::abort(); }
+    } // if has design
+
+    if (m__has_operations) {
+		append_bounds(pgo_dv::bounds__pumps,
+			std::as_const(*m__anytown).pumps()
+		);
+	}
+
+	// We added the bound in the beme order, so now we use the adpater to map 
+    // them to the pagmo order.
+	return {
+        m__dv_adapter.from_beme_to_pagmo(lb),
+        m__dv_adapter.from_beme_to_pagmo(ub)
+    };
+}    
+
+//==============================================================================
+// JSON serializers
+//==============================================================================
 
 void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 {

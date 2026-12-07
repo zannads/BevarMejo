@@ -158,12 +158,12 @@ auto of__reliability(
 // `MecSurMetHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
 namespace fr3 {
 auto of__reliability(
-    const WDS& anytown,
+    WDS& anytown,
     const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
-    const bevarmejo::sim::solvers::epanet::HydSimResults &mr_sim_res,
     const double max_velocity__m_per_s,
     const std::size_t discrete_steps_failed_solutions,
-    const std::size_t discrete_steps_unsati_solutions
+    const std::size_t discrete_steps_unsati_solutions,
+    const sim::solvers::epanet::HydSimSettings& mr_sim_settings
 ) -> double;
 } // namespace fr3 (`MecSurMetHierarchical`)
 
