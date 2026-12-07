@@ -1,26 +1,50 @@
 from __future__ import annotations
 from copy import copy, deepcopy
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Callable
+
 from packaging.version import Version
-from packaging.version import parse as parse_v
 
 if TYPE_CHECKING:
     from ...simulator import Simulator
+
+MigrationFn = Callable[["Simulator"], None]
+
+@dataclass(frozen=True)
+class Migration:
+    version: Version
+    upgrade: Callable[[Simulator], None]
+    downgrade: Callable[[Simulator], None] | None
+
+MIGRATIONS = (
+)
 
 def to_version(
         simr: Simulator,
         requested_v: str | Version,
     ) -> Simulator:
 
-    if not isinstance(requested_v, Version):
-        requested_v = Version(requested_v)
+    source = Version(simr.data["bemelib_version"])
+    target = Version(str(requested_v))
 
+    # Also validate source and target against the range of versions
+    # whose migration history is known.
     converted = copy(simr)
     converted.data = deepcopy(simr.data)
-    
-    # Logic will go here
 
-    # For now just chnage the version
-    converted.data["bemelib_version"] = "v"+str(requested_v)
+    if source < target:
+        for migration in MIGRATIONS:
+            if source < migration.version <= target:
+                migration.upgrade(converted)
 
+    elif target < source:
+        for migration in reversed(MIGRATIONS):
+            if target < migration.version <= source:
+                if migration.downgrade is None:
+                    raise ValueError(
+                        f"Downgrade across {migration.version} is not supported"
+                    )
+                migration.downgrade(converted)
+
+    converted.data["bemelib_version"] = f"v{target}"
     return converted
