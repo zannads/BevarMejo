@@ -7,11 +7,13 @@
 from datetime import datetime, timezone
 import json
 from pathlib import Path
-from typing import Any, Tuple
+from typing import Dict, Tuple
 
 import numpy as np
 from tqdm import tqdm
 
+# We need tests to be reproducible, otherwise each run different objects could
+# be simulated.
 from numpy.random import default_rng
 SEED=29284665
 RNG = default_rng(seed=SEED)
@@ -22,7 +24,7 @@ def test_bemelib_is_unchanged(
         build_dir: str | Path,
         test_experiments_dir: str | Path,
         coverage_pct: float,
-    ) -> Tuple[bool, dict, Path]:
+    ) -> Tuple[bool, Dict[str, Dict[str, int]], Path]:
     """
     
     build_dir where the beme-sim executable will be
@@ -30,28 +32,30 @@ def test_bemelib_is_unchanged(
     coverage_pct: percentage of points to cover 
 
     """
-    # Setup the log directory and file
-    
-    # Parse the inputs 
+
     build_rel = pybeme.utility.bemelib_versions.BeMelibReleaseInfo.from_build_dir(
         build_dir
     )
     test_experiments_dir = Path(test_experiments_dir)
     test_exps = pybeme.load_experiments(test_experiments_dir, verbose=False)
 
-    # Setup before running
-    unchanged = True
+    # flag if the test is passed (False means at least one failed or mismatch)
+    unchanged = True 
+    # Tolerance for numpy diff check on fitness vector
     rtol = 1e-8
     atol = 1e-10
 
+    # Set up logging
     log_dir = Path.home() / ".local" / "var" / "log" / "bevarmejo.testing"
     log_dir.mkdir(parents=True, exist_ok=True)
 
     run_id = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    log_path = log_dir / f"test-bemelib-{run_id}.jsonl"
+    log_test_file = log_dir / f"test-bemelib-{run_id}.jsonl"
+    log_test_dir = log_dir / f"test-bemelib-{run_id}.d"
 
     target_version = build_rel.version
 
+    # Helper to wrtie line on log file, with reordering for better readability. 
     def write_record(log_file, record, reorder=True):
         if reorder:
             d = {k: record[k]
@@ -78,16 +82,16 @@ def test_bemelib_is_unchanged(
         log_file.write(json.dumps(d, allow_nan=False) + "\n")
         log_file.flush()
 
-    summary: dict[str, dict[str, Any]] = {
-        "total": {
-            "n_samples": 0,
-            "passed": 0,
-            "failed": 0,
-            "mismatch": 0,
-        }
-    }
+    # Dictionary holding the "by experiment" results and "total"
+    # "exp_name": {
+    #     "n_samples": 0,
+    #     "passed": 0,
+    #     "failed": 0,
+    #     "mismatch": 0,
+    # }
+    summary: dict[str, dict[str, int]] = { } 
 
-    with log_path.open("a", encoding="utf-8") as log_file:
+    with log_test_file.open("a", encoding="utf-8") as log_file:
         write_record(log_file, {
             "record": "run",
             "run_id": run_id,
@@ -107,6 +111,8 @@ def test_bemelib_is_unchanged(
             colour="cyan",
             position=0,
         ):
+            log_exp_dir = log_test_dir / exp_name
+            
             all_dvs = exp.decision_vectors
             all_fvs = exp.fitness_vectors
             all_ids = exp.ids
@@ -124,7 +130,6 @@ def test_bemelib_is_unchanged(
                 "failed": 0,
                 "mismatch": 0,
             }
-            summary["total"]["n_samples"] += n_samples
 
             for position in tqdm(
                 selected,
@@ -153,13 +158,15 @@ def test_bemelib_is_unchanged(
                     **candidate,
                 }
 
-                log_run_file = Path(
-                    log_path.parent,
-                    (str(log_path.name) + ".d"),
-                    exp_name,
-                    f"{candidate['individual_id']}.log"
-                )
+                log_run_file = log_exp_dir / f"{candidate['individual_id']}.log"
+
                 try:
+                    """
+                    Main part: 
+                    1. get the simulato object
+                    2. update its version
+                    3. run with the requested library
+                    """
                     sim = exp.simulator((
                         candidate["island"],
                         candidate["generation"],
@@ -182,7 +189,6 @@ def test_bemelib_is_unchanged(
                     })
                     write_record(log_file, record)
                     summary[exp_name]['failed'] += 1
-                    summary['total']['failed'] += 1
                     unchanged = False
                     continue
 
@@ -206,13 +212,17 @@ def test_bemelib_is_unchanged(
                 if mismatch:
                     unchanged = False
                     summary[exp_name]['mismatch'] += 1
-                    summary['total']['mismatch'] += 1
                 else:
                     log_run_file.unlink(missing_ok=True)
                     summary[exp_name]['passed'] += 1
-                    summary['total']['passed'] += 1
 
-    return unchanged, summary, log_path
+
+            if (log_exp_dir.exists() and log_exp_dir.is_dir() and 
+                not any(log_exp_dir.iterdir())
+            ):
+                log_exp_dir.rmdir()
+
+    return unchanged, summary, log_test_file
 
 import argparse
 
@@ -242,10 +252,17 @@ def main() -> int:
     )
 
     print("Summary:")
-    print(f"Status: {'success' if unchanged else 'failed'}")
+    print(f"  Status: {'success' if unchanged else 'failed'}")
+    print(f"  N. tested decision vectors: {sum(s['n_samples'] for s in summary.values())}")
+    print( "   of which")
+    print(f"   passed: {sum(s['passed'] for s in summary.values())}")
+    print(f"   failed: {sum(s['failed'] for s in summary.values())}")
+    print(f"   mismatch: {sum(s['mismatch'] for s in summary.values())}")
+    print( "Detailed logs:")
+    print(f"  file: {log_path}")
+    print(f"  experiments: {Path(log_path.parent, log_path.stem+'.d')}")
     print(json.dumps(summary, indent=2))
-    print(f"Detailed log: {log_path}")
-
+    
     return 0 if unchanged else 1
 
 if __name__ == "__main__":
