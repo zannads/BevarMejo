@@ -8,6 +8,7 @@ from packaging.version import Version
 if TYPE_CHECKING:
     from ...simulator import Simulator
 
+from . import v261200
 from . import v261201
 
 MigrationFn = Callable[["Simulator"], None]
@@ -19,6 +20,7 @@ class Migration:
     downgrade: Callable[[Simulator], None] | None
 
 MIGRATIONS = (
+    Migration(v261200.VERSION, v261200.upgrade, v261200.downgrade),
     Migration(v261201.VERSION, v261201.upgrade, v261201.downgrade),
 )
 

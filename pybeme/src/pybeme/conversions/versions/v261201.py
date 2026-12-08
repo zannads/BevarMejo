@@ -17,13 +17,13 @@ In this version, the following changed:
       end. Basically tanks moved earlier. We rearrange the dv based on the 
       mixed anytown problem sub-formulation (f1, f2, etc.).
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 from packaging.version import Version
 
-# from .v261200 import VERSION as PREVIOUS
-PREVIOUS = Version("26.12.0")
+from .v261200 import VERSION as PREVIOUS
 
 if TYPE_CHECKING:
     from ...simulator import Simulator
