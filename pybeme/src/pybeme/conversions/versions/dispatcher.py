@@ -49,5 +49,4 @@ def to_version(
                     )
                 migration.downgrade(converted)
 
-    converted.data["bemelib_version"] = f"v{target}"
     return converted
