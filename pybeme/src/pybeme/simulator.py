@@ -67,8 +67,11 @@ class Simulator:
             os.makedirs(directory)
         
         full_path = os.path.join(directory, f'bemesim__{self.data["id"]}.json')
+        data = self.data.copy()
+        if data.get("fitness_vector") is None:
+            data.pop("fitness_vector", None)
         with open(f'{full_path}', 'w') as file:
-            json.dump(self.data, file)
+            json.dump(data, file)
 
         return full_path
     
@@ -215,10 +218,16 @@ class Simulator:
         else:
             raise ValueError(f"Unsupported problem type: {problem}")
 
-    def set_version(self, version: str | Version) -> Self:
+    def set_version(
+            self, version: str | Version, *, silence: bool = False, keep_fv: bool = False
+        ) -> Self:
         """
-        Converts the simulator object to a different version.
+        Convert this simulator to a supported version, returning self.
+
+        For migrations that may change results, warn and discard the stored
+        fitness vector by default. Set silence to suppress warnings or keep_fv
+        to retain the vector for comparisons.
         """
-        converted = to_version(self, requested_v=version)
+        converted = to_version(self, requested_v=version, silence=silence, keep_fv=keep_fv)
         self.data = converted.data
         return self

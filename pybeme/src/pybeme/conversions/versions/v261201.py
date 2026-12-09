@@ -22,22 +22,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 from packaging.version import Version
-
 from .v261200 import VERSION as PREVIOUS
+
+__all__ = ["PREVIOUS", "VERSION", "RESULTS_CHANGE", "WARNING_MESSAGE"]
 
 if TYPE_CHECKING:
     from ...simulator import Simulator
 
 VERSION = Version("26.12.1")
+RESULTS_CHANGE = False
+WARNING_MESSAGE = None
 
-def upgrade(simr: Simulator) -> None:
-    current = Version(simr.data["bemelib_version"])
-    if not PREVIOUS <= current < VERSION:
-        raise ValueError(
-            f"Cannot upgrade to {VERSION}: the current version must be "
-            f">= {PREVIOUS} and < {VERSION}, but is {current}."
-        )
-
+def _upgrade(simr: Simulator) -> None:
     problem = simr.data['problem']
     ptype: str = problem['type']
     pparams = problem['parameters']
@@ -83,18 +79,9 @@ def upgrade(simr: Simulator) -> None:
             )
             simr.data['decision_vector'] = new_dv
     
-    simr.data['bemelib_version'] = f"v{VERSION}"
-
     return
 
-def downgrade(simr: Simulator) -> None:
-    current = Version(simr.data["bemelib_version"])
-    if current < VERSION:
-        raise ValueError(
-            f"Cannot downgrade across {VERSION}: the current version must be "
-            f">= {VERSION}, but is {current}."
-        )
-
+def _downgrade(simr: Simulator) -> None:
     problem = simr.data['problem']
     ptype: str = problem['type']
     pparams = problem['parameters']
@@ -140,8 +127,6 @@ def downgrade(simr: Simulator) -> None:
             _rename_problem_param(simr, "eps_subnetworks", "at_subnets")
         _rename_problem_param(simr, "eps_inp", "at_inp")    
     
-    simr.data['bemelib_version'] = f"v{PREVIOUS}"
-
     return
 
 def _rename_problem_param(simr: Simulator, old: str, new: str) -> None:

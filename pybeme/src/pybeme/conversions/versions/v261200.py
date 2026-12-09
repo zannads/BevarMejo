@@ -12,34 +12,19 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 from packaging.version import Version
+from .v251200 import VERSION as PREVIOUS
 
-from .v261100 import VERSION as PREVIOUS
+__all__ = ["PREVIOUS", "VERSION", "RESULTS_CHANGE", "WARNING_MESSAGE"]
 
 if TYPE_CHECKING:
     from ...simulator import Simulator
 
 VERSION = Version("26.12.0")
+RESULTS_CHANGE = False
+WARNING_MESSAGE = None
 
-def upgrade(simr: Simulator) -> None:
-    current = Version(simr.data["bemelib_version"])
-    if not PREVIOUS <= current < VERSION:
-        raise ValueError(
-            f"Cannot upgrade to {VERSION}: the current version must be "
-            f">= {PREVIOUS} and < {VERSION}, but is {current}."
-        )
+def _upgrade(simr: Simulator) -> None:
+    pass
 
-    simr.data['bemelib_version'] = f"v{VERSION}"
-    
-    return
-
-def downgrade(simr: Simulator) -> None:
-    current = Version(simr.data["bemelib_version"])
-    if current < VERSION:
-        raise ValueError(
-            f"Cannot downgrade across {VERSION}: the current version must be "
-            f">= {VERSION}, but is {current}."
-        )
-
-    simr.data['bemelib_version'] = f"v{PREVIOUS}"
-    
-    return
+def _downgrade(simr: Simulator) -> None:
+    pass
