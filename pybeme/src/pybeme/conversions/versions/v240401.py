@@ -1,5 +1,5 @@
 """
-Convert Simulator object across the 24.04.01 boundary.
+Convert Simulator object to version 24.04.01 from previous version (24.04.00).
 
 In this version, the following changed:
 ??
@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 from packaging.version import Version
-from .v230600 import VERSION as PREVIOUS
+from .v230600 import VERSION as PREVIOUS_BC
 
-__all__ = ["PREVIOUS", "VERSION", "RESULTS_CHANGE", "WARNING_MESSAGE"]
+__all__ = ["PREVIOUS_BC", "VERSION", "RESULTS_CHANGE", "WARNING_MESSAGE"]
 
 if TYPE_CHECKING:
     from ...simulator import Simulator

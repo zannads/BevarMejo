@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 from packaging.version import Version
-from .v240401 import VERSION as PREVIOUS
+from .v240401 import VERSION as PREVIOUS_BC
 
-__all__ = ["PREVIOUS", "VERSION", "RESULTS_CHANGE", "WARNING_MESSAGE"]
+__all__ = ["PREVIOUS_BC", "VERSION", "RESULTS_CHANGE", "WARNING_MESSAGE"]
 
 if TYPE_CHECKING:
     from ...simulator import Simulator

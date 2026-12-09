@@ -14,7 +14,7 @@ MigrationFn = Callable[["Simulator"], None]
 
 class MigrationModule(Protocol):
     @property
-    def PREVIOUS(self) -> Version: ...
+    def PREVIOUS_BC(self) -> Version: ...
 
     @property
     def VERSION(self) -> Version: ...
@@ -34,7 +34,7 @@ class MigrationModule(Protocol):
 
 @dataclass(frozen=True)
 class Migration:
-    previous: Version
+    previous_bc: Version
     version: Version
     upgrade_fn: MigrationFn
     downgrade_fn: MigrationFn | None
@@ -44,7 +44,7 @@ class Migration:
     @classmethod
     def from_module(cls, module: MigrationModule) -> Self:
         return cls(
-            previous=module.PREVIOUS,
+            previous_bc=module.PREVIOUS_BC,
             version=module.VERSION,
             upgrade_fn=module._upgrade,
             downgrade_fn=module._downgrade,
@@ -54,10 +54,10 @@ class Migration:
 
     def upgrade(self, simr: Simulator, *, silence: bool = False, keep_fv: bool = False) -> None:
         current = Version(simr.data["bemelib_version"])
-        if not self.previous <= current < self.version:
+        if not self.previous_bc <= current < self.version:
             raise ValueError(
                 f"Cannot upgrade to {self.version}: the current version must be "
-                f">= {self.previous} and < {self.version}, but is {current}."
+                f">= {self.previous_bc} and < {self.version}, but is {current}."
             )
         self.upgrade_fn(simr)
         self._finish(simr, self.version, silence=silence, keep_fv=keep_fv)
@@ -72,7 +72,7 @@ class Migration:
         if self.downgrade_fn is None:
             raise ValueError(f"Downgrade across {self.version} is not supported")
         self.downgrade_fn(simr)
-        self._finish(simr, self.previous, silence=silence, keep_fv=keep_fv)
+        self._finish(simr, self.previous_bc, silence=silence, keep_fv=keep_fv)
 
     def _finish(self, simr: Simulator, version: Version, *, silence: bool, keep_fv: bool) -> None:
         if self.results_change:

@@ -16,5 +16,5 @@ migrations are currently marked `False` pending review, so they do not warn or
 clear fitness vectors.
 
 Each version module links to its predecessor with a relative import of
-`VERSION as PREVIOUS`. The dispatcher keeps the ordered registry, constructing
+`VERSION as PREVIOUS_BC`. The dispatcher keeps the ordered registry, constructing
 each entry with `Migration.from_module(module)`.

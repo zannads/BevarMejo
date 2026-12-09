@@ -1,5 +1,5 @@
 """
-Convert Simulator object to version 25.12.00 from previous version (25.11.0)
+Convert Simulator object to version 25.12.00 from previous version (25.06.2)
 
 In this version, the following changed:
 1. Build system and repo organisation
@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 from packaging.version import Version
-from .v250200 import VERSION as PREVIOUS
+from .v250200 import VERSION as PREVIOUS_BC
 
-__all__ = ["PREVIOUS", "VERSION", "RESULTS_CHANGE", "WARNING_MESSAGE"]
+__all__ = ["PREVIOUS_BC", "VERSION", "RESULTS_CHANGE", "WARNING_MESSAGE"]
 
 if TYPE_CHECKING:
     from ...simulator import Simulator
