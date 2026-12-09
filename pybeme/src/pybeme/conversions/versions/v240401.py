@@ -10,8 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from packaging.version import Version
 
-# from .v261200 import VERSION as PREVIOUS
-PREVIOUS = Version("23.06.00")
+from .v230600 import VERSION as PREVIOUS
 
 if TYPE_CHECKING:
     from ...simulator import Simulator
