@@ -1,11 +1,11 @@
 """
-Convert Simulator object to version 26.12.00 from previous version (26.11.0).
+Convert `Simulator` object to version `v26.12.00` from previous version (`v26.11.0`).
 
-In this version, the following changed:
-1. Build system, like the code doesn't emulate older versions anymore.
-2. Upgrade dependencies:
-   - Pagmo 2.19.1 -> 2.20.0
-   - EPANET 2.3.3 -> 2.3.5
+Breaking changes in this version:
+- Reorganized the build system and repository. No more old versions emulation.
+- Upgraded the `pagmo` dependency from `v2.19.1` to `v2.20.0`.
+- Upgraded the `EPANET` dependency from `beme-v25.9.30 (EPANET-v2.3.3)` to
+   `beme-v26.02.19 (EPANET-v2.3.5)`.
 """
 
 from __future__ import annotations

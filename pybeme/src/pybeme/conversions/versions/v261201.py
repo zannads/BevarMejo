@@ -1,21 +1,24 @@
 """
-Convert Simulator object to version 26.12.01 from previous version (26.12.0).
+Convert `Simulator` object to version `v26.12.01` from previous version (`v26.12.0`).
 
-In this version, the following changed:
-1. `anytown` and `anytown_systol25` problems have been merged.
-    - The `anytown_systol25` problem doesn't exist anymore on its own and its
-        formulations can be retrieved as `anytown::systol25::<formulation>`, 
-        making it coherent with the other anytown formulations.
-    - Some problem parameters' keys changed for both problems:
-        - anytown_systol25:
-            - "anytown_eps_inp" -> "eps_inp"
-            - "anytown_fireflow_inp" -> "fireflow_inp" (optional)
-        - anytown
-            - "at_inp" -> "eps_inp"
-            - "at_subnets" -> "eps_subnetworks" (optional)
-    - Operations in the anytown decision vector of mixed problems are at the 
-      end. Basically tanks moved earlier. We rearrange the dv based on the 
-      mixed anytown problem sub-formulation (f1, f2, etc.).
+Breaking changes in this version:
+- Merged the `anytown_systol25` problem into `anytown`.
+    - The standalone `anytown_systol25` problem is no longer available. Its
+      formulations can now be accessed as
+      `anytown::systol25::<formulation>`, consistent with other `anytown`
+      formulations.
+    - Renamed problem parameter keys:
+        - `anytown_systol25`:
+            - `anytown_eps_inp` -> `eps_inp`
+            - `anytown_fireflow_inp` -> `fireflow_inp` (optional)
+        - `anytown`:
+            - `at_inp` -> `eps_inp`
+            - `at_subnets` -> `eps_subnetworks` (optional)
+- Reordered the decision vector for mixed `anytown` problems.
+    - Tank variables now precede operation variables, which are at the end of
+      the vector, matching the `anytown::systol` formulation.
+    - The migration rearranges the vector according to the mixed problem's
+      `anytown` sub-formulation (`f1`, `f2`, etc.).
 """
 
 from __future__ import annotations

@@ -1,8 +1,8 @@
 """
-Convert Simulator object to version 24.12.00 from previous version (24.11.0).
+Convert `Simulator` object to version `v24.12.00` from previous version (`v24.11.0`).
 
-In this version, the following changed:
-??
+Breaking changes in this version:
+- Reversed the direction of installed tanks' risers.
 """
 
 from __future__ import annotations
@@ -17,8 +17,12 @@ if TYPE_CHECKING:
     from ...simulator import Simulator
 
 VERSION = Version("24.12.00")
-RESULTS_CHANGE = False
-WARNING_MESSAGE = None
+RESULTS_CHANGE = True
+WARNING_MESSAGE = (
+    f"Results from version {VERSION} are known to differ from previous "
+    "versions because network elements in EPANET were installed with a different"
+    " order."
+)
 
 def _upgrade(simr: Simulator) -> None:
     pass
