@@ -41,6 +41,7 @@ class Simulator:
         # Optional keyword arguments
         fitness_vector: Optional[list] = None,
         id: int = 0,
+        name: Optional[str] = None,
         print_message: str = "",
         bemelib_version: Optional[str] = None,
         lookup_paths: Optional[list] = None
@@ -60,20 +61,41 @@ class Simulator:
             "bemelib_version": bemelib_version,
             "lookup_paths": lookup_paths
         }
-        
-    def save(self, directory: str = ".tmp") -> str:
 
-        if not os.path.exists(directory):
-            os.makedirs(directory)
+        self.set_name(value=name)
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    def set_name(self, value: str | None) -> Self:
+        self._name = f'{id}' if value is None else value
+        return self
+
+    @property
+    def filename(self) -> str:
+        return f'bemesim__{self.name}.json'
         
-        full_path = os.path.join(directory, f'bemesim__{self.data["id"]}.json')
-        data = self.data.copy()
-        if data.get("fitness_vector") is None:
-            data.pop("fitness_vector", None)
+    def save(
+            self,
+            directory: Optional[str | Path] = None,
+            filename: Optional[str | Path] = None
+        ) -> str:
+
+        if directory is None:
+            directory = ".tmp"
+        directory = Path(directory)
+        directory.mkdir(parents=True, exist_ok=True)
+
+        if filename is None:
+            filename = self.filename
+
+        full_path = directory / filename
+        
         with open(f'{full_path}', 'w') as file:
-            json.dump(data, file)
+            json.dump(self.data, file)
 
-        return full_path
+        return str(full_path)
     
     def run(
             self,
@@ -81,11 +103,16 @@ class Simulator:
             cli_flags: str = "",
             verbose: bool = False,
             output_log: str | Path | None = None,
+            save_option_directory: Optional[str | Path] = None,
+            save_option_filename: Optional[str | Path] = None,
         ) -> np.ndarray:
         # Run the c++ simulator from command line
         
         # Save the data to a file that the cli will read
-        simu_filepath = self.save()
+        simu_filepath = self.save(
+            directory=save_option_directory,
+            filename=save_option_filename
+        )
 
         # Get the release version to run the correct executable unless explicitly set
         if bemelib_rel is None:
@@ -118,14 +145,14 @@ class Simulator:
             pass
 
         # Upload the resulting fitness vector and delete the temporary file
-        with open(f"{self.data['id']}.fv.json", 'r') as file:
+        with open(f"{self.name}.fv.json", 'r') as file:
             fv = json.load(file)
-        os.remove(f"{self.data['id']}.fv.json")
+        os.remove(f"{self.name}.fv.json")
 
         self.result = np.array(fv)
 
         # Same thing for the metrics file
-        metrics_file = f"{self.data['id']}.mtr.json"
+        metrics_file = f"{self.name}.mtr.json"
         if os.path.exists(metrics_file):
             with open(metrics_file, 'r') as file:
                 metrics = json.load(file)

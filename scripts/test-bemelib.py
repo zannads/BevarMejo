@@ -158,12 +158,17 @@ def test_bemelib_is_unchanged(
                     **candidate,
                 }
 
-                log_run_file = log_exp_dir / f"{candidate['individual_id']}.log"
+                log_run_file = log_exp_dir / f"bemesim__{candidate['individual_id']}.log"
+                sim_obj_name_src = f"{candidate['individual_id']}__src"
+                sim_obj_name_tgt = f"{candidate['individual_id']}__tgt"
+                
+                sim_obj_file_src = log_exp_dir # temp value
+                sim_obj_file_tgt = log_exp_dir
 
                 try:
                     """
                     Main part: 
-                    1. get the simulato object
+                    1. get the simulator object (and save a copy for debug just in case)
                     2. update its version
                     3. run with the requested library
                     """
@@ -171,14 +176,20 @@ def test_bemelib_is_unchanged(
                         candidate["island"],
                         candidate["generation"],
                         candidate["individual_index"],
-                    ))
-                    
+                    )).set_name(sim_obj_name_src)
+
+                    sim.save(directory=log_exp_dir)
+                    sim_obj_file_src = log_exp_dir / sim.filename
+
+                    sim.set_name(sim_obj_name_tgt)
                     sim.set_version(version=target_version)
+                    sim_obj_file_tgt = log_exp_dir / sim.filename
 
                     target_fitness = np.asarray(
                         sim.run(
                             bemelib_rel=build_rel,
-                            output_log=log_run_file
+                            output_log=log_run_file,
+                            save_option_directory=log_exp_dir
                         ),
                         dtype=float
                     )
@@ -213,14 +224,21 @@ def test_bemelib_is_unchanged(
                     unchanged = False
                     summary[exp_name]['mismatch'] += 1
                 else:
-                    log_run_file.unlink(missing_ok=True)
                     summary[exp_name]['passed'] += 1
-
+                    # remove log file and simulator object if it worked out
+                    log_run_file.unlink(missing_ok=True)
+                    sim_obj_file_tgt.unlink(missing_ok=True)
+                    sim_obj_file_src.unlink(missing_ok=True)
 
             if (log_exp_dir.exists() and log_exp_dir.is_dir() and 
                 not any(log_exp_dir.iterdir())
             ):
                 log_exp_dir.rmdir()
+
+    if (log_test_dir.exists() and log_test_dir.is_dir() and 
+            not any(log_test_dir.iterdir())
+        ):
+            log_test_dir.rmdir()
 
     return unchanged, summary, log_test_file
 
