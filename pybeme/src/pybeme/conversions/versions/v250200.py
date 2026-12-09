@@ -1,5 +1,5 @@
 """
-Convert Simulator object to version 25.11.99 from previous version (25.01.99).
+Convert Simulator object to version 25.02.00 from previous version (25.01.0).
 
 In this version, the following changed:
 ??
@@ -16,7 +16,7 @@ PREVIOUS = Version("25.01.99")
 if TYPE_CHECKING:
     from ...simulator import Simulator
 
-VERSION = Version("25.11.99")
+VERSION = Version("25.02.00")
 
 def upgrade(simr: Simulator) -> None:
     current = Version(simr.data["bemelib_version"])

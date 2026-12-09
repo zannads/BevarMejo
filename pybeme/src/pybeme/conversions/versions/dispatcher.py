@@ -7,8 +7,8 @@ from packaging.version import Version
 
 if TYPE_CHECKING:
     from ...simulator import Simulator
-from . import v251199
-from . import v261100
+from . import v250200
+from . import v251200
 from . import v261200
 from . import v261201
 
@@ -21,8 +21,8 @@ class Migration:
     downgrade: Callable[[Simulator], None] | None
 
 MIGRATIONS = (
-    Migration(v251199.VERSION, v251199.upgrade, v251199.downgrade),
-    Migration(v261100.VERSION, v261100.upgrade, v261100.downgrade),
+    Migration(v250200.VERSION, v250200.upgrade, v250200.downgrade),
+    Migration(v251200.VERSION, v251200.upgrade, v251200.downgrade),
     Migration(v261200.VERSION, v261200.upgrade, v261200.downgrade),
     Migration(v261201.VERSION, v261201.upgrade, v261201.downgrade),
 )
