@@ -182,7 +182,7 @@ def test_bemelib_is_unchanged(
                     sim_obj_file_src = log_exp_dir / sim.filename
 
                     sim.set_name(sim_obj_name_tgt)
-                    sim.set_version(version=target_version)
+                    sim.set_version(version=target_version, keep_fv=True)
                     sim_obj_file_tgt = log_exp_dir / sim.filename
 
                     target_fitness = np.asarray(

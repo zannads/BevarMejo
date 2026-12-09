@@ -20,8 +20,11 @@ if TYPE_CHECKING:
     from ...simulator import Simulator
 
 VERSION = Version("26.12.0")
-RESULTS_CHANGE = False
-WARNING_MESSAGE = None
+RESULTS_CHANGE = True
+WARNING_MESSAGE = (
+    f"Results from version {VERSION} are known to differ from previous "
+    "versions because EPANET was upgraded from 2.3.3 to 2.3.5."
+)
 
 def _upgrade(simr: Simulator) -> None:
     pass
