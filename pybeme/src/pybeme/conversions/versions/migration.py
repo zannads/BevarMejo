@@ -83,5 +83,5 @@ class Migration:
                     stacklevel=3,
                 )
             if not keep_fv:
-                simr.data["fitness_vector"] = None
+                simr.data["fitness_vector"] = []
         simr.data["bemelib_version"] = f"v{version}"

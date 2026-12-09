@@ -39,7 +39,7 @@ class Simulator:
         problem: dict,
 
         # Optional keyword arguments
-        fitness_vector: Optional[list] = None,
+        fitness_vector: list = [],
         id: int = 0,
         name: Optional[str] = None,
         print_message: str = "",
