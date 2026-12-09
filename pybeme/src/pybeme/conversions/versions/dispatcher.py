@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from packaging.version import Version
 
-from . import v230600, v240401, v240601, v241100, v241200, v250200, v251200, v261200, v261201
+from . import v240401, v240601, v241100, v241200, v250200, v251200, v261200, v261201
 from .migration import Migration
 
 if TYPE_CHECKING:
@@ -22,9 +22,11 @@ MIGRATIONS = (
     Migration.from_module(v261201),
 )
 
-# Update when the migration history has been reviewed for a newer release.
-LATEST_KNOWN_VERSION = Version("26.12.1")
-
+# Extreme version boundaries
+from . import v230600
+FIRST_VERSION = v230600.VERSION
+from importlib.metadata import version as package_version
+LATEST_KNOWN_VERSION = Version(package_version("pybeme"))
 
 def to_version(
         simr: Simulator,
@@ -41,7 +43,7 @@ def to_version(
                 or version.local is not None or version.epoch != 0
                 or len(version.release) != 3 or not 1 <= version.release[1] <= 12
                 or version.release[2] > 99
-                or not v230600.VERSION <= version <= LATEST_KNOWN_VERSION):
+                or not FIRST_VERSION <= version <= LATEST_KNOWN_VERSION):
             raise ValueError(f"Unsupported {label} version: {version}")
 
     converted = copy(simr)
