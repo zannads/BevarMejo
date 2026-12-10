@@ -69,7 +69,7 @@ class Simulator:
         return self._name
 
     def set_name(self, value: str | None) -> Self:
-        self._name = f'{id}' if value is None else value
+        self._name = f"{self.data['id']}" if value is None else value
         return self
 
     @property
