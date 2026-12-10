@@ -2,44 +2,43 @@
 #define ANYTOWN__PROB_ANYTOWN_HPP
 //#define DEBUGSIM
 
-#include <iostream>
-#include <filesystem>
-namespace fsys = std::filesystem;
-#include <functional>
+#include <array>
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
-#include <pagmo/problem.hpp>
-#include <pagmo/algorithms/nsga2.hpp>
-#include <pagmo/algorithm.hpp>
-#include <pagmo/population.hpp>
-#include <pagmo/island.hpp>
+// The two-phase formulations had another optimisation inside to optimise operations.
+// Not implemented anymore.
+// #include <pagmo/algorithms/nsga2.hpp>
+// #include <pagmo/algorithm.hpp>
+// #include <pagmo/population.hpp>
+// #include <pagmo/island.hpp>
 
-#include "beme/utility/exceptions.hpp"
 #include "beme/utility/io.hpp"
 namespace bemeio = bevarmejo::io;
 
 #include "beme/wds/water_distribution_system.hpp"
 #include "beme/simulation/solvers/epanet/hydraulic.hpp"
 #include "beme/problem/wds_problem.hpp"
-
 namespace bevarmejo {
 
 namespace label {
-static const std::string __temp_elems = "TEs";
+static const std::string __temp_elems = "TEs"; // "TEs"
 } // namespace label 
 
-// Beginning the definition of the Anytown data and problem.
-// As this is a benchmark problem, i.e., fully specified, we hard-code it.
-// We will allow, some parts to be modified in the parameters pack of the JSON
-// at construction.
+// Beginning of the Anytown data and problem definition.
+// As this is a benchmark problem, i.e., fully specified, we hard-code the data.
+// We will allow to overwrite some parameters as problem arguments at construction.
+
 namespace anytown {
 
 // Forward definition of the Problem class.
 class Problem;
+
 
 // Anytown problem parameters.
 static const std::string problem_name = "anytown"; // "anytown"
@@ -57,6 +56,9 @@ constexpr double peak_flow_multiplier = 1.3;
 
 // Instantaneous peak flow:
 constexpr double instantaneous_peak_flow_multiplier = 1.8;
+
+// Maximum velocity allowed in the pipes (not in the original problem definition)
+static constexpr double max_velocity__m_per_s = 1.5;
 
 // Fire flow conditions:
 constexpr double min_pressure_fireflow__psi = 20.0;
@@ -96,32 +98,53 @@ constexpr std::array<JunctionFireFlow, 19> fireflow_test_values{{
     {"19", 2500.0, 0.158, 158.0}  // Node 90 (2,500 gpm)
 }};
 
-// Objective functions:
-// 1. Net Present cost
+//==============================================================================
+// Objective functions
+//==============================================================================
+
+//------------------------------------------------------------------------------
+// 1. Net Present Cost
+//------------------------------------------------------------------------------
+
 constexpr double energy_cost__kWh = 0.12; // dollars per kWh
 constexpr double discount_rate = 0.12; // 12% per year
 constexpr double amortization_years = 20.0; // 20 years
-// The requirements should translate in constraints, as the objective should only be net present cost.
-// However, how this is done depends on the optimization algorithm and how it handles the constraint.
-// We also added a constraint that was not present in the original formulation (max velocity on the pipes)
-static constexpr double max_velocity__m_per_s = 1.5;
-// This enum class switches this behaviour.
+
+//------------------------------------------------------------------------------
+// 2. Reliability
+// 
+// Originally not defined, most Anytown papers used a second constrasting 
+// objective. The most common is "Todini's reliability index" which measures 
+// power surplus available at the demand nodes. As this problem has an Extended 
+// Period Simulation, we integrate this metric throughout the day.
+// 
+// Since we will optimise this problem with nsga2, which allows only constraints
+// that are linear with the decision variables, we combine the constraints
+// inside the second objective function.
+// We can combine the constraints and objectives into a new metric in many ways,
+// each of these "formulations" creates a different objective space to navigate.
+//------------------------------------------------------------------------------
+
+// The enum class switches this behaviour.
 enum class ReliabilityObjectiveFunctionFormulation
 {
-    Base,
-    Hierarchical
+    TodRelIdxCombined,
+    TodRelIdxHierarchical,
+    MecSurMetHierarchical,
+    FireUndDemHierarchical
 }; // enum class ReliabilityObjectiveFunctionFormulation
 
-// Base
+// `TodRelIdxCombined` formulation of the `ReliabilityObjectiveFunctionFormulation`:
+// Integrate the Todini reliability Index over the EPS's results and combine it
+// with the pressure constraint.
 namespace fr1 {
-auto of__reliability(
-    const WDS& anytown
-) -> double;
-}
-// Hierarchical:
+auto of__reliability(const WDS& anytown) -> double;
+} // namespace fr1 (`TodRelIdxCombined`)
+
+// `TodRelIdxHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
 // between 2 and 1 solutions that fails in the hydraulic simulations (raise EPANET warnings)
 // between 1 and 0 solutions that work, but violates the constratints (minimum pressure and max velocity)
-// Between 0 and -1 solutions that fully satisfy the constraints, actual objective.
+// Between 0 and -1 solutions that fully satisfy the constraints, uses `TodRelIdxBase`.
 namespace fr2 {
 auto of__reliability(
     const WDS& anytown,
@@ -130,22 +153,67 @@ auto of__reliability(
     std::size_t discrete_steps_failed_solutions,
     std::size_t discrete_steps_unsati_solutions
 ) -> double;
-}
+} // namespace fr2 (`TodRelIdxHierarchical`)
 
+// `MecSurMetHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
+namespace fr3 {
+auto of__reliability(
+    WDS& anytown,
+    const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
+    const double max_velocity__m_per_s,
+    const std::size_t discrete_steps_failed_solutions,
+    const std::size_t discrete_steps_unsati_solutions,
+    const sim::solvers::epanet::HydSimSettings& mr_sim_settings
+) -> double;
+} // namespace fr3 (`MecSurMetHierarchical`)
 
-// 2. Originally not defined, we will use the Todini reliability index integrated during the day
-// all parameters are already specified.
+// `FireUndDemHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
+namespace fr4 {
+auto of__reliability(
+    const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
+    const std::size_t discrete_steps_failed_solutions,
+    const WDS& anytown,
+    const double max_velocity__m_per_s,
+    const std::size_t discrete_steps_unsati_solutions,
+    WDS& ff_wds,
+    sim::solvers::epanet::HydSimSettings ff_sim_settings,
+    std::string ff_inp_filename,
+    std::string base_inp_filename
+) -> double;
+} // namespace fr4 (`FireUndDemHierarchical`)
 
-// Decision variables:
-// Existing pipes:
+//==============================================================================
+// Decision variables
+//==============================================================================
+
+//------------------------------------------------------------------------------
+// Existing pipes
+// 
+// Possible interventions:
 //  - do nothing,
 //  - clean, or
 //  - duplicate with a given diameter.
-// Different cost based on if the existing pipe is in the city centre or not.
-static const std::string city_pipes__subnet_name = "city_pipes";
-static const std::vector<std::string> city_pipes__el_names = {"2", "3", "4", "27", "28", "29", "30", "31", "32", "33", "34", "35", "37", "38", "41"};
-static const std::string exis_pipes__subnet_name = "existing_pipes";
-static const std::vector<std::string> exis_pipes__el_names = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "11", "12", "17", "18", "19", "20", "21", "22", "23", "24", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41"};
+// 
+// Notes:
+// A different cost is associated to acting on pipes in the city centre or in 
+// the residential area.
+// Cleaning a pipe updates its Hazen-Williams coefficient.
+// Duplicating installs a new pipe identical to the one layed down but with the 
+// the HW coefficient of a new pipe.
+//------------------------------------------------------------------------------
+
+static const std::string exis_pipes__subnet_name = "existing_pipes"; // "existing_pipes"
+static const std::vector<std::string> exis_pipes__el_names = {
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "11", "12", "17", "18", "19",
+    "20", "21", "22", "23", "24", "26", "27", "28", "29", "30", "31", "32",
+    "33", "34", "35", "36", "37", "38", "39", "40", "41"
+};
+
+static const std::string city_pipes__subnet_name = "city_pipes"; // "city_pipes"
+static const std::vector<std::string> city_pipes__el_names = {
+    "2", "3", "4", "27", "28", "29", "30", "31", "32", "33", "34", "35", "37",
+    "38", "41"
+};
 
 constexpr double coeff_HW_cleaned = 125.0;
 constexpr double coeff_HW_new = 130.0;
@@ -242,10 +310,22 @@ void reset_dv__exis_pipes(
 );
 } // fep2
 
-// New pipes:
+//------------------------------------------------------------------------------
+// New pipes
+//
+// Possible interventions:
 //  - select diameter (mandatory)
-static const std::string new_pipes__subnet_name = "new_pipes";
-static const std::vector<std::string> new_pipes__el_names = {"110", "113", "114", "115", "116", "125"};
+// 
+// Notes:
+// Since this action is mandatory, unlike existing pipes duplication, these pipes
+// are already laid down in the '.inp' file we are using, with a "non-existing-pipe"
+// diameter of 0.0001 ft.
+//------------------------------------------------------------------------------
+
+static const std::string new_pipes__subnet_name = "new_pipes"; // "new_pipes"
+static const std::vector<std::string> new_pipes__el_names = {
+    "110", "113", "114", "115", "116", "125"
+};
 
 struct new_pipe_option {
     double diameter__in;
@@ -297,7 +377,13 @@ void reset_dv__new_pipes(
 );
 } // fnp1
 
-// Pumps:
+//------------------------------------------------------------------------------
+// Pumps
+// 
+// Possible interventions:
+// - decide the 24-hour pattern of the pumping station with hourly resolution
+//------------------------------------------------------------------------------
+
 // My preferred default pattern for the pump group (inspired by Siew et al., 2016 and modified based on early results)
 constexpr std::array<double, bevarmejo::k__hours_per_day> pump_group_operations {
     3, 2, 2, 2, 2, 2,
@@ -334,13 +420,23 @@ void reset_dv__pumps(
 );
 } // pgo_dv
 
-// New tanks:
-// up two tanks and its complete specifications, however the riser length is fixed
-// (which should mean that the elevation plus this length gives you the tank bottom,
-// but it has not always been interepreted like that).
+//------------------------------------------------------------------------------
+// New tanks
+// 
+// Possinle interventions:
+// - Install up two tanks and their complete specifications
+// 
+// Notes:
+// The tanks' riser length is fixed, which means that the node elevation plus
+// this length gives you the tank bottom. However, it has not always been
+// interepreted like this.
+
 constexpr std::size_t max_n_installable_tanks = 2;
-static const std::string pos_tank_loc__subnet_name = "possible_tank_locations";
-static const std::vector<std::string> pos_tank_loc__el_names = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "15", "16", "18", "19"};
+static const std::string pos_tank_loc__subnet_name = "possible_tank_locations"; //"possible_tank_locations"
+static const std::vector<std::string> pos_tank_loc__el_names = {
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "15",
+    "16", "18", "19"
+};
 constexpr double riser_length__ft = 101.0;
 
 struct tank_option {
@@ -489,19 +585,34 @@ enum class Formulation {
     mixed_f5,
     rehab_f6,
     mixed_f6, // same as anytown_systol25::hyd_rel (except order of dvs)
-    opertns_f2
+    opertns_f2,
+    systol_hr, // SysTol's problem formulation with hydraulic reliability
+    systol_mr, // SysTol's problem formulation with mechanical reliability
+    systol_fr, // SysTol's problem formulation with firefighting reliability
+    systol_ar // SysTol's problem formulation with all three reliabilities
 }; // enum class Formulation
 
-// For the json serializers:
+//==============================================================================
+// JSON serializers
+//==============================================================================
+
 namespace io::json::detail {
 std::pair<Json,std::string> static_params(const bevarmejo::anytown::Problem &prob);
 Json dynamic_params(const bevarmejo::anytown::Problem &prob);
 }
 
+//==============================================================================
+// PROBLEM
+//==============================================================================
+
 class Problem : public WDSProblem {
+
 private:
     using inherithed = WDSProblem;
 
+//==============================================================================
+// Constructors, special member functions, and construction helpers
+//==============================================================================
 public:
     Problem() = default;
     Problem(std::string_view a_formulation, const Json& settings, const bemeio::Paths& lookup_paths);
@@ -511,10 +622,17 @@ public:
     Problem& operator=(Problem&& rhs) noexcept = default;
     ~Problem() = default;
 
-/*----------------------*/
-// PUBLIC functions for Pagmo Algorihtm 
-/*----------------------*/
+private:
+    void load_networks(const Json& settings, const bemeio::Paths& lookup_paths);
+    void load_other_data(const Json& settings, const bemeio::Paths& lookup_paths);
 
+//==============================================================================
+// Pagmo problem interface
+//==============================================================================
+
+//------------------------------------------------------------------------------
+// Optional
+//------------------------------------------------------------------------------
 public:
     // Number of objective functions
     std::vector<double>::size_type get_nobj() const;
@@ -525,62 +643,154 @@ public:
     // Number of INequality constraints
     std::vector<double>::size_type get_nic() const;
 
-    // Mandatory public functions necessary for the optimization algorithm:
+//------------------------------------------------------------------------------
+// Mandatory
+//------------------------------------------------------------------------------
+public:
     // Implementation of the objective function.
     std::vector<double> fitness(const std::vector<double>& dvs) const;
 
     // Implementation of the box bounds.
     std::pair<std::vector<double>, std::vector<double>> get_bounds() const override;
 
+
+// Anytown problem data members for configurations
 protected:
-    // Anytown specific data
-    mutable std::shared_ptr<bevarmejo::WaterDistributionSystem> m__anytown;
-    std::string m__anytown_filename;
-    sim::solvers::epanet::HydSimSettings m__eps_settings; // Settings for the main 24-hour EPS simulation
+    // Problem formulation, decides how the problem is configured.
+    Formulation m__formulation;
 
-    std::vector<bevarmejo::anytown::exi_pipe_option> m__exi_pipe_options;
-    std::vector<bevarmejo::anytown::new_pipe_option> m__new_pipe_options;
-    std::vector<bevarmejo::anytown::tank_option> m__tank_options;
-    Formulation m__formulation; // Track the problem formulation
-    ExistingPipesFormulation m__exi_pipes_formulation;
-    NewTanksFormulation m__new_tanks_formulation;
+//==============================================================================
+// Objective functions
+//==============================================================================
+
+//------------------------------------------------------------------------------
+// 1. Net Present Cost function doesn't have alternative formulations
+
+    // Fixed additional capital cost to add to the NPC (usually for operations-only problems)
+    double m__additional_capital_cost;
+
+//------------------------------------------------------------------------------
+// 2. Reliability function
     ReliabilityObjectiveFunctionFormulation m__reliability_obj_func_formulation;
+    // Value for the max pipe velocity constraint
+    double m__max_velocity__m_per_s;
+    // Controls in how many discrete steps is the objecive space of the 
+    // Reliability function's formulation 2 divided for the failed solutions (2->1)
     std::size_t m__ds_failed_sols;
+    // Controls in how many discrete steps is the objecive space of the 
+    // Reliability function's formulation 2 divided for unsatisfied-constraints
+    // solutions (1->0)
     std::size_t m__ds_unsati_sols;
-    bool m__has_design;
-    bool m__has_operations;
-    double m__additional_capital_cost; // Optional value for the initial infrastructure interventions (usually for operations problems)
-    double m__max_velocity__m_per_s; // Maximum velocity for the reliability function
-    mutable std::unordered_map<std::string, double> __old_HW_coeffs; // Store the old HW coefficients for reset_dv__exis_pipes
-    // internal operation optimisation problem:
-    pagmo::algorithm m_algo;
-    mutable pagmo::population m_pop; // I need this to be mutable, so that I can invoke non-const functions on it. In particular, change the problem pointer.
 
+//==============================================================================
+// Decision variables
+//==============================================================================
+
+//------------------------------------------------------------------------------
+// Design
+
+    // Control whether the design decision variables must be optimised
+    bool m__has_design; 
+
+//------------------------------------------------------------------------------
+// Existing pipes:
+
+    ExistingPipesFormulation m__exi_pipes_formulation; // Formulation for the existing pipes dec. vars
+    std::vector<bevarmejo::anytown::exi_pipe_option> m__exi_pipe_options; // Custom options for the existing pipes 
+    mutable std::unordered_map<std::string, double> m__old_HW_coeffs; // Store the old HW coefficients for "cleaned" pipes
+
+//------------------------------------------------------------------------------
+// New pipes:
+
+    // New Pipes don't have alternative formulations, but can have custom options:
+    std::vector<bevarmejo::anytown::new_pipe_option> m__new_pipe_options;
+
+//------------------------------------------------------------------------------
+// New tanks:
+
+    NewTanksFormulation m__new_tanks_formulation; // Formulation for the new tanks dec. vars
+    std::vector<bevarmejo::anytown::tank_option> m__tank_options; // Custom options for the new tanks
+    
+//------------------------------------------------------------------------------
+// Operations:
+
+    // Control whether the operations must be optimised
+    bool m__has_operations;
+
+    // Operation decision variables formulations:
+
+    // Pumps don't have alternative formulations
+
+//------------------------------------------------------------------------------
+// Special formulations
+    // Formulation "two-loop", (or "twoph", "nested", ...) needs the following
+    // data members:
+    // Algorithm for the internal operation optimisation problem
+    // pagmo::algorithm m_algo; 
+    // Population to store candidate operations. It is mutable because it is 
+    // necessary to invoke non-const functions on it, more precisely, setting a
+    // new problem pointer every time the netwrok design changes.
+    // mutable pagmo::population m_pop;
+
+//==============================================================================
+// Anytown problem data members
+protected:
+//------------------------------------------------------------------------------
+// Extended period simulation:
+
+    std::shared_ptr<bevarmejo::WaterDistributionSystem> m__anytown;
+    std::string m__anytown_filename;
+    sim::solvers::epanet::HydSimSettings m__eps_settings;
+
+//------------------------------------------------------------------------------
+// Mechanical reliability simulation:
+
+    // Uses the same network as the EPS, but different hydraulic settings.
+    sim::solvers::epanet::HydSimSettings m__mrsim__settings;
+
+//------------------------------------------------------------------------------
+// Firefighting simulations:
+
+    std::shared_ptr<bevarmejo::WaterDistributionSystem> m__ff_anytown;
+    std::string m__ff_anytown_filename;
+    sim::solvers::epanet::HydSimSettings m__ffsim_settings;
+
+//==============================================================================
+// Anytown problem methods
+protected:
+
+    
+//------------------------------------------------------------------------------
+// Objective functions
+    auto cost(const std::vector<double>& dv) const -> double;
+    
+//------------------------------------------------------------------------------
+// Decision variables
+    void apply_dv(const std::vector<double>& dvs) const;
+    void reset_dv(const std::vector<double>& dvs) const;
+
+    // Helper to transform the decision variables from pagmo to beme format
+    std::vector<bool> get_continuous_dvs_mask() const override;
+
+//------------------------------------------------------------------------------
+// Helpers
+    auto water_distribution_systems() const -> std::vector<std::shared_ptr<WDS>>;
+
+//==============================================================================
+// JSON serializers
+private:
+    friend void to_json(Json &j, const Problem &prob);
+    friend void from_json(const Json &j, Problem &prob);
+
+//==============================================================================
+// Anytown problem support data members
+protected:
     struct CachedMetrics{
         double capital_cost;
         double energy_cost_per_day;
     };
     mutable CachedMetrics m__cached_metrics;
 
-    // For constructor:
-    void load_network(const Json& settings, const bemeio::Paths& lookup_paths);
-    void load_other_data(const Json& settings, const bemeio::Paths& lookup_paths);
-
-    // For fitness function:
-    double cost(const std::vector<double>& dv) const;
-    
-    void apply_dv(const std::vector<double>& dvs) const;
-    void reset_dv(const std::vector<double>& dvs) const;
-
-    // Helper to transform the decision variables from pagmo to beme format
-    // We override because some options of the decision variable are discrete.
-    std::vector<bool> get_continuous_dvs_mask() const override;
-
-private:
-    // Json serializers
-    friend void to_json(Json &j, const Problem &prob);
-    friend void from_json(const Json &j, Problem &prob);
-    
 }; // class Problem
 
 } // namespace anytown

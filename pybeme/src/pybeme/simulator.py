@@ -1,10 +1,11 @@
 import os 
 import json
 import subprocess
-import sys
-from typing import Optional
+from pathlib import Path
+from typing import Optional, Self
 
 import numpy as np
+from packaging.version import Version
 
 try:
     import wntr
@@ -19,8 +20,8 @@ except ImportError:
     epyt_available = False
 
 from .utility import formulations_conversions as fc
-from .utility.bemelib_versions import get_bemelib_installed_releases, get_working_bemelib_release
-from ._config import get_beme_project_path
+from .utility.bemelib_versions import BeMelibReleaseInfo, get_bemelib_installed_releases, get_working_bemelib_release
+from .conversions.versions.dispatcher import to_version
 
 class Simulator:
     # I need to create a dict with:
@@ -38,8 +39,9 @@ class Simulator:
         problem: dict,
 
         # Optional keyword arguments
-        fitness_vector: Optional[list] = None,
+        fitness_vector: list = [],
         id: int = 0,
+        name: Optional[str] = None,
         print_message: str = "",
         bemelib_version: Optional[str] = None,
         lookup_paths: Optional[list] = None
@@ -59,48 +61,98 @@ class Simulator:
             "bemelib_version": bemelib_version,
             "lookup_paths": lookup_paths
         }
-        
-    def save(self, directory: str = ".tmp") -> str:
 
-        if not os.path.exists(directory):
-            os.makedirs(directory)
+        self.set_name(value=name)
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    def set_name(self, value: str | None) -> Self:
+        self._name = f"{self.data['id']}" if value is None else value
+        return self
+
+    @property
+    def filename(self) -> str:
+        return f'bemesim__{self.name}.json'
         
-        full_path = os.path.join(directory, f'bemesim__{self.data["id"]}.json')
+    def save(
+            self,
+            directory: Optional[str | Path] = None,
+            filename: Optional[str | Path] = None
+        ) -> str:
+
+        if directory is None:
+            directory = ".tmp"
+        directory = Path(directory)
+        directory.mkdir(parents=True, exist_ok=True)
+
+        if filename is None:
+            filename = self.filename
+
+        full_path = directory / filename
+        
         with open(f'{full_path}', 'w') as file:
             json.dump(self.data, file)
 
-        return full_path
+        return str(full_path)
     
-    def run(self, cli_flags: str = "") -> np.array:
+    def run(
+            self,
+            bemelib_rel: Optional[BeMelibReleaseInfo] = None,
+            cli_flags: str = "",
+            verbose: bool = False,
+            output_log: str | Path | None = None,
+            save_option_directory: Optional[str | Path] = None,
+            save_option_filename: Optional[str | Path] = None,
+        ) -> np.ndarray:
         # Run the c++ simulator from command line
         
         # Save the data to a file that the cli will read
-        simu_filepath = self.save()
+        simu_filepath = self.save(
+            directory=save_option_directory,
+            filename=save_option_filename
+        )
 
-        # Get the release version to run the correct executable
-        release_info = get_working_bemelib_release(self.data["bemelib_version"])
-        release_sim_exe = release_info.full_path / "bin" / "beme-sim"
+        # Get the release version to run the correct executable unless explicitly set
+        if bemelib_rel is None:
+            bemelib_rel = get_working_bemelib_release(self.data["bemelib_version"])
 
-        command = f'{release_sim_exe} {simu_filepath} {cli_flags} --savefv --savemetrics'
+        command = f'{bemelib_rel.sim_exe} {simu_filepath} {cli_flags} --savefv --savemetrics'
 
         # Run the command
         simre = subprocess.run(command, shell=True, check=False, capture_output=True, text=True)
-        print("Standard output:")
-        print(simre.stdout)
-        print("Standard error:")
-        print(simre.stderr)
-        print("Return code:")
-        print(simre.returncode)
+        
+        if output_log is not None:
+            log_path = Path(output_log)
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            with log_path.open("w", encoding="utf-8") as f:
+                f.write(f"Return code: {simre.returncode}\n")
+                f.write("\n--- stdout ---\n")
+                f.write(simre.stdout or "")
+                f.write("\n--- stderr ---\n")
+                f.write(simre.stderr or "")
+
+        elif verbose:
+            print("Standard output:")
+            print(simre.stdout)
+            print("Standard error:")
+            print(simre.stderr)
+            print("Return code:")
+            print(simre.returncode)
+        
+        else:
+            pass
 
         # Upload the resulting fitness vector and delete the temporary file
-        with open(f"{self.data['id']}.fv.json", 'r') as file:
+        with open(f"{self.name}.fv.json", 'r') as file:
             fv = json.load(file)
-        os.remove(f"{self.data['id']}.fv.json")
+        os.remove(f"{self.name}.fv.json")
 
         self.result = np.array(fv)
 
         # Same thing for the metrics file
-        metrics_file = f"{self.data['id']}.mtr.json"
+        metrics_file = f"{self.name}.mtr.json"
         if os.path.exists(metrics_file):
             with open(metrics_file, 'r') as file:
                 metrics = json.load(file)
@@ -193,3 +245,16 @@ class Simulator:
         else:
             raise ValueError(f"Unsupported problem type: {problem}")
 
+    def set_version(
+            self, version: str | Version, *, silence: bool = False, keep_fv: bool = False
+        ) -> Self:
+        """
+        Convert this simulator to a supported version, returning self.
+
+        For migrations that may change results, warn and discard the stored
+        fitness vector by default. Set silence to suppress warnings or keep_fv
+        to retain the vector for comparisons.
+        """
+        converted = to_version(self, requested_v=version, silence=silence, keep_fv=keep_fv)
+        self.data = converted.data
+        return self
