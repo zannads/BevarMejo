@@ -106,6 +106,13 @@ constexpr std::array<JunctionFireFlow, 19> fireflow_test_values{{
 // 1. Net Present Cost
 //------------------------------------------------------------------------------
 
+namespace fc1 {
+auto of__cost(
+    const std::vector<double>& dvs,
+    const Problem& prob    
+) -> double;
+}
+
 constexpr double energy_cost__kWh = 0.12; // dollars per kWh
 constexpr double discount_rate = 0.12; // 12% per year
 constexpr double amortization_years = 20.0; // 20 years
@@ -666,6 +673,10 @@ protected:
 //------------------------------------------------------------------------------
 // 1. Net Present Cost function doesn't have alternative formulations
 
+    friend auto fc1::of__cost(
+        const std::vector<double> &dvs,
+        const Problem& prob
+    ) -> double;
     // Fixed additional capital cost to add to the NPC (usually for operations-only problems)
     double m__additional_capital_cost;
 
@@ -759,11 +770,6 @@ protected:
 // Anytown problem methods
 protected:
 
-    
-//------------------------------------------------------------------------------
-// Objective functions
-    auto cost(const std::vector<double>& dv) const -> double;
-    
 //------------------------------------------------------------------------------
 // Decision variables
     void apply_dv(const std::vector<double>& dvs) const;

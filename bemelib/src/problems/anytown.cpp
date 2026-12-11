@@ -632,145 +632,6 @@ void Problem::load_other_data(
 } // Problem::load_other_data()
 
 //==============================================================================
-// Objective functions
-//==============================================================================
-
-//------------------------------------------------------------------------------
-// 1. Net Present Cost
-//------------------------------------------------------------------------------
-
-auto Problem::cost(const std::vector<double> &dvs) const -> double {
-
-    // Start counting from the user provided capital cost
-	double capital_cost = m__additional_capital_cost; 
-
-    auto curr_dv = dvs.begin();
-    std::size_t subnet_size = 0;
-    std::size_t gene_size = 0;
-
-	if (m__has_design) {
-		// For each dv group I need to:
-		// 1. get the gene size,
-		// 2. apply the correct cost function
-		// 3. move forwarde the curr_dv
-        
-//------------------------------------------------------------------------------
-// Existing pipes:
-        subnet_size = m__anytown->subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name).size();
-		switch (m__exi_pipes_formulation) {
-			case ExistingPipesFormulation::FarmaniEtAl2005:
-				gene_size = fep1::dv_size*subnet_size;
-				capital_cost += fep1::cost__exis_pipes(
-					*m__anytown,
-					curr_dv,
-					curr_dv+gene_size,
-					m__exi_pipe_options
-				);
-				break;
-			case ExistingPipesFormulation::Combined:
-				gene_size = fep2::dv_size*subnet_size;
-				capital_cost += fep2::cost__exis_pipes(
-					*m__anytown,
-					curr_dv,
-					curr_dv+gene_size,
-					m__exi_pipe_options
-				);
-				break;
-			default:
-                beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
-					"Implement it.!"
-				);
-		}
-		curr_dv += gene_size;
-
-//------------------------------------------------------------------------------
-// New pipes:
-		subnet_size = m__anytown->subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name).size();
-		gene_size = fnp1::dv_size*subnet_size;
-		capital_cost += fnp1::cost__new_pipes(
-			*m__anytown,
-			curr_dv,
-			curr_dv+gene_size,
-			m__new_pipe_options
-		);
-		curr_dv += gene_size;
-
-//------------------------------------------------------------------------------
-// New tanks:
-		switch (m__new_tanks_formulation) {
-			case NewTanksFormulation::Simple:
-				gene_size = fnt1::dv_size*max_n_installable_tanks;
-				capital_cost += fnt1::cost__tanks(
-					*m__anytown,
-					curr_dv,
-					curr_dv+gene_size,
-					m__tank_options,
-					m__new_pipe_options
-				);
-				break;
-			case NewTanksFormulation::FarmaniEtAl2005:
-				gene_size = fnt2::dv_size *max_n_installable_tanks;
-				capital_cost += fnt2::cost__tanks(
-					*m__anytown,
-					curr_dv,
-					curr_dv+gene_size,
-					m__tank_options,
-					m__new_pipe_options
-				);
-				break;
-			case NewTanksFormulation::LocVolRisDiamH2DRatio:
-				gene_size = fnt3::dv_size *max_n_installable_tanks;
-				capital_cost += fnt3::cost__tanks(
-					*m__anytown,
-					curr_dv,
-					curr_dv+gene_size,
-					m__tank_options,
-					m__new_pipe_options
-				);
-				break;
-			default:
-				beme_throw(std::logic_error, "Unhandled new tanks formulation.",
-					"Implement it.!"
-				);
-		}
-		curr_dv += gene_size;
-    }
-//------------------------------------------------------------------------------
-// Operations:
-		if (m__has_operations) {
-			gene_size = pgo_dv::size;
-			// No cost function here we will take energy later independenlty of the 
-			// fact that there is a dv or not
-			curr_dv += gene_size;
-		}
-	
-	double energy_cost_per_day = pgo_dv::cost__energy_per_day(*m__anytown);
-	double yearly_energy_cost = energy_cost_per_day * bevarmejo::k__days_ina_year;
-	double discount_rate = anytown::discount_rate;
-	double amortization_years = anytown::amortization_years;
-	if (m__formulation == Formulation::opertns_f1) {
-		// This formulation is the only one that was returning the cost per day instead
-		// of the net present cost. This is equivalent to r = 0.0 1 year, and using the day value.
-		yearly_energy_cost = energy_cost_per_day;
-		discount_rate = 0.0;
-		amortization_years = 1.0;
-	}
-
-	if (!m__metrics_filename.empty()) {
-		m__cached_metrics.capital_cost = capital_cost;
-		m__cached_metrics.energy_cost_per_day = energy_cost_per_day;
-	}
-
-	// since this function is named "cost", I return the opposite of the money I have to pay so it is positive as the word implies
-	return -bevarmejo::net_present_value(
-		capital_cost,
-		discount_rate,
-		-yearly_energy_cost,
-		amortization_years
-	);
-} // Problem::cost
-
-//==============================================================================
 // Decision variables
 //==============================================================================
 void Problem::apply_dv(const std::vector<double>& dvs) const {
@@ -1219,6 +1080,141 @@ auto Problem::water_distribution_systems() const -> std::vector<std::shared_ptr<
 //------------------------------------------------------------------------------
 // 1. Net Present Cost
 //------------------------------------------------------------------------------
+
+auto fc1::of__cost(
+	const std::vector<double> &dvs,
+	const Problem& prob
+) -> double {
+
+    // Start counting from the user provided capital cost
+	double capital_cost = prob.m__additional_capital_cost; 
+
+    auto curr_dv = dvs.begin();
+    std::size_t subnet_size = 0;
+    std::size_t gene_size = 0;
+
+	if (prob.m__has_design) {
+		// For each dv group I need to:
+		// 1. get the gene size,
+		// 2. apply the correct cost function
+		// 3. move forwarde the curr_dv
+        
+//------------------------------------------------------------------------------
+// Existing pipes:
+        subnet_size = prob.m__anytown->subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name).size();
+		switch (prob.m__exi_pipes_formulation) {
+			case ExistingPipesFormulation::FarmaniEtAl2005:
+				gene_size = fep1::dv_size*subnet_size;
+				capital_cost += fep1::cost__exis_pipes(
+					*(prob.m__anytown),
+					curr_dv,
+					curr_dv+gene_size,
+					prob.m__exi_pipe_options
+				);
+				break;
+			case ExistingPipesFormulation::Combined:
+				gene_size = fep2::dv_size*subnet_size;
+				capital_cost += fep2::cost__exis_pipes(
+					*(prob.m__anytown),
+					curr_dv,
+					curr_dv+gene_size,
+					prob.m__exi_pipe_options
+				);
+				break;
+			default:
+                beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+					"Implement it.!"
+				);
+		}
+		curr_dv += gene_size;
+
+//------------------------------------------------------------------------------
+// New pipes:
+		subnet_size = prob.m__anytown->subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name).size();
+		gene_size = fnp1::dv_size*subnet_size;
+		capital_cost += fnp1::cost__new_pipes(
+			*(prob.m__anytown),
+			curr_dv,
+			curr_dv+gene_size,
+			prob.m__new_pipe_options
+		);
+		curr_dv += gene_size;
+
+//------------------------------------------------------------------------------
+// New tanks:
+		switch (prob.m__new_tanks_formulation) {
+			case NewTanksFormulation::Simple:
+				gene_size = fnt1::dv_size*max_n_installable_tanks;
+				capital_cost += fnt1::cost__tanks(
+					*(prob.m__anytown),
+					curr_dv,
+					curr_dv+gene_size,
+					prob.m__tank_options,
+					prob.m__new_pipe_options
+				);
+				break;
+			case NewTanksFormulation::FarmaniEtAl2005:
+				gene_size = fnt2::dv_size *max_n_installable_tanks;
+				capital_cost += fnt2::cost__tanks(
+					*(prob.m__anytown),
+					curr_dv,
+					curr_dv+gene_size,
+					prob.m__tank_options,
+					prob.m__new_pipe_options
+				);
+				break;
+			case NewTanksFormulation::LocVolRisDiamH2DRatio:
+				gene_size = fnt3::dv_size *max_n_installable_tanks;
+				capital_cost += fnt3::cost__tanks(
+					*(prob.m__anytown),
+					curr_dv,
+					curr_dv+gene_size,
+					prob.m__tank_options,
+					prob.m__new_pipe_options
+				);
+				break;
+			default:
+				beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+					"Implement it.!"
+				);
+		}
+		curr_dv += gene_size;
+    } // if has_design
+
+//------------------------------------------------------------------------------
+// Operations:
+	if (prob.m__has_operations) {
+		gene_size = pgo_dv::size;
+		// No cost function here we will take energy later independenlty of the 
+		// fact that there is a dv or not
+		curr_dv += gene_size;
+	}
+	
+	double energy_cost_per_day = pgo_dv::cost__energy_per_day(*(prob.m__anytown));
+	double yearly_energy_cost = energy_cost_per_day * bevarmejo::k__days_ina_year;
+	double discount_rate = anytown::discount_rate;
+	double amortization_years = anytown::amortization_years;
+	if (prob.m__formulation == Formulation::opertns_f1) {
+		// This formulation is the only one that was returning the cost per day instead
+		// of the net present cost. This is equivalent to r = 0.0 1 year, and using the day value.
+		yearly_energy_cost = energy_cost_per_day;
+		discount_rate = 0.0;
+		amortization_years = 1.0;
+	}
+
+	if (!prob.m__metrics_filename.empty()) {
+		prob.m__cached_metrics.capital_cost = capital_cost;
+		prob.m__cached_metrics.energy_cost_per_day = energy_cost_per_day;
+	}
+
+	// since this function is named "cost", I return the opposite of the money I have to pay so it is positive as the word implies
+	return -bevarmejo::net_present_value(
+		capital_cost,
+		discount_rate,
+		-yearly_energy_cost,
+		amortization_years
+	);
+} // Problem::cost
 
 //------------------------------------------------------------------------------
 // 2. Reliability
@@ -3109,7 +3105,7 @@ auto Problem::fitness(
 	}
 
     // First objective is always cost for all formulations.
-	fitv[0] = cost(dvs);
+	fitv[0] = fc1::of__cost(dvs, *this);
 	
 	// Second objective is the of__reliability, based on the formulation
 	switch (m__reliability_obj_func_formulation) {
