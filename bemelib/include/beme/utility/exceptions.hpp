@@ -1,4 +1,6 @@
-#pragma once 
+#ifndef BEMELIB_UTILITY_EXCEPTIONS_HPP
+#define BEMELIB_UTILITY_EXCEPTIONS_HPP
+
 
 #include <cassert>
 #include <exception>
@@ -95,3 +97,5 @@ struct ExceptionThrower
 #define beme_throw_if_EN_warning(errorcode, ...) \
     beme_throw_if(errorcode > 0, bevarmejo::epanet::EN_error, errorcode, __VA_ARGS__)
 
+
+#endif // BEMELIB_UTILITY_EXCEPTIONS_HPP

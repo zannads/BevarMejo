@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__PATTERN_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__PATTERN_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_PATTERN_HPP
+#define BEMELIB_WDS_ELEMENTS_PATTERN_HPP
 
 #include <cstddef>
 #include <initializer_list>
@@ -186,4 +186,4 @@ public:
 
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__PATTERN_HPP
+#endif // BEMELIB_WDS_ELEMENTS_PATTERN_HPP

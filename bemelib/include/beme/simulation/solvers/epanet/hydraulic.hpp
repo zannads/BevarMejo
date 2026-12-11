@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_SIMULATION_SOLVERS_EPANET_HYDRAULIC_HPP
+#define BEMELIB_SIMULATION_SOLVERS_EPANET_HYDRAULIC_HPP
+
 
 #include "beme/wds/water_distribution_system.hpp"
 #include "beme/simulation/hyd_sim_settings.hpp"
@@ -72,3 +74,5 @@ bool is_successful(const HydSimResults& a_results) noexcept;
 bool is_successful_with_warnings(const HydSimResults& a_results) noexcept;
 
 } // namespace bevarmejo::sim::solvers::epanet
+
+#endif // BEMELIB_SIMULATION_SOLVERS_EPANET_HYDRAULIC_HPP

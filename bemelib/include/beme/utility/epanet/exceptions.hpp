@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_UTILITY_EPANET_EXCEPTIONS_HPP
+#define BEMELIB_UTILITY_EPANET_EXCEPTIONS_HPP
+
 
 #include <cassert>
 #include <cstring>
@@ -41,3 +43,5 @@ private:
 }; // class EN_error
 
 } // namespace bevarmejo::epanet
+
+#endif // BEMELIB_UTILITY_EPANET_EXCEPTIONS_HPP

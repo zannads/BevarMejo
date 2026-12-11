@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__ELEMENT_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__ELEMENT_HPP
+#ifndef BEMELIB_WDS_ELEMENT_HPP
+#define BEMELIB_WDS_ELEMENT_HPP
 
 #include <string>
 
@@ -110,4 +110,4 @@ public:
 } // namespace wds
 } // namespace bevarmejo
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__ELEMENT_HPP
+#endif // BEMELIB_WDS_ELEMENT_HPP

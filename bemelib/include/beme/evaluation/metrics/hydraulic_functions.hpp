@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_EVALUATION_METRICS_HYDRAULIC_FUNCTIONS_HPP
+#define BEMELIB_EVALUATION_METRICS_HYDRAULIC_FUNCTIONS_HPP
+
 
 #include "beme/wds/water_distribution_system.hpp"
 
@@ -52,3 +54,5 @@ auto pipe_mechanical_availability(const WDS::Pipe& a_pipe) -> double;
 
 
 } // namespace bevarmejo::eval::metrics
+
+#endif // BEMELIB_EVALUATION_METRICS_HYDRAULIC_FUNCTIONS_HPP

@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__CURVE_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__CURVE_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_CURVE_HPP
+#define BEMELIB_WDS_ELEMENTS_CURVE_HPP
 
 #include <cassert>
 #include <map>
@@ -207,5 +207,4 @@ public:
 
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__CURVE_HPP
-    
+#endif // BEMELIB_WDS_ELEMENTS_CURVE_HPP

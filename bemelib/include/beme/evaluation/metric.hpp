@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_EVALUATION_METRIC_HPP
+#define BEMELIB_EVALUATION_METRIC_HPP
+
 
 #include <memory>
 #include <iostream>
@@ -158,3 +160,5 @@ private:
 }; // class Metric
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_EVALUATION_METRIC_HPP

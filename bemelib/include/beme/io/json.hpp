@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_IO_JSON_HPP
+#define BEMELIB_IO_JSON_HPP
+
 
 #include <fstream>
 
@@ -104,3 +106,5 @@ inline void expand_if_filepaths(const Json& j_in, const Paths& lpaths, Json& j_o
 } // namespace io
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_IO_JSON_HPP

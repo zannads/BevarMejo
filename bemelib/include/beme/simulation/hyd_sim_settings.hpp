@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_SIMULATION_HYD_SIM_SETTINGS_HPP
+#define BEMELIB_SIMULATION_HYD_SIM_SETTINGS_HPP
+
 
 #include <iostream>
 
@@ -56,3 +58,5 @@ public:
 };
 
 } // namespace bevarmejo::sim
+
+#endif // BEMELIB_SIMULATION_HYD_SIM_SETTINGS_HPP

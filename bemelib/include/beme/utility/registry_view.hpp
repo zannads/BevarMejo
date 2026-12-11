@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_UTILITY_REGISTRY_VIEW_HPP
+#define BEMELIB_UTILITY_REGISTRY_VIEW_HPP
+
 
 #include <algorithm>
 #include <initializer_list>
@@ -770,3 +772,5 @@ auto make_ord_registry_view(const Registry<T>& registry, U&& elements) -> Regist
 }
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_UTILITY_REGISTRY_VIEW_HPP

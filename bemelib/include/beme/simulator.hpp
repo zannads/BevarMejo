@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_SIMULATOR_HPP
+#define BEMELIB_SIMULATOR_HPP
+
 
 #include <chrono>
 #include <filesystem>
@@ -120,3 +122,5 @@ public:
 }; // struct Simulator
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_SIMULATOR_HPP

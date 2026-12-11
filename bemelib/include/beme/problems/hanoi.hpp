@@ -1,5 +1,5 @@
-#ifndef HANOI__PROBLEM_HANOI_F1_HPP
-#define HANOI__PROBLEM_HANOI_F1_HPP
+#ifndef BEMELIB_PROBLEMS_HANOI_HPP
+#define BEMELIB_PROBLEMS_HANOI_HPP
 
 #include <cmath>
 #include <iostream>
@@ -107,4 +107,4 @@ public:
 } // namespace hanoi
 } // namespace bevarmejo
 
-#endif // HANOI__PROBLEM_HANOI_F1_HPP
+#endif // BEMELIB_PROBLEMS_HANOI_HPP

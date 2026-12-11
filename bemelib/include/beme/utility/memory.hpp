@@ -1,4 +1,6 @@
-#pragma once 
+#ifndef BEMELIB_UTILITY_MEMORY_HPP
+#define BEMELIB_UTILITY_MEMORY_HPP
+
 
 #include <memory>
 
@@ -79,3 +81,5 @@ decltype(auto) value_or_empty(const std::weak_ptr<T>& pointer)
 }
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_UTILITY_MEMORY_HPP

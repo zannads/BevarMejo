@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_IO_ALIASED_KEY_HPP
+#define BEMELIB_IO_ALIASED_KEY_HPP
+
 
 #include <array>
 #include <cctype>
@@ -273,3 +275,5 @@ AliasedKey(const char (&first)[N], const char (&... rest)[Ms]) -> AliasedKey<N, 
 // Helper macro to check for mandatory fields in the settings file.
 #define check_mandatory_field(key, j)\
     beme_throw_if(!key.exists_in(j), std::runtime_error, "Error extracting the required data.", "The JSON object does not contain the mandatory field.", "Missing field : ", key())
+
+#endif // BEMELIB_IO_ALIASED_KEY_HPP

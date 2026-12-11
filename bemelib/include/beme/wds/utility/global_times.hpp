@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_WDS_UTILITY_GLOBAL_TIMES_HPP
+#define BEMELIB_WDS_UTILITY_GLOBAL_TIMES_HPP
+
 
 #include <cstddef>
 #include <memory>
@@ -118,3 +120,5 @@ public:
 } // namespace aux
 } // namespace wds
 } // namespace bevarmejo
+
+#endif // BEMELIB_WDS_UTILITY_GLOBAL_TIMES_HPP

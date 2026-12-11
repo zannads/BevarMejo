@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_PROBLEM_DECISION_VARIABLE_HPP
+#define BEMELIB_PROBLEM_DECISION_VARIABLE_HPP
+
 
 #include <iostream>
 #include <string>
@@ -51,3 +53,5 @@ public:
 };
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_PROBLEM_DECISION_VARIABLE_HPP

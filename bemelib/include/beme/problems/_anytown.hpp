@@ -1,5 +1,5 @@
-#ifndef ANYTOWN__PROB_ANYTOWN_HPP
-#define ANYTOWN__PROB_ANYTOWN_HPP
+#ifndef BEMELIB_PROBLEMS_UNDERSCORE_ANYTOWN_HPP
+#define BEMELIB_PROBLEMS_UNDERSCORE_ANYTOWN_HPP
 //#define DEBUGSIM
 
 #include <iostream>
@@ -586,4 +586,4 @@ private:
 } // namespace anytown
 } // namespace bevarmejo
 
-#endif // ANYTOWN__PROB_ANYTOWN_HPP
+#endif // BEMELIB_PROBLEMS_UNDERSCORE_ANYTOWN_HPP

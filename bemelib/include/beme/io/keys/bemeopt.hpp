@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_IO_KEYS_BEMEOPT_HPP
+#define BEMELIB_IO_KEYS_BEMEOPT_HPP
+
 
 #include "beme/io/aliased_key.hpp"
 
@@ -29,3 +31,5 @@ static constexpr bevarmejo::io::AliasedKey settings{"Settings"}; // "Settings"
 static constexpr bevarmejo::io::AliasedKey outf_pretty{"Output file enable indent", "of indent"}; // "Output file enable indent", "of indent"
 
 }   // namespace bevarmejo::io::key
+
+#endif // BEMELIB_IO_KEYS_BEMEOPT_HPP

@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__UTILITY__TYPE_TRAITS_HPP
-#define BEVARMEJOLIB__UTILITY__TYPE_TRAITS_HPP
+#ifndef BEMELIB_UTILITY_TYPE_TRAITS_HPP
+#define BEMELIB_UTILITY_TYPE_TRAITS_HPP
 
 #include <memory>
 #include <tuple>
@@ -208,4 +208,4 @@ TagsSelector<Tuple> make_selector()
 
 } // namespace bevarmejo
 
-#endif // BEVARMEJOLIB__UTILITY__TYPE_TRAITS_HPP
+#endif // BEMELIB_UTILITY_TYPE_TRAITS_HPP

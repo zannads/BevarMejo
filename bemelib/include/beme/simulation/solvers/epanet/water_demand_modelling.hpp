@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_SIMULATION_SOLVERS_EPANET_WATER_DEMAND_MODELLING_HPP
+#define BEMELIB_SIMULATION_SOLVERS_EPANET_WATER_DEMAND_MODELLING_HPP
+
 #include <memory>
 
 namespace bevarmejo::sim::solvers::epanet
@@ -110,3 +112,5 @@ private:
 }; // class PressureDrivenAnalysis
 
 } // namespace bevarmejo::sim::solvers::epanet
+
+#endif // BEMELIB_SIMULATION_SOLVERS_EPANET_WATER_DEMAND_MODELLING_HPP

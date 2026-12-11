@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_UTILITY_TIME_HPP
+#define BEMELIB_UTILITY_TIME_HPP
+
 
 #include <chrono>
 #include <ctime>
@@ -12,3 +14,5 @@ namespace bevarmejo
 using time_t = epanet::time_t;
 
 }
+
+#endif // BEMELIB_UTILITY_TIME_HPP

@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_UTILITY_EPANET_TIME_HPP
+#define BEMELIB_UTILITY_EPANET_TIME_HPP
+
 
 #include <cstddef>
 #include <memory>
@@ -10,3 +12,5 @@ namespace bevarmejo::epanet
 using time_t = long; // seconds
 
 } // namespace bevarmejo::epanet
+
+#endif // BEMELIB_UTILITY_EPANET_TIME_HPP

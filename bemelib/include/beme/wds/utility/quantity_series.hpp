@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_WDS_UTILITY_QUANTITY_SERIES_HPP
+#define BEMELIB_WDS_UTILITY_QUANTITY_SERIES_HPP
+
 
 #include <cassert>
 #include <cstddef>
@@ -730,3 +732,5 @@ QuantitySeries<T>& extract_quantity_series(QuantitiesMap& quantities, const std:
 } // namespace aux
 } // namespace wds
 } // namespace bevarmejo
+
+#endif // BEMELIB_WDS_UTILITY_QUANTITY_SERIES_HPP

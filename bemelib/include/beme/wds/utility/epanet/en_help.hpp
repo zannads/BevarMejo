@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__EPANET_HELPERS__WRAPPER_HPP
-#define BEVARMEJOLIB__EPANET_HELPERS__WRAPPER_HPP
+#ifndef BEMELIB_WDS_UTILITY_EPANET_EN_HELP_HPP
+#define BEMELIB_WDS_UTILITY_EPANET_EN_HELP_HPP
 
 #include <cassert>
 #include <sstream>
@@ -107,4 +107,4 @@ inline int is_string_en_object_type(const std::string& en_obj_string)
 } // namespace epanet
 } // namespace bevarmejo
 
-#endif // BEVARMEJOLIB__EPANET_HELPERS__WRAPPER_HPP
+#endif // BEMELIB_WDS_UTILITY_EPANET_EN_HELP_HPP

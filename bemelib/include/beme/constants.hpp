@@ -5,8 +5,8 @@
 //  Created by Dennis Zanutto on 12/10/23.
 //
 
-#ifndef BEVARMEJOLIB__CONSTANTS_HPP
-#define BEVARMEJOLIB__CONSTANTS_HPP
+#ifndef BEMELIB_CONSTANTS_HPP
+#define BEMELIB_CONSTANTS_HPP
 
 #define _USE_MATH_DEFINES
 #include <math.h>
@@ -27,4 +27,4 @@ constexpr double k__pi = M_PI;
 constexpr double k__m3_per_gal = 0.00378541;
 
 } // namespace bevamejo
-#endif // BEVARMEJOLIB__CONSTANTS_HPP
+#endif // BEMELIB_CONSTANTS_HPP

@@ -1,4 +1,6 @@
-#pragma once 
+#ifndef BEMELIB_PROBLEM_WDS_PROBLEM_HPP
+#define BEMELIB_PROBLEM_WDS_PROBLEM_HPP
+
 
 #include <string>
 
@@ -97,3 +99,5 @@ io::detail::ProblemName split_problem_name(std::string_view problem_name);
 } // namespace io
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_PROBLEM_WDS_PROBLEM_HPP

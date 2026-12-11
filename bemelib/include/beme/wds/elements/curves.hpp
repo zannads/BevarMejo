@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__CURVES_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__CURVES_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_CURVES_HPP
+#define BEMELIB_WDS_ELEMENTS_CURVES_HPP
 
 #include "beme/wds/elements/curve.hpp"
 
@@ -62,4 +62,4 @@ struct TypeTraits<HeadlossCurve>
 };
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__CURVES_HPP
+#endif // BEMELIB_WDS_ELEMENTS_CURVES_HPP

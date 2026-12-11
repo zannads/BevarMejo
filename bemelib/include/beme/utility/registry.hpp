@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_UTILITY_REGISTRY_HPP
+#define BEMELIB_UTILITY_REGISTRY_HPP
+
 
 #include <string>
 #include <unordered_set>
@@ -753,3 +755,5 @@ public:
 };
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_UTILITY_REGISTRY_HPP

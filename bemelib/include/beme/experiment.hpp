@@ -120,4 +120,4 @@ private:
 
 } // namespace bevarmejo
 
-#endif /* BEMELIB_EXPERIMENT_HPP */
+#endif // BEMELIB_EXPERIMENT_HPP

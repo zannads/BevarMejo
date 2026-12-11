@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_WDS_UTILITY_TIME_SERIES_HPP
+#define BEMELIB_WDS_UTILITY_TIME_SERIES_HPP
+
 
 #include <cassert>
 #include <cstddef>
@@ -689,3 +691,5 @@ private:
 } // namespace aux
 } // namespace wds
 } // namespace bevarmejo
+
+#endif // BEMELIB_WDS_UTILITY_TIME_SERIES_HPP

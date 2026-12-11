@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_IO_LABELS_HPP
+#define BEMELIB_IO_LABELS_HPP
+
 
 #include <string>
 
@@ -27,3 +29,5 @@ static const std::string ext__txt = ".txt"; // ".txt"
 static const std::string ext__inp = ".inp"; // ".inp"
 
 } // namespace bevarmejo::io::other
+
+#endif // BEMELIB_IO_LABELS_HPP

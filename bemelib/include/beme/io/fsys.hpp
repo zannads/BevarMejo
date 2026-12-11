@@ -1,6 +1,5 @@
-#pragma once
-#ifndef BEVARMEJOLIB__IO__FSYS_HPP
-#define BEVARMEJOLIB__IO__FSYS_HPP
+#ifndef BEMELIB_IO_FSYS_HPP
+#define BEMELIB_IO_FSYS_HPP
 
 #include <filesystem>
 namespace fsys = std::filesystem;
@@ -74,4 +73,4 @@ inline fsys::path locate_file(const fsys::path &filename, const Paths& lookup_pa
 
 } // namespace bevarmejo::io
 
-#endif // BEVARMEJOLIB__IO__FSYS_HPP
+#endif // BEMELIB_IO_FSYS_HPP

@@ -1,5 +1,5 @@
-#ifndef ANYTOWN__PROB_ANYTOWN_HPP
-#define ANYTOWN__PROB_ANYTOWN_HPP
+#ifndef BEMELIB_PROBLEMS_ANYTOWN_HPP
+#define BEMELIB_PROBLEMS_ANYTOWN_HPP
 //#define DEBUGSIM
 
 #include <array>
@@ -796,4 +796,4 @@ protected:
 } // namespace anytown
 } // namespace bevarmejo
 
-#endif // ANYTOWN__PROB_ANYTOWN_HPP
+#endif // BEMELIB_PROBLEMS_ANYTOWN_HPP

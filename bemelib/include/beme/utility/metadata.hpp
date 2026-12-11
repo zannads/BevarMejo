@@ -1,4 +1,6 @@
-#pragma once 
+#ifndef BEMELIB_UTILITY_METADATA_HPP
+#define BEMELIB_UTILITY_METADATA_HPP
+
 
 #include <array>
 #include <cerrno>
@@ -136,3 +138,5 @@ constexpr const char* min_version_str = detail::min_version_arr.data();
 constexpr const char* epanet_version_str = detail::epanet_version_arr.data();
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_UTILITY_METADATA_HPP

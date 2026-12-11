@@ -5,8 +5,8 @@
 //  Created by Dennis Zanutto on 04/07/23.
 //
 
-#ifndef BEVARMEJOLIB__WDS__WATER_DISTRIBUTION_SYSTEM_HPP
-#define BEVARMEJOLIB__WDS__WATER_DISTRIBUTION_SYSTEM_HPP
+#ifndef BEMELIB_WDS_WATER_DISTRIBUTION_SYSTEM_HPP
+#define BEMELIB_WDS_WATER_DISTRIBUTION_SYSTEM_HPP
 
 #include <filesystem>
 namespace fsys = std::filesystem;
@@ -881,4 +881,4 @@ using WDS = WaterDistributionSystem; // Short for WaterDistributionSystem
 
 } // namespace bevarmejo
 
-#endif // BEVARMEJOLIB__WDS__WATER_DISTRIBUTION_SYSTEM_HPP
+#endif // BEMELIB_WDS_WATER_DISTRIBUTION_SYSTEM_HPP

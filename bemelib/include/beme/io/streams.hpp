@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_IO_STREAMS_HPP
+#define BEMELIB_IO_STREAMS_HPP
+
 
 #include <algorithm>
 #include <iterator>
@@ -269,3 +271,5 @@ inline void stream_param(std::ostream &os, const std::string& param_name, const 
 
 } // namespace io
 } // namespace bevarmejo
+
+#endif // BEMELIB_IO_STREAMS_HPP
