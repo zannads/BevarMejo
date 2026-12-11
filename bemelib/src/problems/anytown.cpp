@@ -3,6 +3,7 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -676,7 +677,9 @@ auto Problem::cost(const std::vector<double> &dvs) const -> double {
 				);
 				break;
 			default:
-				std::abort();
+                beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+					"Implement it.!"
+				);
 		}
 		curr_dv += gene_size;
 
@@ -726,7 +729,9 @@ auto Problem::cost(const std::vector<double> &dvs) const -> double {
 				);
 				break;
 			default:
-				std::abort();
+				beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+					"Implement it.!"
+				);
 		}
 		curr_dv += gene_size;
     }
@@ -822,7 +827,8 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
                     break;
                 
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+                        "Implement the missing case.");
             }
 
             for (const auto& wds : water_distribution_systems()) {
@@ -897,7 +903,8 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
                     break;
 
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+                        "Implement the missing case.");
             }
 
             for (const auto& wds : water_distribution_systems()) {
@@ -1041,7 +1048,8 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
                     break;
 
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+                        "Implement the missing case.");
             }
 
             for (const auto& wds : water_distribution_systems()) {
@@ -1095,7 +1103,8 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
                     break;
 
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+                        "Implement the missing case.");
             }
 
             for (const auto& wds : water_distribution_systems()) {
@@ -1142,7 +1151,8 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
                     );
                     break;
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+                        "Implement the missing case.");
             }
         }
 
@@ -1178,7 +1188,8 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
                     );
                     break;
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+                        "Implement the missing case.");
             }
         }
     }
@@ -3143,7 +3154,8 @@ auto Problem::fitness(
         break;
     }
     default:
-        std::abort();
+        beme_throw(std::logic_error, "Unhandled reliability objective function formulation.",
+            "Implement the missing case.");
     }
 
     if (m__formulation == Formulation::systol_ar) {
@@ -3229,7 +3241,10 @@ auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<d
                 std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name),
                 m__exi_pipe_options
             );
-        } else { std::abort(); }
+        } else {
+            beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+                "Implement the missing case.");
+        }
 	
 		append_bounds(fnp1::bounds__new_pipes,
 			std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name),
@@ -3255,7 +3270,10 @@ auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<d
                 m__tank_options,
                 m__new_pipe_options
             );
-	    } else { std::abort(); }
+	    } else {
+            beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+                "Implement the missing case.");
+        }
     } // if has design
 
     if (m__has_operations) {
