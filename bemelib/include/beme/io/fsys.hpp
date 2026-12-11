@@ -48,7 +48,7 @@ inline fsys::path locate_file(const fsys::path &filename, const Paths& lookup_pa
 
         beme_throw(std::runtime_error,
             "File not located correctly.",
-            "The requested file does not exist or is not a regular file in all the provided lookup paths.",
+            "The requested file does not exist or is not a regular file in any of the provided lookup paths.",
             "Filename : ", filename.string(), "\n",
             oss.str()
         );
