@@ -58,7 +58,7 @@ constexpr double peak_flow_multiplier = 1.3;
 constexpr double instantaneous_peak_flow_multiplier = 1.8;
 
 // Maximum velocity allowed in the pipes (not in the original problem definition)
-static constexpr double max_velocity__m_per_s = 1.5;
+static constexpr double suggested_max_velocity__m_per_s = 1.5;
 
 // Fire flow conditions:
 constexpr double min_pressure_fireflow__psi = 20.0;

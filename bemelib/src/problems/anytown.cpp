@@ -107,7 +107,7 @@ Problem::Problem(
     m__formulation(),
     m__additional_capital_cost(0.0),
     m__reliability_obj_func_formulation(),
-    m__max_velocity__m_per_s(2.0),
+    m__max_velocity__m_per_s(std::numeric_limits<double>::infinity()),
     m__ds_failed_sols(0),
     m__ds_unsati_sols(0),
     m__has_design(false),
@@ -186,7 +186,6 @@ Problem::Problem(
     else if (a_formulation_str == io::value::rehab_f3) {
         m__formulation = Formulation::rehab_f3;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__max_velocity__m_per_s = std::numeric_limits<double>::infinity();
         m__has_design = true;
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
@@ -196,7 +195,6 @@ Problem::Problem(
     else if (a_formulation_str == io::value::mixed_f3) {
         m__formulation = Formulation::mixed_f3;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__max_velocity__m_per_s = std::numeric_limits<double>::infinity();
         m__has_design = true;
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
@@ -267,7 +265,6 @@ Problem::Problem(
     else if (a_formulation_str == io::value::systol_hr) {
         m__formulation = Formulation::systol_hr;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-		m__max_velocity__m_per_s = max_velocity__m_per_s;
         m__has_design = true;
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -277,7 +274,6 @@ Problem::Problem(
     else if (a_formulation_str == io::value::systol_mr) {
         m__formulation = Formulation::systol_mr;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical;
-		m__max_velocity__m_per_s = max_velocity__m_per_s;
         m__has_design = true;
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -287,7 +283,6 @@ Problem::Problem(
     else if (a_formulation_str == io::value::systol_fr) {
         m__formulation = Formulation::systol_fr;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::FireUndDemHierarchical;
-		m__max_velocity__m_per_s = max_velocity__m_per_s;
         m__has_design = true;
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -297,7 +292,6 @@ Problem::Problem(
     else if (a_formulation_str == io::value::systol_ar) {
         m__formulation = Formulation::systol_ar;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-		m__max_velocity__m_per_s = max_velocity__m_per_s;
         m__has_design = true;
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -588,9 +582,6 @@ void Problem::load_other_data(
 
 	if (io::key::max_vel.exists_in(settings)) {
 		m__max_velocity__m_per_s = settings[io::key::max_vel.as_in(settings)];
-
-		// Note that if the key doesn't exist it keeps the default value (2.0), unless
-		// it is a formulation that overwrites that...
 	}
 
 	if (io::key::cap_cost.exists_in(settings)) {
@@ -3330,11 +3321,8 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	j["extra_info"] = prob.get_extra_info();
 
 	if (
-		prob.m__reliability_obj_func_formulation == ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical &&
-		prob.m__max_velocity__m_per_s != std::numeric_limits<double>::infinity() &&
-		prob.m__max_velocity__m_per_s != 2.0
-	)
-	{
+		prob.m__max_velocity__m_per_s != std::numeric_limits<double>::infinity()
+	) {
 		j[io::key::max_vel()] = prob.m__max_velocity__m_per_s;
 	}
 
