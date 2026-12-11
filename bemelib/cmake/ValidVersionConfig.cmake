@@ -32,8 +32,10 @@ elseif(BEME_VERSION_INT LESS 261200)
     set(BEME_MIN_VERSION_INT 251200)
 elseif(BEME_VERSION_INT LESS 261201)
     set(BEME_MIN_VERSION_INT 261200)
-else()
+elseif(BEME_VERSION_INT LESS 261202)
     set(BEME_MIN_VERSION_INT 261201)
+else()
+    set(BEME_MIN_VERSION_INT 261202)
 endif()
 
 # ==============================================================================
