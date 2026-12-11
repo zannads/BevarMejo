@@ -86,10 +86,10 @@ struct ExceptionThrower
 // It needs to pass a message, a reason and eventually some arguments for the reason.
 
 #define beme_throw(exception_t, ...) \
-    bevarmejo::detail::ExceptionThrower<exception_t>(__FILE__, __LINE__, __func__)(__VA_ARGS__);
+    bevarmejo::detail::ExceptionThrower<exception_t>(__FILE__, __LINE__, __func__)(__VA_ARGS__)
 
 #define beme_throw_if(condition, exception_t, ...) \
-    if (condition) { beme_throw(exception_t, __VA_ARGS__) }
+    do { if (condition) { beme_throw(exception_t, __VA_ARGS__); } } while(false)
 
 #define beme_throw_if_EN_error(errorcode, ...) \
     beme_throw_if(errorcode > 100, bevarmejo::epanet::EN_error, errorcode, __VA_ARGS__)
