@@ -99,6 +99,9 @@ and dependencies upgrade.
   - Pagmo upgraded from `2.19.1` to `2.20.0`
   - EPANET upgraded from `2.3.3` to `2.3.5`.
   - Older library versions are no longer emulated.
+- **pybeme**
+  - Updated the supported Python version from 3.12 to 3.14 alongside the
+    Pagmo 2.20.0 upgrade.
 
 ---
 

@@ -1,25 +1,34 @@
-# BeMe (Bèvar Mèjo)
+# BevarMejo (Bèvar Méjo)
 
-BevarMejo is a monolithic repository containing all the code and documentation developed during my Ph.D. journey focused on water distribution system optimisation.
+BevarMejo is a monorepo containing code and research documentation developed
+during my Ph.D. research on water distribution system optimisation.
 
 ## Project Structure
 
 The repository consists of two main components:
 
-- **bemelib**: A C++17 library for optimisation of water distribution systems, built around the pagmo optimisation framework for highly parallel computing and the EPANET project for hydraulic simulation
-- **pybeme**: A Python 3.12 library providing utilities for the visualisation and analysis of bemelib optimisation results
+- **bemelib**: A C++17 library for water distribution system optimisation, using
+  Pagmo for optimisation and EPANET for hydraulic simulation.
+- **pybeme**: A Python 3.14 library for analysing and visualising `bemelib`
+  optimisation results.
 
 ## Related Resources
 
-All research outputs, presentations, and supplementary materials that can be shared are available open-access on Zenodo: [Zanutto, 2022](https://doi.org/10.5281/zenodo.10912466).
+Research outputs and supplementary materials are available on Zenodo:
+[Zanutto, 2022](https://doi.org/10.5281/zenodo.10912466).
 
 ## Getting Started
 
-- **Project maintenance**: See the [Versioning](versioning.md) page to understand how the project is maintained and released
-- **Setup instructions**: Follow the [Installation Guide](building.md) to build and use bemelib and pybeme
+- **Project maintenance**: See [Versioning](versioning.md) for the release
+  conventions.
+- **Build and setup**: Follow the [build guide](building.md) to build `bemelib`
+  and set up `pybeme`.
 
 ## About
 
-This work is part of a Ph.D. project on water distribution system optimisation, conducted through a collaboration between Politecnico di Milano and KWR Water Research Institute.
+This work is part of a Ph.D. project on water distribution system
+optimisation, conducted in collaboration with Politecnico di Milano and KWR
+Water Research Institute.
 
-This project has received funding from the European Research Council (ERC) under the ERC Synergy Grant Water-Futures (Grant agreement No.951424).
+This project has received funding from the European Research Council (ERC)
+under the ERC Synergy Grant Water-Futures (Grant agreement No. 951424).
