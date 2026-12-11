@@ -171,7 +171,7 @@ You can customise the build process with these CMake flags:
 - **Change output JSON style**: Customize the JSON key format:
     
     ```
-    -DOUT_STYLE:STRING="option"
+    -DBEME_OUT_STYLE:STRING="option"
     ```
     
     Options: DEFAULT: `"snake_case"`, `"Sentence case"`, `"CamelCase"`, `"kebab-case"`, `"pascalCase"`.

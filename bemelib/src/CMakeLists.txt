@@ -106,6 +106,8 @@ add_library(bemelib
         ${BEME_PROBLEM}
         ${BEME_PROBLEMS}
 )
+
+target_compile_definitions(bemelib PUBLIC BEME_OUT_STYLE=${_BEME_OUT_STYLE_SELECTED})
             
 set_property(TARGET bemelib PROPERTY CXX_STANDARD 17)
 

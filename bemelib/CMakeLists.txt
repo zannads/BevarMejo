@@ -54,13 +54,10 @@ set(_BEME_VALID_OUT_STYLES "Sentence case" "CamelCase" "kebab-case" "pascalCase"
 set(BEME_OUT_STYLE "snake_case" CACHE STRING "Style for the keys in the output file. Select between: ${_BEME_VALID_OUT_STYLES}")
 
 # Check if the selected style is valid.
-list(FIND _BEME_VALID_OUT_STYLES "${BEME_OUT_STYLE}" STYLE_INDEX)
-if(STYLE_INDEX EQUAL -1)
+list(FIND _BEME_VALID_OUT_STYLES "${BEME_OUT_STYLE}" _BEME_OUT_STYLE_SELECTED)
+if(_BEME_OUT_STYLE_SELECTED EQUAL -1)
   message(FATAL_ERROR "Invalid style selected: ${BEME_OUT_STYLE}. Please select one of: ${_BEME_VALID_OUT_STYLES}")
 endif()
-
-# Add the style as a preprocessor definition.
-add_compile_definitions(OUT_STYLE_${STYLE_INDEX})
 
 message(STATUS "BèvarMéjo output files' keys style: ${BEME_OUT_STYLE}")
 

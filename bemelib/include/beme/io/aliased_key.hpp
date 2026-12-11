@@ -27,15 +27,17 @@ namespace bevarmejo::io
 namespace detail
 {
 // The output style of the AliasedKeys.
-#if defined(OUT_STYLE_0)
+#if !defined(BEME_OUT_STYLE)
+    #error "The output style is not defined."
+#elif BEME_OUT_STYLE == 0
 constexpr bevarmejo::detail::text_case out_style_t = bevarmejo::detail::text_case::SentenceCase;
-#elif defined(OUT_STYLE_1)
+#elif BEME_OUT_STYLE == 1
 constexpr bevarmejo::detail::text_case out_style_t = bevarmejo::detail::text_case::CamelCase;
-#elif defined(OUT_STYLE_2)
+#elif BEME_OUT_STYLE == 2
 constexpr bevarmejo::detail::text_case out_style_t = bevarmejo::detail::text_case::KebabCase;
-#elif defined(OUT_STYLE_3)
+#elif BEME_OUT_STYLE == 3
 constexpr bevarmejo::detail::text_case out_style_t = bevarmejo::detail::text_case::PascalCase;
-#elif defined(OUT_STYLE_4)
+#elif BEME_OUT_STYLE == 4
 constexpr bevarmejo::detail::text_case out_style_t = bevarmejo::detail::text_case::SnakeCase;
 #else
     #error "The output style selected is invalid."
