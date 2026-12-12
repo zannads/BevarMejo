@@ -1,7 +1,10 @@
 import json
+import sys
 
 import pandas as pd
+import pytest
 
+import pybeme.experiment as experiment_module
 from pybeme.experiment import Experiment
 
 
@@ -30,3 +33,22 @@ def test_ids_preserve_unsigned_64_bit_values(tmp_path):
     assert result.index.names == ["island", "generation", "individual"]
     assert result.loc[("example", 0, 3)] == ids[3]
     assert experiment.ids is result
+
+
+def test_cli_loads_requested_folder(monkeypatch, tmp_path, capsys):
+    loaded_folders = []
+    monkeypatch.setattr(sys, "argv", ["load-experiments", str(tmp_path)])
+    monkeypatch.setattr(experiment_module, "load_experiments", loaded_folders.append)
+
+    experiment_module.main()
+
+    assert loaded_folders == [tmp_path]
+    assert capsys.readouterr().out == ""
+
+
+def test_cli_propagates_loading_error(monkeypatch, tmp_path):
+    missing_folder = tmp_path / "missing"
+    monkeypatch.setattr(sys, "argv", ["load-experiments", str(missing_folder)])
+
+    with pytest.raises(FileNotFoundError):
+        experiment_module.main()

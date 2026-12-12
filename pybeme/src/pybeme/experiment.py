@@ -1,9 +1,11 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import copy
 import os 
 import json
 from pathlib import Path
 import re
-from typing import Dict
+from typing import Dict, Tuple
 
 import numpy as np
 import pandas as pd
@@ -359,43 +361,61 @@ class Experiment:
             if verbose:
                 print("Building from uncomplete island files because the experiment terminated earlier.")
 
-        islands = { }
-        for island_relpath in experiment_results['archipelago']['islands']:
-            # The island name is what remains after removing the prefix, the experiment
-            # name and before the extensions.
-            island_name = os.path.splitext(os.path.basename(island_relpath))[0].split('__')[-1]
+        experiment_dir = Path(experiment_folder)
+        is_complete = self.completed
+        def load_island(island_relpath: str) -> Tuple[str, Dict]:
 
-            if self.completed:
+            # The island name is what remains after removing the prefix, the 
+            # experiment name and before the extensions.
+            island_name = os.path.splitext(os.path.basename(island_relpath))[0].split('__')[-1]
+            island_file = experiment_dir / 'output'/ island_relpath
+
+            if is_complete:
                 # Super easy, the island is ready, just upload
-                with open( os.path.join(experiment_folder, 'output', island_relpath), 'r') as file:
-                    islands[island_name] = json.load(file)
+                with open(island_file, 'r') as file:
+                    j_out = json.load(file)
+
             else:
                 # We need to upload line by line and append the second object to the
                 # "generations" key
-                with open(os.path.join(experiment_folder, 'output', island_relpath), 'r') as file:
+                with open(island_file, 'r') as file:
                     lines = [line.strip() for line in file if line.strip()]  # Get all non-empty lines
                     
                     if not lines:
-                        raise RuntimeError(f"Empty file or no valid first line in {island_relpath}")
+                        raise RuntimeError(
+                            f"Empty file or no valid first line in {island_relpath}"
+                        )
                     
                     # Parse the first line as the base JSON structure
-                    jdata = json.loads(lines[0])
+                    j_out = json.loads(lines[0])
                     
                     # Check that the "generations" key is present
-                    if "generations" not in jdata:
-                        raise RuntimeError(f"Runtime file for island does not contain the generations key. File: {island_relpath}")
+                    if "generations" not in j_out:
+                        raise RuntimeError(
+                            f"Runtime file for island does not contain the "
+                            "generations key. File: {island_relpath}"
+                        )
                     
                     # Append remaining lines to the generations key
                     for line in lines[1:]:
-                        
-                        jdata["generations"].append(json.loads(line))
-                    
-                    # Store the completed data
-                    islands[island_name] = jdata
+                        j_out["generations"].append(json.loads(line))
 
-                if verbose:
-                    print(f"Results of island {island_relpath} loaded successfully.")
+            if verbose:
+                print(f"Results of island {island_relpath} loaded successfully.")
 
+            return island_name, j_out
+
+        # with ThreadPoolExecutor(max_workers=10) as pool:
+        #     islands = dict(pool.map(
+        #         load_island,
+        #         experiment_results['archipelago']['islands']
+        #     ))
+
+        islands = dict(
+            load_island(i)
+            for i in experiment_results['archipelago']['islands']
+        )
+            
         experiment_results['archipelago']['islands'] = islands   
 
         # Convert the current_time field to a datetime object
@@ -438,7 +458,9 @@ def load_experiments(
 
     if 'output' in os.listdir(experiment_folder):
         # list the experiment files (bemexp__*.json) in the output folder
-        experiment_files = [f for f in os.listdir(experiment_folder / 'output') if f.startswith('bemeexp__') and f.endswith('.json')]
+        experiment_files = [f for f in os.listdir(experiment_folder / 'output')
+            if f.startswith('bemeexp__') and f.endswith('.json')
+        ]
         
         if verbose:
             print(f"Loading {len(experiment_files)} experiments in folder {experiment_folder}...")
@@ -461,6 +483,13 @@ def load_experiments(
 
     return experiments
 
+import argparse
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Load experiments from a folder.")
+    parser.add_argument("experiment_folder", type=Path)
+    args = parser.parse_args()
+    load_experiments(args.experiment_folder)
+
 if __name__ == "__main__":
-    # TODO: Add a command line interface to load the experiments and extract the dataframes
-    pass
+    main()

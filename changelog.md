@@ -14,6 +14,9 @@ Bemelib code cleanups ahead of new implementations.
 
 ### What's new
 
+- **testing**
+  - `test-bemelib.py` runs simulator objects in parallel using a thread pool.
+
 ### What's Changed
 
 - **bemelib**
