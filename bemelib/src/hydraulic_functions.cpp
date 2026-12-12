@@ -67,7 +67,7 @@ wds::aux::QuantitySeries<double> pressure_deficiency(const wds::Junction &a_junc
 }
 
 wds::aux::QuantitySeries<double> head_deficiency(const WaterDistributionSystem &a_wds, const double min_head, const bool relative) {
-    wds::aux::QuantitySeries<double> deficiency(a_wds.time_series(label::__RESULTS_TS), 0.0);
+    wds::aux::QuantitySeries<double> deficiency(a_wds.time_series(label::_RESULTS_TS), 0.0);
 
     assert(min_head > 0.0);
     double weight = 1.0;
@@ -85,7 +85,7 @@ wds::aux::QuantitySeries<double> head_deficiency(const WaterDistributionSystem &
 }
 
 wds::aux::QuantitySeries<double> pressure_deficiency(const WaterDistributionSystem &a_wds, const double min_pressure, const bool relative) {
-    wds::aux::QuantitySeries<double> deficiency(a_wds.time_series(label::__RESULTS_TS), 0.0);
+    wds::aux::QuantitySeries<double> deficiency(a_wds.time_series(label::_RESULTS_TS), 0.0);
 
     assert(min_pressure > 0.0);
     double weight = 1.0;

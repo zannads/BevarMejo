@@ -29,16 +29,16 @@ namespace bevarmejo::wds
 
 Pump::Pump(const WaterDistributionSystem& wds, const EN_Name_t& name) :
     inherited(wds, name),
-    m__init_setting(wds.time_series(label::__CONSTANT_TS)),
-    m__power_rating(wds.time_series(label::__CONSTANT_TS)),
-    m__energy_cost(wds.time_series(label::__CONSTANT_TS)),
-    m__speed_pattern(nullptr),
-    m__energy_cost_pattern(nullptr),
-    m__pump_curve(nullptr),
-    m__efficiency_curve(nullptr),
-    m__instant_energy(wds.time_series(label::__RESULTS_TS)),
-    m__state(wds.time_series(label::__RESULTS_TS)),
-    m__efficiency(wds.time_series(label::__RESULTS_TS))
+    m_init_setting(wds.time_series(label::_CONSTANT_TS)),
+    m_power_rating(wds.time_series(label::_CONSTANT_TS)),
+    m_energy_cost(wds.time_series(label::_CONSTANT_TS)),
+    m_speed_pattern(nullptr),
+    m_energy_cost_pattern(nullptr),
+    m_pump_curve(nullptr),
+    m_efficiency_curve(nullptr),
+    m_instant_energy(wds.time_series(label::_RESULTS_TS)),
+    m_state(wds.time_series(label::_RESULTS_TS)),
+    m_efficiency(wds.time_series(label::_RESULTS_TS))
 { }
 
 // (EPANET constructor)
@@ -71,86 +71,86 @@ void Pump::clear_results()
 {
     inherited::clear_results();
 
-    m__instant_energy.clear();
-    m__state.clear();
-    m__efficiency.clear();
+    m_instant_energy.clear();
+    m_state.clear();
+    m_efficiency.clear();
 }
 
 void Pump::retrieve_EN_properties()
 {
-    this->__retrieve_EN_properties();
+    this->_retrieve_EN_properties();
 
     inherited::retrieve_EN_properties();
 }
 
-void Pump::__retrieve_EN_properties()
+void Pump::_retrieve_EN_properties()
 {
-    assert(m__en_index > 0);
-    assert(m__wds.ph() != nullptr);
+    assert(m_en_index > 0);
+    assert(m_wds.ph() != nullptr);
 
-    auto ph = m__wds.ph();
+    auto ph = m_wds.ph();
 
     double val = 0.0;
-    int errorcode = EN_getlinkvalue(ph, m__en_index, EN_INITSETTING, &val);
+    int errorcode = EN_getlinkvalue(ph, m_en_index, EN_INITSETTING, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the pump.",
         "Error originating from the EPANET API while retrieving value: EN_INITSETTING",
-        "Pump ID: ", m__name);
+        "Pump ID: ", m_name);
 
-    m__init_setting = val;
+    m_init_setting = val;
 
-    errorcode = EN_getlinkvalue(ph, m__en_index, EN_PUMP_POWER, &val);
+    errorcode = EN_getlinkvalue(ph, m_en_index, EN_PUMP_POWER, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the pump.",
         "Error originating from the EPANET API while retrieving value: EN_PUMP_POWER",
-        "Pump ID: ", m__name);
+        "Pump ID: ", m_name);
 
-    m__power_rating = val;
+    m_power_rating = val;
 
-    errorcode = EN_getlinkvalue(ph, m__en_index, EN_PUMP_ECOST, &val);
+    errorcode = EN_getlinkvalue(ph, m_en_index, EN_PUMP_ECOST, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the pump.",
         "Error originating from the EPANET API while retrieving value: EN_PUMP_ECOST",
-        "Pump ID: ", m__name);
+        "Pump ID: ", m_name);
 
-    m__energy_cost = val;
+    m_energy_cost = val;
 
     // Assign EN Pattern
-    errorcode = EN_getlinkvalue(ph, this->m__en_index, EN_LINKPATTERN, &val);
+    errorcode = EN_getlinkvalue(ph, this->m_en_index, EN_LINKPATTERN, &val);
     assert(errorcode < 100);
     char pattern_id[EN_MAXID+1];
     errorcode = EN_getpatternid(ph, static_cast<int>(val), pattern_id);
     assert(errorcode < 100);
     
-    m__speed_pattern = m__wds.get_pattern(pattern_id);
+    m_speed_pattern = m_wds.get_pattern(pattern_id);
     
     // Assign EN Curves (Pump curve and Efficiency curve)
-    errorcode= EN_getlinkvalue(ph, this->m__en_index, EN_PUMP_HCURVE, &val);
+    errorcode= EN_getlinkvalue(ph, this->m_en_index, EN_PUMP_HCURVE, &val);
     assert(errorcode < 100);
     
     if (val == 0.0)
-        m__pump_curve = nullptr;
+        m_pump_curve = nullptr;
     else
     {
         char curve_id[EN_MAXID+1];
         errorcode = EN_getcurveid(ph, static_cast<int>(val), curve_id);
         assert(errorcode < 100);
 
-        m__pump_curve = m__wds.get_curve<PumpCurve>(curve_id);
+        m_pump_curve = m_wds.get_curve<PumpCurve>(curve_id);
     }
 
-    errorcode = EN_getlinkvalue(ph, this->m__en_index, EN_PUMP_ECURVE, &val);
+    errorcode = EN_getlinkvalue(ph, this->m_en_index, EN_PUMP_ECURVE, &val);
     assert(errorcode < 100);
 
     if (val == 0.0)
-        m__efficiency_curve = nullptr;
+        m_efficiency_curve = nullptr;
     else
     {
         char curve_id[EN_MAXID+1];
         errorcode = EN_getcurveid(ph, static_cast<int>(val), curve_id);
         assert(errorcode < 100);
         
-        m__efficiency_curve = m__wds.get_curve<EfficiencyCurve>(curve_id);
+        m_efficiency_curve = m_wds.get_curve<EfficiencyCurve>(curve_id);
     }
 }
 
@@ -158,41 +158,41 @@ void Pump::retrieve_EN_results()
 {
     inherited::retrieve_EN_results();
 
-    this->__retrieve_EN_results();
+    this->_retrieve_EN_results();
 }
 
-void Pump::__retrieve_EN_results()
+void Pump::_retrieve_EN_results()
 {
-    assert(m__en_index > 0);
-    assert(m__wds.ph() != nullptr);
+    assert(m_en_index > 0);
+    assert(m_wds.ph() != nullptr);
 
-    auto ph = m__wds.ph();
-    auto t = m__wds.current_result_time();
+    auto ph = m_wds.ph();
+    auto t = m_wds.current_result_time();
 
     double val;
-    int errorcode = EN_getlinkvalue(ph, m__en_index, EN_ENERGY, &val);
+    int errorcode = EN_getlinkvalue(ph, m_en_index, EN_ENERGY, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the results of the pump.",
         "Error originating from the EPANET API while retrieving value: EN_ENERGY",
-        "Pump ID: ", m__name);
+        "Pump ID: ", m_name);
 
-    m__instant_energy.commit(t, val);
+    m_instant_energy.commit(t, val);
 
-    errorcode = EN_getlinkvalue(ph, m__en_index, EN_STATUS, &val);
+    errorcode = EN_getlinkvalue(ph, m_en_index, EN_STATUS, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the results of the pump.",
         "Error originating from the EPANET API while retrieving value: EN_STATUS",
-        "Pump ID: ", m__name);
+        "Pump ID: ", m_name);
 
-    m__state.commit(t, static_cast<int>(val));
+    m_state.commit(t, static_cast<int>(val));
 
-    errorcode = EN_getlinkvalue(ph, m__en_index, EN_PUMP_EFFIC, &val);
+    errorcode = EN_getlinkvalue(ph, m_en_index, EN_PUMP_EFFIC, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the results of the pump.",
         "Error originating from the EPANET API while retrieving value: EN_PUMP_EFFIC",
-        "Pump ID: ", m__name);
+        "Pump ID: ", m_name);
 
-    m__efficiency.commit(t, val);
+    m_efficiency.commit(t, val);
 
     // Note on conversions:
     // // Instantenous Energy is always in kW (even if they say kWh)        

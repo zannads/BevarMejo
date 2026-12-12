@@ -14,7 +14,7 @@ using Paths = std::vector<fsys::path>;
 
 // Locate a file in a list of paths.
 // Handles both absolute and relative paths.
-template <bool f__log = false>
+template <bool f_log = false>
 inline fsys::path locate_file(const fsys::path &filename, const Paths& lookup_paths)
 {
     // If file is already absolute, simply test for validity and return it.
@@ -33,7 +33,7 @@ inline fsys::path locate_file(const fsys::path &filename, const Paths& lookup_pa
         return filename;
     }
 
-    if constexpr (f__log)
+    if constexpr (f_log)
     {
         std::ostringstream oss;
         for (const auto &path : lookup_paths)

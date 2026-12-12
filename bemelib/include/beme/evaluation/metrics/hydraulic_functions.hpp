@@ -11,8 +11,8 @@ class HeadDeficiency
 {
 /*------- Member objects -------*/
 private:
-    double m__min_head = 14.0;
-    bool m__relative = false;
+    double m_min_head = 14.0;
+    bool m_relative = false;
 
 /*------- Member functions -------*/
 public:

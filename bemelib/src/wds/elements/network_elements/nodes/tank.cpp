@@ -26,17 +26,17 @@ namespace bevarmejo::wds
 // (constructor)
 Tank::Tank(const WaterDistributionSystem& wds, const EN_Name_t& name) :
     inherited(wds, name),
-    m__diameter(wds.time_series(label::__CONSTANT_TS)),
-    m__volume_curve(nullptr),
-    m__min_volume(wds.time_series(label::__CONSTANT_TS)),
-    m__min_level(wds.time_series(label::__CONSTANT_TS)),
-    m__max_level(wds.time_series(label::__CONSTANT_TS)),
-    m__can_overflow(wds.time_series(label::__CONSTANT_TS)),
-    m__initial_level(wds.time_series(label::__CONSTANT_TS)),
-    m__initial_volume(wds.time_series(label::__CONSTANT_TS)),
-    m__max_volume(wds.time_series(label::__CONSTANT_TS)),
-    m__level(wds.time_series(label::__RESULTS_TS)),
-    m__volume(wds.time_series(label::__RESULTS_TS))
+    m_diameter(wds.time_series(label::_CONSTANT_TS)),
+    m_volume_curve(nullptr),
+    m_min_volume(wds.time_series(label::_CONSTANT_TS)),
+    m_min_level(wds.time_series(label::_CONSTANT_TS)),
+    m_max_level(wds.time_series(label::_CONSTANT_TS)),
+    m_can_overflow(wds.time_series(label::_CONSTANT_TS)),
+    m_initial_level(wds.time_series(label::_CONSTANT_TS)),
+    m_initial_volume(wds.time_series(label::_CONSTANT_TS)),
+    m_max_volume(wds.time_series(label::_CONSTANT_TS)),
+    m_level(wds.time_series(label::_RESULTS_TS)),
+    m_volume(wds.time_series(label::_RESULTS_TS))
 { }
 
 // (EPANET constructor)
@@ -56,25 +56,25 @@ auto Tank::volume(
 ) const -> aux::QuantitySeries<double>
 {
     beme_throw_if(
-        a_level < m__min_level.value() || a_level > m__max_level.value(),
+        a_level < m_min_level.value() || a_level > m_max_level.value(),
         std::out_of_range,
         "Can not compute the tank volume.",
         "The level is out of range.",
         "Level: ", std::to_string(a_level),
-        "Min level: ", std::to_string(m__min_level.value()),
-        "Max level: ", std::to_string(m__max_level.value())
+        "Min level: ", std::to_string(m_min_level.value()),
+        "Max level: ", std::to_string(m_max_level.value())
     );
 
-    if (m__volume_curve)
+    if (m_volume_curve)
         assertm(false, "Volume curve not implemented yet");
     
     // Else, let's use the cylindrical tank assumption.
     // as in EPANET; the min_level is not related to the min volume...
-    auto delta_l = a_level - m__min_level.value();
-    auto area = m__diameter.value() * m__diameter.value() / 4.0 * k__pi;
+    auto delta_l = a_level - m_min_level.value();
+    auto area = m_diameter.value() * m_diameter.value() / 4.0 * k_pi;
     
-    return aux::QuantitySeries<double>(m__wds.time_series(label::__CONSTANT_TS),
-        delta_l*area + m__min_volume.value());
+    return aux::QuantitySeries<double>(m_wds.time_series(label::_CONSTANT_TS),
+        delta_l*area + m_min_volume.value());
 }
 
 /*------- Element access -------*/
@@ -95,86 +95,86 @@ void Tank::clear_results()
 {
     inherited::clear_results();
 
-    m__level.clear();
-    m__volume.clear();
+    m_level.clear();
+    m_volume.clear();
 }
 
 void Tank::retrieve_EN_properties()
 {
-    this->__retrieve_EN_properties();
+    this->_retrieve_EN_properties();
 
     inherited::retrieve_EN_properties();
 }
 
-void Tank::__retrieve_EN_properties()
+void Tank::_retrieve_EN_properties()
 {
-    assert(m__en_index > 0);
-    assert(m__wds.ph() != nullptr);
+    assert(m_en_index > 0);
+    assert(m_wds.ph() != nullptr);
 
-    auto ph = m__wds.ph();
+    auto ph = m_wds.ph();
 
     double val = 0.0;
-    int errorcode = EN_getnodevalue(ph, m__en_index, EN_DIAMETER, &val);
+    int errorcode = EN_getnodevalue(ph, m_en_index, EN_DIAMETER, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the tank.",
         "Error originating from the EPANET API while retrieving value: EN_DIAMETER",
-        "Tank ID: ", m__name);
+        "Tank ID: ", m_name);
 
     if (ph->parser.Unitsflag == US)
         val *= MperFT;
-    m__diameter = val;
+    m_diameter = val;
 
-    errorcode = EN_getnodevalue(ph, m__en_index, EN_MINVOLUME, &val);
+    errorcode = EN_getnodevalue(ph, m_en_index, EN_MINVOLUME, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the tank.",
         "Error originating from the EPANET API while retrieving value: EN_MINVOLUME",
-        "Tank ID: ", m__name);
+        "Tank ID: ", m_name);
 
     if (ph->parser.Unitsflag == US)
         val *= M3perFT3;
-    m__min_volume = val;
+    m_min_volume = val;
 
-    errorcode = EN_getnodevalue(ph, m__en_index, EN_MINLEVEL, &val);
+    errorcode = EN_getnodevalue(ph, m_en_index, EN_MINLEVEL, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the tank.",
         "Error originating from the EPANET API while retrieving value: EN_MINLEVEL",
-        "Tank ID: ", m__name);
+        "Tank ID: ", m_name);
 
     if (ph->parser.Unitsflag == US)
         val *= MperFT;
-    m__min_level = val;
+    m_min_level = val;
 
-    errorcode = EN_getnodevalue(ph, m__en_index, EN_MAXLEVEL, &val);
+    errorcode = EN_getnodevalue(ph, m_en_index, EN_MAXLEVEL, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the tank.",
         "Error originating from the EPANET API while retrieving value: EN_MAXLEVEL",
-        "Tank ID: ", m__name);
+        "Tank ID: ", m_name);
 
     if (ph->parser.Unitsflag == US)
         val *= MperFT;
-    m__max_level = val;
+    m_max_level = val;
 
-    errorcode = EN_getnodevalue(ph, m__en_index, EN_CANOVERFLOW, &val);
+    errorcode = EN_getnodevalue(ph, m_en_index, EN_CANOVERFLOW, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the tank.",
         "Error originating from the EPANET API while retrieving value: EN_CANOVERFLOW",
-        "Tank ID: ", m__name);
+        "Tank ID: ", m_name);
 
     // DIMLESS
-    m__can_overflow = val;
+    m_can_overflow = val;
 
-    errorcode = EN_getnodevalue(ph, m__en_index, EN_TANKLEVEL, &val);
+    errorcode = EN_getnodevalue(ph, m_en_index, EN_TANKLEVEL, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the tank.",
         "Error originating from the EPANET API while retrieving value: EN_TANKLEVEL",
-        "Tank ID: ", m__name);
+        "Tank ID: ", m_name);
 
     if (ph->parser.Unitsflag == US)
         val *= MperFT;
-    m__initial_level = val;
+    m_initial_level = val;
 
     // Assign EN curves 
-    errorcode = EN_getnodevalue(ph, m__en_index, EN_VOLCURVE, &val);
+    errorcode = EN_getnodevalue(ph, m_en_index, EN_VOLCURVE, &val);
     assert(errorcode <= 100);
 
     if (val != 0.0) {
@@ -184,68 +184,68 @@ void Tank::__retrieve_EN_properties()
 
         // EPANET says that this curve with this ID should be a volume curve.
         // If this assertion fails it means there are some inconsistencies in the upload from EPANET.
-        m__volume_curve = m__wds.get_curve<VolumeCurve>(curve_id);
+        m_volume_curve = m_wds.get_curve<VolumeCurve>(curve_id);
     }
-    else m__volume_curve = nullptr;
+    else m_volume_curve = nullptr;
     
 
     // Assign Read-only properties (Results but not really).
-    errorcode = EN_getnodevalue(ph, m__en_index, EN_INITVOLUME, &val);
+    errorcode = EN_getnodevalue(ph, m_en_index, EN_INITVOLUME, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the tank.",
         "Error originating from the EPANET API while retrieving value: EN_INITVOLUME",
-        "Tank ID: ", m__name);
+        "Tank ID: ", m_name);
 
     if (ph->parser.Unitsflag == US)
         val *= M3perFT3;
-    m__initial_volume = val;
+    m_initial_volume = val;
 
-    errorcode = EN_getnodevalue(ph, m__en_index, EN_MAXVOLUME, &val);
+    errorcode = EN_getnodevalue(ph, m_en_index, EN_MAXVOLUME, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the tank.",
         "Error originating from the EPANET API while retrieving value: EN_MAXVOLUME",
-        "Tank ID: ", m__name);
+        "Tank ID: ", m_name);
 
     if (ph->parser.Unitsflag == US)
         val *= M3perFT3;
-    m__max_volume = val;
+    m_max_volume = val;
 }
 
 void Tank::retrieve_EN_results()
 {
     inherited::retrieve_EN_results();
 
-    this->__retrieve_EN_results();
+    this->_retrieve_EN_results();
 }
 
-void Tank::__retrieve_EN_results()
+void Tank::_retrieve_EN_results()
 {
-    assert(m__en_index > 0);
-    assert(m__wds.ph() != nullptr);
+    assert(m_en_index > 0);
+    assert(m_wds.ph() != nullptr);
 
-    auto ph = m__wds.ph();
-    auto t = m__wds.current_result_time();
+    auto ph = m_wds.ph();
+    auto t = m_wds.current_result_time();
 
     double val;
-    int errorcode = EN_getnodevalue(ph, m__en_index, EN_TANKLEVEL, &val);
+    int errorcode = EN_getnodevalue(ph, m_en_index, EN_TANKLEVEL, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the results of the tank.",
         "Error originating from the EPANET API while retrieving value: EN_TANKLEVEL",
-        "Tank ID: ", m__name);
+        "Tank ID: ", m_name);
 
     if (ph->parser.Unitsflag == US)
         val *= MperFT;
-    m__level.commit(t, val);
+    m_level.commit(t, val);
 
-    errorcode = EN_getnodevalue(ph, m__en_index, EN_TANKVOLUME, &val);
+    errorcode = EN_getnodevalue(ph, m_en_index, EN_TANKVOLUME, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the results of the tank.",
         "Error originating from the EPANET API while retrieving value: EN_TANKVOLUME",
-        "Tank ID: ", m__name);
+        "Tank ID: ", m_name);
 
     if (ph->parser.Unitsflag == US)
         val *= M3perFT3;
-    m__volume.commit(t, val);
+    m_volume.commit(t, val);
 }
 
 } // namespace bevarmejo::wds

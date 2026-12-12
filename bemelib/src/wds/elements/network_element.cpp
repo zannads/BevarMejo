@@ -11,12 +11,12 @@ namespace bevarmejo::wds
 
 NetworkElement::NetworkElement(const WaterDistributionSystem& wds, const EN_Name_t& name) :
     inherited(wds, name),
-    m__ud_results()
+    m_ud_results()
 { }
 
 void NetworkElement::clear_results()
 {
-    for (auto& [name, result] : m__ud_results)
+    for (auto& [name, result] : m_ud_results)
         result->clear();
 }
 

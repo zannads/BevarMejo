@@ -49,7 +49,7 @@ public:
 
 /*------- Member objects -------*/
 private:
-    Container m__elements;
+    Container m_elements;
 
 /*------- Member functions -------*/
 /*--- (constructor) ---*/

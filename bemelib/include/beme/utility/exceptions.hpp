@@ -27,7 +27,7 @@ struct ExceptionThrower
     using line_type = std::decay_t<decltype(__LINE__)>;
 
     explicit ExceptionThrower(const char *file, line_type line, const char *func)
-        : m__file(file), m__line(line), m__func(func)
+        : m_file(file), m_line(line), m_func(func)
     { }
 
     template <typename StrWhat, typename StrWhy = std::string, typename... Args>
@@ -35,8 +35,8 @@ struct ExceptionThrower
     {
         std::ostringstream oss;
         io::stream_out(oss,
-            "function: ", m__func,
-            "\n  where: ", m__file, ", ", m__line,
+            "function: ", m_func,
+            "\n  where: ", m_file, ", ", m_line,
             "\n  what: ", std::forward<StrWhat>(what));
 
         auto why_str = std::string(std::forward<StrWhy>(why));
@@ -57,8 +57,8 @@ struct ExceptionThrower
     {
         std::ostringstream oss;
         io::stream_out(oss,
-            "function: ", m__func,
-            "\n  where: ", m__file, ", ", m__line,
+            "function: ", m_func,
+            "\n  where: ", m_file, ", ", m_line,
             "\n  what: ", std::forward<StrWhat>(what));
 
         auto why_str = std::string(std::forward<StrWhy>(why));
@@ -73,9 +73,9 @@ struct ExceptionThrower
         throw Exception(errorcode, oss.str());
     }
 
-    const char *m__file;
-    const line_type m__line;
-    const char *m__func;
+    const char *m_file;
+    const line_type m_line;
+    const char *m_func;
 }; // struct ExceptionThrower
 
 } // namespace bevarmejo::detail

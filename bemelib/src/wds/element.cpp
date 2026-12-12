@@ -17,10 +17,10 @@ namespace bevarmejo::wds
 {
 
 Element::Element(const WaterDistributionSystem& wds, const EN_Name_t& name) :
-    m__wds(wds),
-    m__name(name),
-    m__en_index(0),
-    m__ud_properties()
+    m_wds(wds),
+    m_name(name),
+    m_en_index(0),
+    m_ud_properties()
 {
     // For EPANET compatibility the string must be shorter then EN_MAXID
     beme_throw_if(name.size() > EN_MAXID, std::invalid_argument,
@@ -32,7 +32,7 @@ Element::Element(const WaterDistributionSystem& wds, const EN_Name_t& name) :
 
 auto Element::name() const -> const EN_Name_t&
 {
-    return m__name;
+    return m_name;
 }
 
 auto Element::EN_id() const -> const EN_Name_t&
@@ -42,7 +42,7 @@ auto Element::EN_id() const -> const EN_Name_t&
 
 auto Element::EN_index() const -> EN_Index_t
 {
-    return m__en_index;
+    return m_en_index;
 }
 
 /*------- Modifiers -------*/

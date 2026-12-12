@@ -17,9 +17,9 @@ namespace bevarmejo::wds
 
 Pattern::Pattern(const WaterDistributionSystem& wds, const EN_Name_t& name) :
     Element(wds, name),
-    m__multipliers()
+    m_multipliers()
 {
-    if (m__wds.ph() == nullptr)
+    if (m_wds.ph() == nullptr)
         return;
 
     this->retrieve_EN_index();
@@ -37,47 +37,47 @@ auto Pattern::make_from_EN_for(const WaterDistributionSystem &wds, const EN_Name
 
 void Pattern::retrieve_EN_index()
 {
-    assert(m__wds.ph() != nullptr);
+    assert(m_wds.ph() != nullptr);
 
-    m__en_index = 0;
+    m_en_index = 0;
     int index = 0;
-    int errorcode = EN_getpatternindex(m__wds.ph(), m__name.c_str(), &index);
+    int errorcode = EN_getpatternindex(m_wds.ph(), m_name.c_str(), &index);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the index of the pattern.",
         "Error originating from the EPANET API",
-        "Pattern ID: ", m__name);
+        "Pattern ID: ", m_name);
     
-    m__en_index = index;
+    m_en_index = index;
 }
 
 void Pattern::retrieve_EN_properties()
 {
-    assert(m__en_index > 0);
-    assert(m__wds.ph() != nullptr);
+    assert(m_en_index > 0);
+    assert(m_wds.ph() != nullptr);
 
     int len = 0;
-    int errorcode = EN_getpatternlen(m__wds.ph(), m__en_index, &len);
+    int errorcode = EN_getpatternlen(m_wds.ph(), m_en_index, &len);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of pattern.",
         "Error originating from the EPANET API while retrieving the length of the pattern.",
-        "Pattern ID: ", m__name);
+        "Pattern ID: ", m_name);
     
-    m__multipliers.clear();
-    m__multipliers.reserve(len);
+    m_multipliers.clear();
+    m_multipliers.reserve(len);
 
     // Start from +1. See epanet documentation.
     double val = 0.0;
     for(int i = 1; i <= len; ++i)
     {
-        errorcode = EN_getpatternvalue(m__wds.ph(), m__en_index, i, &val);
+        errorcode = EN_getpatternvalue(m_wds.ph(), m_en_index, i, &val);
         beme_throw_if_EN_error(errorcode,
             "Impossible to retrieve the properties of pattern.",
             "Error originating from the EPANET API while retrieving the value of the pattern.",
-            "Pattern ID: ", m__name,
+            "Pattern ID: ", m_name,
             "\n    Position: ", i,
             " Length: ", len);
             
-        m__multipliers.push_back(val);
+        m_multipliers.push_back(val);
     }
 }
 

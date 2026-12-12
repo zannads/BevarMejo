@@ -85,15 +85,15 @@ public:
     auto reconfigure_adapter() -> WDSProblem&;
 
 private:
-    std::string m__name;
-    std::string m__extra_info;
+    std::string m_name;
+    std::string m_extra_info;
 
     // Converts between pagmo and beme decision-vector orderings.
-    PagmoDecisionVectorAdapter m__dv_adapter;
+    PagmoDecisionVectorAdapter m_dv_adapter;
 
     // Output filenames used when saving is enabled.
-    std::string m__inp_base_filename;
-    std::string m__metrics_filename;
+    std::string m_inp_base_filename;
+    std::string m_metrics_filename;
 
 }; // class WDSProblem
 

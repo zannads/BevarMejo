@@ -42,8 +42,8 @@ protected:
     // === Properties ===
 
     // === Results ===
-    FlowSeries m__inflow;
-    ElevationSeries m__source_elevation;
+    FlowSeries m_inflow;
+    ElevationSeries m_source_elevation;
 
 /*------- Member functions -------*/
 // (constructor)
@@ -82,7 +82,7 @@ public:
 
     virtual void retrieve_EN_results() override;
 private:
-    void __retrieve_EN_results();
+    void _retrieve_EN_results();
 }; // class Source
     
 } // namespace bevarmejo::wds

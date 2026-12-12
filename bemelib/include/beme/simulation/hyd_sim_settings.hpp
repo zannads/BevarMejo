@@ -17,10 +17,10 @@ public:
 
 /*------- Member objects -------*/
 private:
-    time_t shift_start_time__s = 0l;         // Shift of the start time of the simulation
-    time_t horizon__s = 0l;                 // Duration of the simulation
-    time_t resolution__s = 0l;               // Minimum resolution (Time step) of the simulation (actual time steps can be smaller)
-    bool f__early_termination = false;  // If true, the simulation will stop at the first warning
+    time_t shift_start_time_s = 0l;         // Shift of the start time of the simulation
+    time_t horizon_s = 0l;                 // Duration of the simulation
+    time_t resolution_s = 0l;               // Minimum resolution (Time step) of the simulation (actual time steps can be smaller)
+    bool f_early_termination = false;  // If true, the simulation will stop at the first warning
 
 /*------- Member functions -------*/
 // (constructor)
@@ -52,7 +52,7 @@ public:
 /*--- Other ---*/
     std::size_t n_steps() const noexcept
     {
-        return horizon__s / resolution__s + 1; // +1 because the first report is at time 0.
+        return horizon_s / resolution_s + 1; // +1 because the first report is at time 0.
     }
 
 };

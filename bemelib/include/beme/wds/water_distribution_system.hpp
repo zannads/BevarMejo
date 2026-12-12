@@ -54,12 +54,12 @@ namespace fsys = std::filesystem;
 // #include "beme/wds/elements/valve.hpp"
 
 namespace bevarmejo::label {
-static const std::string __EN_PATTERN_TS = "ENPatt";
+static const std::string _EN_PATTERN_TS = "ENPatt";
 } // namespace bevarmejo::label
 
 namespace bevarmejo {
 
-static const std::string l__DEMAND_NODES = "Demand Nodes";
+static const std::string l_DEMAND_NODES = "Demand Nodes";
 
 class WaterDistributionSystem final
 {
@@ -136,13 +136,13 @@ private:
         Curves curves;
         // Controls controls;
         // Rules rules;
-    } m__aux_elements_;
+    } m_aux_elements_;
 
     // User defined sequences of IDs (for subnetworks or things of this type)
-    IDSequences m__id_sequences;
+    IDSequences m_id_sequences;
 
     // User defined and default TimeSeries for the simulation
-    wds::aux::GlobalTimes m__times;
+    wds::aux::GlobalTimes m_times;
 
 /*------- Member functions -------*/
 // (constructor)
@@ -479,10 +479,10 @@ public:
 /*------- Member objects -------*/
 protected:
     // Handler for the EPANET project.
-    ENProjectPtr m__ph;
+    ENProjectPtr m_ph;
 
     // Path to the inp file from which the project will be uploaded.
-    fsys::path m__inp_file;
+    fsys::path m_inp_file;
 
 /*------- Member functions -------*/
 // (constructor)
@@ -525,25 +525,25 @@ template <typename T>
 auto WaterDistributionSystem::subnetwork_with_order(const ID& id_sequence_name) -> OrderedRegistryView<T, true>
 {
     if constexpr (std::is_same_v<T, Node>)
-        return RegistryView<Node, SubsetMode::OrderedInclude, true>(_nodes_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Node, SubsetMode::OrderedInclude, true>(_nodes_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Junction>)
-        return RegistryView<Junction, SubsetMode::OrderedInclude, true>(_junctions_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Junction, SubsetMode::OrderedInclude, true>(_junctions_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Reservoir>)
-        return RegistryView<Reservoir, SubsetMode::OrderedInclude, true>(_reservoirs_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Reservoir, SubsetMode::OrderedInclude, true>(_reservoirs_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Tank>)
-        return RegistryView<Tank, SubsetMode::OrderedInclude, true>(_tanks_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Tank, SubsetMode::OrderedInclude, true>(_tanks_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Link>)
-        return RegistryView<Link, SubsetMode::OrderedInclude, true>(_links_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Link, SubsetMode::OrderedInclude, true>(_links_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Pipe>)
-        return RegistryView<Pipe, SubsetMode::OrderedInclude, true>(_pipes_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Pipe, SubsetMode::OrderedInclude, true>(_pipes_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Pump>)
-        return RegistryView<Pump, SubsetMode::OrderedInclude, true>(_pumps_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Pump, SubsetMode::OrderedInclude, true>(_pumps_, m_id_sequences.get(id_sequence_name));
 
     else
         static_assert(std::true_type::value, 
@@ -554,25 +554,25 @@ template <typename T>
 auto WaterDistributionSystem::subnetwork_with_order(const ID& id_sequence_name) const -> InputOrderedRegistryView<T>
 {
     if constexpr (std::is_same_v<T, Node>)
-        return RegistryView<Node, SubsetMode::OrderedInclude, false>(_nodes_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Node, SubsetMode::OrderedInclude, false>(_nodes_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Junction>)
-        return RegistryView<Junction, SubsetMode::OrderedInclude, false>(_junctions_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Junction, SubsetMode::OrderedInclude, false>(_junctions_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Reservoir>)
-        return RegistryView<Reservoir, SubsetMode::OrderedInclude, false>(_reservoirs_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Reservoir, SubsetMode::OrderedInclude, false>(_reservoirs_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Tank>)
-        return RegistryView<Tank, SubsetMode::OrderedInclude, false>(_tanks_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Tank, SubsetMode::OrderedInclude, false>(_tanks_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Link>)
-        return RegistryView<Link, SubsetMode::OrderedInclude, false>(_links_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Link, SubsetMode::OrderedInclude, false>(_links_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Pipe>)
-        return RegistryView<Pipe, SubsetMode::OrderedInclude, false>(_pipes_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Pipe, SubsetMode::OrderedInclude, false>(_pipes_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Pump>)
-        return RegistryView<Pump, SubsetMode::OrderedInclude, false>(_pumps_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Pump, SubsetMode::OrderedInclude, false>(_pumps_, m_id_sequences.get(id_sequence_name));
 
     else
         static_assert(std::true_type::value, 
@@ -583,25 +583,25 @@ template <typename T, SubsetMode M>
 auto WaterDistributionSystem::network_elements_view(const std::string& id_sequence_name) -> RegistryView<T, M, true>
 {
     if constexpr (std::is_same_v<T, Node>)
-        return RegistryView<Node, M, true>(_nodes_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Node, M, true>(_nodes_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Junction>)
-        return RegistryView<Junction, M, true>(_junctions_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Junction, M, true>(_junctions_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Reservoir>)
-        return RegistryView<Reservoir, M, true>(_reservoirs_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Reservoir, M, true>(_reservoirs_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Tank>)
-        return RegistryView<Tank, M, true>(_tanks_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Tank, M, true>(_tanks_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Link>)
-        return RegistryView<Link, M, true>(_links_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Link, M, true>(_links_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Pipe>)
-        return RegistryView<Pipe, M, true>(_pipes_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Pipe, M, true>(_pipes_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Pump>)
-        return RegistryView<Pump, M, true>(_pumps_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Pump, M, true>(_pumps_, m_id_sequences.get(id_sequence_name));
 
     else
         static_assert(std::true_type::value, 
@@ -612,25 +612,25 @@ template <typename T, SubsetMode M>
 auto WaterDistributionSystem::network_elements_view(const std::string& id_sequence_name) const -> RegistryView<T, M, false>
 {
     if constexpr (std::is_same_v<T, Node>)
-        return RegistryView<Node, M, false>(_nodes_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Node, M, false>(_nodes_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Junction>)
-        return RegistryView<Junction, M, false>(_junctions_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Junction, M, false>(_junctions_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Reservoir>)
-        return RegistryView<Reservoir, M, false>(_reservoirs_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Reservoir, M, false>(_reservoirs_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Tank>)
-        return RegistryView<Tank, M, false>(_tanks_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Tank, M, false>(_tanks_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Link>)
-        return RegistryView<Link, M, false>(_links_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Link, M, false>(_links_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Pipe>)
-        return RegistryView<Pipe, M, false>(_pipes_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Pipe, M, false>(_pipes_, m_id_sequences.get(id_sequence_name));
 
     else if constexpr (std::is_same_v<T, Pump>)
-        return RegistryView<Pump, M, false>(_pumps_, m__id_sequences.get(id_sequence_name));
+        return RegistryView<Pump, M, false>(_pumps_, m_id_sequences.get(id_sequence_name));
 
     else
         static_assert(std::true_type::value, 
@@ -654,23 +654,23 @@ auto WaterDistributionSystem::get_node(const ID& id) const -> std::shared_ptr<co
 template <typename OutputT>
 auto WaterDistributionSystem::get_curve(const std::string& name) ->std::shared_ptr<OutputT>
 {
-    return m__aux_elements_.curves.get<OutputT>(name);
+    return m_aux_elements_.curves.get<OutputT>(name);
 }
 template <typename OutputT>
 auto WaterDistributionSystem::get_curve(const std::string& name) const -> std::shared_ptr<const OutputT>
 {
-    return m__aux_elements_.curves.get<OutputT>(name);
+    return m_aux_elements_.curves.get<OutputT>(name);
 }
 
 template <typename OutputT>
 auto WaterDistributionSystem::get_pattern(const std::string& name) -> std::shared_ptr<OutputT>
 {
-    return m__aux_elements_.patterns.get<OutputT>(name);
+    return m_aux_elements_.patterns.get<OutputT>(name);
 }
 template <typename OutputT>
 auto WaterDistributionSystem::get_pattern(const std::string& name) const -> std::shared_ptr<const OutputT>
 {
-    return m__aux_elements_.patterns.get<OutputT>(name);
+    return m_aux_elements_.patterns.get<OutputT>(name);
 }
 
 /*------- Modifiers -------*/
@@ -810,7 +810,7 @@ auto WaterDistributionSystem::install_pump(const ID& id, Args&&... args) -> Pump
 template <typename... Args>
 auto WaterDistributionSystem::submit_id_sequence(const ID& id, Args&&... args) -> IDSequence&
 {
-    auto irtn = m__id_sequences.emplace(id, std::forward<Args>(args)...);
+    auto irtn = m_id_sequences.emplace(id, std::forward<Args>(args)...);
 
     beme_throw_if(!irtn.inserted, std::invalid_argument,
         "Impossible to insert the element.",

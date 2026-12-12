@@ -37,7 +37,7 @@ private:
 /*------- Member objects -------*/
 protected:
     // === Properties ===
-    aux::QuantitySeries<double> m__length; // Constant
+    aux::QuantitySeries<double> m_length; // Constant
 
     // === Results ===
 
@@ -72,9 +72,9 @@ public:
 
     unsigned int type_code() const override;
 
-    aux::QuantitySeries<double>& length() {return m__length;}
-    const aux::QuantitySeries<double>& length() const {return m__length;}
-    void length(double a_length) {m__length.value(a_length);}
+    aux::QuantitySeries<double>& length() {return m_length;}
+    const aux::QuantitySeries<double>& length() const {return m_length;}
+    void length(double a_length) {m_length.value(a_length);}
 
     // === Read-only properties ===
 
@@ -87,7 +87,7 @@ public:
 public:
     void retrieve_EN_properties() override;
 private:
-    void __retrieve_EN_properties();
+    void _retrieve_EN_properties();
 
 }; // class Pipe
 

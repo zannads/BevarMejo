@@ -9,22 +9,22 @@ namespace bevarmejo::sim
 /*--- Element access ---*/
 time_t HydSimSettings::start_time() const noexcept
 {
-    return shift_start_time__s;
+    return shift_start_time_s;
 }
 
 time_t HydSimSettings::horizon() const noexcept
 {
-    return horizon__s;
+    return horizon_s;
 }
 
 time_t HydSimSettings::resolution() const noexcept
 {
-    return resolution__s;
+    return resolution_s;
 }
 
 bool HydSimSettings::should_terminate_early() const noexcept
 {
-    return f__early_termination;
+    return f_early_termination;
 }
 
 /*--- Modifiers ---*/
@@ -35,7 +35,7 @@ auto HydSimSettings::start_time(time_t a_start_time) -> HydSimSettings&
         "The start time must be between 0 and 24 hours and it is expressd in seconds.",
         "Start time: ", a_start_time);
 
-    shift_start_time__s = a_start_time;
+    shift_start_time_s = a_start_time;
 
     return *this;
 }
@@ -47,7 +47,7 @@ auto HydSimSettings::horizon(time_t a_horizon) -> HydSimSettings&
         "The duration must be a positive number and it is expressed in seconds.",
         "Duration: ", a_horizon);
 
-    horizon__s = a_horizon;
+    horizon_s = a_horizon;
 
     return *this;
 }
@@ -59,21 +59,21 @@ auto HydSimSettings::resolution(time_t a_resolution) -> HydSimSettings&
         "The resolution must be a positive number and it is expressed in seconds.",
         "Resolution: ", a_resolution);
 
-    resolution__s = a_resolution;
+    resolution_s = a_resolution;
 
     return *this;
 }
 
 auto HydSimSettings::enable_early_termination() -> HydSimSettings&
 {
-    f__early_termination = true;
+    f_early_termination = true;
 
     return *this;
 }
 
 auto HydSimSettings::disable_early_termination() -> HydSimSettings&
 {
-    f__early_termination = false;
+    f_early_termination = false;
 
     return *this;
 }

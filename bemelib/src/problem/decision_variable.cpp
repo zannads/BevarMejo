@@ -15,9 +15,9 @@ PagmoDecisionVectorAdapter::PagmoDecisionVectorAdapter(const DecisionVectorMask&
 void PagmoDecisionVectorAdapter::reconfigure(const DecisionVectorMask& continuous_dvs_mask)
 {
     // Create empy output one with the same values. This may fail if there is no memory, hence the missing noexcept
-    m__b2p_idxs = Indexes(continuous_dvs_mask.size(), 0);
-    m__p2b_idxs.clear();
-    m__p2b_idxs.reserve(continuous_dvs_mask.size());
+    m_b2p_idxs = Indexes(continuous_dvs_mask.size(), 0);
+    m_p2b_idxs.clear();
+    m_p2b_idxs.reserve(continuous_dvs_mask.size());
 
     // First look for the indexes of the continuous ones because in pagmo they go first.
     for (DecisionVector::size_type i = 0; i < continuous_dvs_mask.size(); ++i)
@@ -28,8 +28,8 @@ void PagmoDecisionVectorAdapter::reconfigure(const DecisionVectorMask& continuou
             // the next position in the vector of indexes for the transformation from pagmo to beme.
             // However, for the opposite direction, i.e. getting back to beme I just have to use the current idx
             // I first add in direct and using size because it has not been added there yet
-            m__b2p_idxs[i] = m__p2b_idxs.size();
-            m__p2b_idxs.push_back(i);
+            m_b2p_idxs[i] = m_p2b_idxs.size();
+            m_p2b_idxs.push_back(i);
         }
     }
 
@@ -38,8 +38,8 @@ void PagmoDecisionVectorAdapter::reconfigure(const DecisionVectorMask& continuou
     {
         if (!continuous_dvs_mask[i])
         {
-            m__b2p_idxs[i] = m__p2b_idxs.size();
-            m__p2b_idxs.push_back(i);
+            m_b2p_idxs[i] = m_p2b_idxs.size();
+            m_p2b_idxs.push_back(i);
         }
     }
 }
@@ -86,7 +86,7 @@ auto PagmoDecisionVectorAdapter::from_beme_to_pagmo(
 {
     return detail::reorder<detail::AdapterConversion::Beme2Pagmo>(
         original,
-        m__b2p_idxs
+        m_b2p_idxs
     );
 }
 
@@ -96,7 +96,7 @@ auto PagmoDecisionVectorAdapter::from_pagmo_to_beme(
 {
     return detail::reorder<detail::AdapterConversion::Pagmo2Beme>(
         original,
-        m__p2b_idxs
+        m_p2b_idxs
     );
 }
 

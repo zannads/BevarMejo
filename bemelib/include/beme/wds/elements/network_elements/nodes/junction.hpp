@@ -40,12 +40,12 @@ private:
 /*------- Member objects -------*/
 protected:
     // === Properties ===
-    Demands m__demands;
+    Demands m_demands;
 
     // === Results ===
-    FlowSeries m__demand;
-    FlowSeries m__consumption;
-    FlowSeries m__undelivered_demand;
+    FlowSeries m_demand;
+    FlowSeries m_consumption;
+    FlowSeries m_undelivered_demand;
 
 /*------- Member functions -------*/
 // (constructor)
@@ -99,8 +99,8 @@ public:
     void retrieve_EN_properties() override;
     void retrieve_EN_results() override;
 private:
-    void __retrieve_EN_properties();
-    void __retrieve_EN_results();
+    void _retrieve_EN_properties();
+    void _retrieve_EN_results();
 
 }; // class Junction
 

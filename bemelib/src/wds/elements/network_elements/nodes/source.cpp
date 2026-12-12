@@ -20,8 +20,8 @@ namespace bevarmejo::wds
 // (constructor)
 Source::Source(const WaterDistributionSystem& wds, const EN_Name_t& name) :
     inherited(wds, name),
-    m__inflow(wds.time_series(label::__RESULTS_TS)),
-    m__source_elevation(wds.time_series(label::__RESULTS_TS))
+    m_inflow(wds.time_series(label::_RESULTS_TS)),
+    m_source_elevation(wds.time_series(label::_RESULTS_TS))
 { }
 
 /*------- Element access -------*/
@@ -36,7 +36,7 @@ bool Source::has_demand() const
 // === Results ===
 auto Source::inflow() const -> const FlowSeries&
 {
-    return m__inflow;
+    return m_inflow;
 }
 
 /*------- Capacity -------*/
@@ -47,45 +47,45 @@ void Source::clear_results()
 {
     inherited::clear_results();
 
-    m__inflow.clear();
-    m__source_elevation.clear();
+    m_inflow.clear();
+    m_source_elevation.clear();
 }
 
 void Source::retrieve_EN_results()
 {
     inherited::retrieve_EN_results();
 
-    this->__retrieve_EN_results();
+    this->_retrieve_EN_results();
 }
 
-void Source::__retrieve_EN_results()
+void Source::_retrieve_EN_results()
 {
-    assert( m__en_index > 0 );
-    assert( m__wds.ph() != nullptr );
+    assert( m_en_index > 0 );
+    assert( m_wds.ph() != nullptr );
 
-    auto ph = m__wds.ph();
-    auto t = m__wds.current_result_time();
+    auto ph = m_wds.ph();
+    auto t = m_wds.current_result_time();
 
     double val = 0.0;
-    int errorcode = EN_getnodevalue(ph, m__en_index, EN_DEMAND, &val);
+    int errorcode = EN_getnodevalue(ph, m_en_index, EN_DEMAND, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the results of the source.",
         "Error originating from the EPANET API while retrieving value: EN_DEMAND",
-        "Source ID: ", m__name);
+        "Source ID: ", m_name);
     
     if (ph->parser.Flowflag != LPS)
         val = epanet::convert_flow_to_L_per_s(ph, val);
-    m__inflow.commit(t, val);
+    m_inflow.commit(t, val);
 
-    errorcode = EN_getnodevalue(ph, m__en_index, EN_HEAD, &val);
+    errorcode = EN_getnodevalue(ph, m_en_index, EN_HEAD, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the results of the source.",
         "Error originating from the EPANET API while retrieving value: EN_HEAD",
-        "Source ID: ", m__name);
+        "Source ID: ", m_name);
 
     if (ph->parser.Unitsflag == US)
         val *= MperFT;
-    m__source_elevation.commit(t, val);
+    m_source_elevation.commit(t, val);
 }
 
 

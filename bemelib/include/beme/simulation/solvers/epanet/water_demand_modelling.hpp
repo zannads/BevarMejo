@@ -69,8 +69,8 @@ class PressureDrivenAnalysis final : public WaterDemandModel
 public:
     PressureDrivenAnalysis() noexcept;
     PressureDrivenAnalysis(
-        const double a_minimum_pressure__m,
-        const double a_required_pressure__m,
+        const double a_minimum_pressure_m,
+        const double a_required_pressure_m,
         const double a_pressure_exponent);
     PressureDrivenAnalysis(const PressureDrivenAnalysis& other) noexcept = default;
     PressureDrivenAnalysis(PressureDrivenAnalysis&& other) noexcept = default;
@@ -92,23 +92,23 @@ protected:
 
 // Element access
 public:
-    auto minimum_pressure__m() const noexcept -> double;
-    auto required_pressure__m() const noexcept -> double;
+    auto minimum_pressure_m() const noexcept -> double;
+    auto required_pressure_m() const noexcept -> double;
     auto pressure_exponent() const noexcept -> double;
 
 // Modifiers
 public:
-    auto minimum_pressure__m(const double a_pressure) -> PressureDrivenAnalysis&;
-    auto required_pressure__m(const double a_pressure) -> PressureDrivenAnalysis&;
+    auto minimum_pressure_m(const double a_pressure) -> PressureDrivenAnalysis&;
+    auto required_pressure_m(const double a_pressure) -> PressureDrivenAnalysis&;
     auto pressure_exponent(const double a_exponent) -> PressureDrivenAnalysis&;
 
 /*----------------------------------------------------------------------------*/
 /*---------------------------- Member objects --------------------------------*/
 /*----------------------------------------------------------------------------*/
 private:
-    double m__minimum_pressure__m;  // Pressure below which there is no flow to the customers.
-    double m__required_pressure__m; // Pressure required to deliver the full customer demand.
-    double m__pressure_exponent;    // Pressure exponent in demand function.
+    double m_minimum_pressure_m;  // Pressure below which there is no flow to the customers.
+    double m_required_pressure_m; // Pressure required to deliver the full customer demand.
+    double m_pressure_exponent;    // Pressure exponent in demand function.
 }; // class PressureDrivenAnalysis
 
 } // namespace bevarmejo::sim::solvers::epanet

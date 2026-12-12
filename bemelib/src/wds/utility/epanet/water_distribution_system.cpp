@@ -28,8 +28,8 @@ namespace bevarmejo
 {
 
 WaterDistributionSystem::WaterDistributionSystem(const fsys::path& inp_file, std::function<void (EN_Project)> preprocessf) :
-    m__ph(nullptr),
-    m__inp_file(inp_file),
+    m_ph(nullptr),
+    m_inp_file(inp_file),
     _nodes_(),
     _junctions_(),
     _tanks_(),
@@ -37,9 +37,9 @@ WaterDistributionSystem::WaterDistributionSystem(const fsys::path& inp_file, std
     _links_(),
     _pumps_(),
     _pipes_(),
-    m__aux_elements_(),
-    m__id_sequences(),
-    m__times()
+    m_aux_elements_(),
+    m_id_sequences(),
+    m_times()
 {
     assert(!inp_file.empty());
 
@@ -63,7 +63,7 @@ WaterDistributionSystem::WaterDistributionSystem(const fsys::path& inp_file, std
 
     // Then we pass it to the shared_ptr object with a custom Deleter method that
     // knows how to delete it correctly.
-    m__ph = ENProjectPtr(raw_ph, [](EN_Project a_ph) {
+    m_ph = ENProjectPtr(raw_ph, [](EN_Project a_ph) {
         if (a_ph) {
             EN_close(a_ph);
             EN_deleteproject(a_ph);
@@ -111,27 +111,27 @@ WaterDistributionSystem::WaterDistributionSystem(const fsys::path& inp_file, std
 /*------- Element access -------*/
 EN_Project WaterDistributionSystem::ph() const noexcept
 {
-    return m__ph.get();
+    return m_ph.get();
 }
 
 const fsys::path& WaterDistributionSystem::inp_file() const noexcept
 {
-    return m__inp_file;
+    return m_inp_file;
 }
 
 /*------- Modifiers -------*/
 void WaterDistributionSystem::load_EN_time_settings()
 {
-    assert(m__ph != nullptr);
+    assert(m_ph != nullptr);
 
     epanet::time_t a_time= 0l;
     int errorcode= EN_gettimeparam(ph(), EN_DURATION, &a_time);
     assert(errorcode < 100);
-    m__times.duration__s(a_time);
+    m_times.duration_s(a_time);
 
     errorcode= EN_gettimeparam(ph(), EN_STARTTIME, &a_time);
     assert(errorcode < 100);
-    m__times.shift_start_time__s(a_time);
+    m_times.shift_start_time_s(a_time);
 
 
     // Prepare for the inputs that are patterns
@@ -151,13 +151,13 @@ void WaterDistributionSystem::load_EN_time_settings()
         curr_t = pstep; // Because I can't commit to a timeSeries starting at 0
 
     std::vector<epanet::time_t> time_steps;
-    while (curr_t <= m__times.duration__s())
+    while (curr_t <= m_times.duration_s())
     {
         time_steps.push_back(curr_t);
         curr_t += pstep;
     }
 
-    m__times.create_time_series(label::__EN_PATTERN_TS, time_steps);
+    m_times.create_time_series(label::_EN_PATTERN_TS, time_steps);
 
     // What we don't care for now is:
     // EN_HYDSTEP (1)
@@ -178,7 +178,7 @@ void WaterDistributionSystem::load_EN_curves()
     int n_curves= 0;
     int errorcode = EN_getcount(ph(), EN_CURVECOUNT, &n_curves);
     assert(errorcode < 100);
-    m__aux_elements_.curves.reserve(n_curves);
+    m_aux_elements_.curves.reserve(n_curves);
 
     for (int i = 1; i <= n_curves; ++i)
     {
@@ -195,23 +195,23 @@ void WaterDistributionSystem::load_EN_curves()
             case EN_GENERIC_CURVE:
                 io::stream_out(std::cout, 
                     "Curve with ID \""+std::string(curve_id)+"\" is a generic curve and will not link to anything.\n");
-                m__aux_elements_.curves.insert(curve_id, wds::GenericCurve::make_from_EN_for(*this, curve_id));
+                m_aux_elements_.curves.insert(curve_id, wds::GenericCurve::make_from_EN_for(*this, curve_id));
                 break;
 
             case EN_VOLUME_CURVE:
-                m__aux_elements_.curves.insert(curve_id, wds::VolumeCurve::make_from_EN_for(*this, curve_id));
+                m_aux_elements_.curves.insert(curve_id, wds::VolumeCurve::make_from_EN_for(*this, curve_id));
                 break;
 
             case EN_PUMP_CURVE:
-                m__aux_elements_.curves.insert(curve_id, wds::PumpCurve::make_from_EN_for(*this, curve_id));
+                m_aux_elements_.curves.insert(curve_id, wds::PumpCurve::make_from_EN_for(*this, curve_id));
                 break;
 
             case EN_EFFIC_CURVE:
-                m__aux_elements_.curves.insert(curve_id, wds::EfficiencyCurve::make_from_EN_for(*this, curve_id));
+                m_aux_elements_.curves.insert(curve_id, wds::EfficiencyCurve::make_from_EN_for(*this, curve_id));
                 break;
 
             case EN_HLOSS_CURVE:
-                m__aux_elements_.curves.insert(curve_id, wds::HeadlossCurve::make_from_EN_for(*this, curve_id));
+                m_aux_elements_.curves.insert(curve_id, wds::HeadlossCurve::make_from_EN_for(*this, curve_id));
                 break;
 
             default:
@@ -229,7 +229,7 @@ void WaterDistributionSystem::load_EN_patterns()
     int n_patterns= 0;
     int errorcode = EN_getcount(ph(), EN_PATCOUNT, &n_patterns);
     assert(errorcode < 100);
-    m__aux_elements_.patterns.reserve(n_patterns);
+    m_aux_elements_.patterns.reserve(n_patterns);
 
     for (int i = 1; i <= n_patterns; ++i)
     {
@@ -237,7 +237,7 @@ void WaterDistributionSystem::load_EN_patterns()
         errorcode = EN_getpatternid(ph(), i, pattern_id);
         assert(errorcode < 100);
 
-        m__aux_elements_.patterns.insert(pattern_id, wds::Pattern::make_from_EN_for(*this, pattern_id));
+        m_aux_elements_.patterns.insert(pattern_id, wds::Pattern::make_from_EN_for(*this, pattern_id));
     }
 }
 
@@ -419,8 +419,8 @@ void WaterDistributionSystem::cache_indices()
             element.retrieve_EN_index();
     };
 
-    cache_index(m__aux_elements_.patterns);
-    cache_index(m__aux_elements_.curves);
+    cache_index(m_aux_elements_.patterns);
+    cache_index(m_aux_elements_.curves);
     cache_index(_nodes_);
     cache_index(_links_);
 }

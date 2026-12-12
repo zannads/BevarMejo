@@ -18,18 +18,18 @@ public:
     template <typename Str>
     explicit EN_error(int errorcode, Str&& pre_what_msg) :
         std::runtime_error(std::string(std::forward<Str>(pre_what_msg))+EN_message(errorcode)),
-        m__errorcode(errorcode)
+        m_errorcode(errorcode)
     {
         assert(errorcode > 100);
     }
 
     int code() const noexcept
     {
-        return m__errorcode;
+        return m_errorcode;
     }
 
 private:
-    int m__errorcode;
+    int m_errorcode;
 
     static std::string EN_message(int errorcode)
     {

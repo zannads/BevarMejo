@@ -30,33 +30,33 @@ namespace detail
 
 // Helper to check if a callable is valid for a specific input type
 template <typename Callable, typename ArgType>
-using is_metric_callable__ret_type__and__inp_arg = std::is_invocable_r<bevarmejo::wds::aux::QuantitySeries<double>, Callable, const ArgType&>;
+using is_metric_callable_ret_type_and_inp_arg = std::is_invocable_r<bevarmejo::wds::aux::QuantitySeries<double>, Callable, const ArgType&>;
 
 // Trait to check if a callable is valid for any input argument in a tuple
 template <typename Callable, typename Tuple, std::size_t Index = 0, std::size_t Size = std::tuple_size_v<Tuple>>
-struct is_metric_callable__ret_type__and__inp_tuple
+struct is_metric_callable_ret_type_and_inp_tuple
 {
     static constexpr bool value = (
                                     (Index < Size) &&
                                     (
-                                     is_metric_callable__ret_type__and__inp_arg<Callable, std::tuple_element_t<Index, Tuple>>::value ||
-                                     is_metric_callable__ret_type__and__inp_tuple<Callable, Tuple, Index + 1>::value
+                                     is_metric_callable_ret_type_and_inp_arg<Callable, std::tuple_element_t<Index, Tuple>>::value ||
+                                     is_metric_callable_ret_type_and_inp_tuple<Callable, Tuple, Index + 1>::value
                                     )
     );
 };
 
 // Specialization for the end of the tuple
 template <typename Callable, typename Tuple, std::size_t Size>
-struct is_metric_callable__ret_type__and__inp_tuple<Callable, Tuple, Size, Size>
+struct is_metric_callable_ret_type_and_inp_tuple<Callable, Tuple, Size, Size>
 {
     static constexpr bool value = false;
 };
 
 template <typename Callable>
-constexpr bool is_metric_callable_on_wds_v = is_metric_callable__ret_type__and__inp_arg<Callable, WDS>::value;
+constexpr bool is_metric_callable_on_wds_v = is_metric_callable_ret_type_and_inp_arg<Callable, WDS>::value;
 
 template <typename Callable>
-constexpr bool is_metric_callable_on_wds_net_elements_v = is_metric_callable__ret_type__and__inp_tuple<Callable, WDS::NetworkElementsTypes>::value;
+constexpr bool is_metric_callable_on_wds_net_elements_v = is_metric_callable_ret_type_and_inp_tuple<Callable, WDS::NetworkElementsTypes>::value;
 
 } // namespace detail
 } // namespace eval
@@ -70,11 +70,11 @@ public:
 
 /*------- Member objects -------*/
 private:
-    std::string m__sys_selector__name;
-    ModeSelector m__sys_selector__mode;
+    std::string m_sys_selector_name;
+    ModeSelector m_sys_selector_mode;
 
     // Type-erased callable for the WDS 
-    std::function<wds::aux::QuantitySeries<double>(const WDS&)> m__func;
+    std::function<wds::aux::QuantitySeries<double>(const WDS&)> m_func;
 
 /*------- Member functions -------*/
 // (constructor)
@@ -89,10 +89,10 @@ public:
         typename M = RVMode::Exclude, // Mode for the system selector
         typename = std::enable_if_t<eval::detail::is_metric_callable_on_wds_v<Callable>>>
     explicit Metric(Callable&& callable, M sys_selector_mode = M{}, std::string sys_selector_name = "None") :
-        m__sys_selector__name(std::move(sys_selector_name)),
-        m__sys_selector__mode(make_selector<ViewModes, M>())
+        m_sys_selector_name(std::move(sys_selector_name)),
+        m_sys_selector_mode(make_selector<ViewModes, M>())
     {
-        m__func = [callable = std::move(callable)](const WDS& a_wds) -> wds::aux::QuantitySeries<double>
+        m_func = [callable = std::move(callable)](const WDS& a_wds) -> wds::aux::QuantitySeries<double>
         {
             // Nothing to do when the callable wants a WDS
             return callable(a_wds);
@@ -107,10 +107,10 @@ public:
     explicit Metric(Callable&& callable,
                     M1 sys_selector_mode = M1{}, std::string sys_selector_name = "None",
                     M2 subnet_selector_mode = M2{}, std::string subnet_selector_name = "None") :
-        m__sys_selector__name(std::move(sys_selector_name)),
-        m__sys_selector__mode(make_selector<ViewModes, M1>())
+        m_sys_selector_name(std::move(sys_selector_name)),
+        m_sys_selector_mode(make_selector<ViewModes, M1>())
     {
-        m__func = [callable = std::move(callable), subnet_name = std::move(subnet_selector_name)](const WDS& a_wds) -> wds::aux::QuantitySeries<double>
+        m_func = [callable = std::move(callable), subnet_name = std::move(subnet_selector_name)](const WDS& a_wds) -> wds::aux::QuantitySeries<double>
         {
             // Based on the subnet mode and the subnet selector name extract the view for the type requied by the callable
             // Then iterate on that view and call the callable on each element.
@@ -151,7 +151,7 @@ public:
 
     wds::aux::QuantitySeries<double> operator()(const WaterDistributionSystem& a_wds) const
     {
-        return m__func(a_wds);
+        return m_func(a_wds);
     }
 
 private:

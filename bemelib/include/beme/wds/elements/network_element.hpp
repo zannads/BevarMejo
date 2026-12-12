@@ -38,7 +38,7 @@ private:
 
 /*------- Member objects -------*/
 protected:
-    ResultsMap m__ud_results; // User-defined Results of the network element.
+    ResultsMap m_ud_results; // User-defined Results of the network element.
 
 /*------- Member functions -------*/
 // (constructor)
