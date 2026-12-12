@@ -4,6 +4,7 @@
 # [tool.uv.sources]
 # pybeme = { path = "../pybeme", editable = true }
 # ///
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -24,14 +25,19 @@ def test_bemelib_is_unchanged(
         build_dir: str | Path,
         test_experiments_dir: str | Path,
         coverage_pct: float,
+        max_workers: int = 4,
     ) -> Tuple[bool, Dict[str, Dict[str, int]], Path]:
     """
     
     build_dir where the beme-sim executable will be
     test_experiments_dir where the experiments to test are
     coverage_pct: percentage of points to cover 
+    max_workers: maximum number of concurrent simulations
 
     """
+
+    if max_workers < 1:
+        raise ValueError("max_workers must be at least 1")
 
     build_rel = pybeme.utility.bemelib_versions.BeMelibReleaseInfo.from_build_dir(
         build_dir
@@ -103,14 +109,14 @@ def test_bemelib_is_unchanged(
             "atol": atol,
         }, reorder=False)
 
-        for exp_name, exp in tqdm(
+        for exp_index, (exp_name, exp) in enumerate(tqdm(
             test_exps.items(),
             total=len(test_exps),
             desc="Experiments",
             unit="experiment",
             colour="cyan",
             position=0,
-        ):
+        )):
             log_exp_dir = log_test_dir / exp_name
             
             all_dvs = exp.decision_vectors
@@ -131,47 +137,28 @@ def test_bemelib_is_unchanged(
                 "mismatch": 0,
             }
 
-            for position in tqdm(
-                selected,
-                total=n_samples,
-                desc=exp_name,
-                unit="individual",
-                colour="green",
-                position=1,
-                leave=False,
-            ):
-                island, generation, individual_index = all_dvs.index[position]
+            def candidates():
+                for sample_index, position in enumerate(selected):
+                    island, generation, individual_index = all_dvs.index[position]
+                    yield sample_index, {
+                        "individual_id": int(all_ids.iloc[position]),
+                        "island": island,
+                        "generation": int(generation),
+                        "individual_index": int(individual_index),
+                        "decision_vector": all_dvs.iloc[position].to_numpy(dtype=float).tolist(),
+                        "source_fitness": all_fvs.iloc[position].to_numpy(dtype=float).tolist(),
+                    }
 
-                candidate = {
-                    "individual_id": int(all_ids.iloc[position]),
-                    "island": island,
-                    "generation": int(generation),
-                    "individual_index": int(individual_index),
-                    "decision_vector": all_dvs.iloc[position].to_numpy(dtype=float).tolist(),
-                    "source_fitness": all_fvs.iloc[position].to_numpy(dtype=float).tolist(),
-                }
-
-                record = {
-                    "record": "individual",
-                    "run_id": run_id,
-                    "experiment": exp_name,
-                    **candidate,
-                }
-
-                log_run_file = log_exp_dir / f"bemesim__{candidate['individual_id']}.log"
-                sim_obj_name_src = f"{candidate['individual_id']}__src"
-                sim_obj_name_tgt = f"{candidate['individual_id']}__tgt"
-                
-                sim_obj_file_src = log_exp_dir # temp value
-                sim_obj_file_tgt = log_exp_dir
+            def run_candidate(item):
+                sample_index, candidate = item
+                task_name = f"{run_id}__{exp_index}__{sample_index}__{candidate['individual_id']}"
+                log_run_file = log_exp_dir / f"bemesim__{task_name}.log"
+                sim_obj_name_src = f"{task_name}__src"
+                sim_obj_name_tgt = f"{task_name}__tgt"
+                sim_obj_file_src = log_exp_dir / f"bemesim__{sim_obj_name_src}.json"
+                sim_obj_file_tgt = log_exp_dir / f"bemesim__{sim_obj_name_tgt}.json"
 
                 try:
-                    """
-                    Main part: 
-                    1. get the simulator object (and save a copy for debug just in case)
-                    2. update its version
-                    3. run with the requested library
-                    """
                     sim = exp.simulator((
                         candidate["island"],
                         candidate["generation"],
@@ -179,11 +166,8 @@ def test_bemelib_is_unchanged(
                     )).set_name(sim_obj_name_src)
 
                     sim.save(directory=log_exp_dir)
-                    sim_obj_file_src = log_exp_dir / sim.filename
-
                     sim.set_name(sim_obj_name_tgt)
                     sim.set_version(version=target_version, keep_fv=True)
-                    sim_obj_file_tgt = log_exp_dir / sim.filename
 
                     target_fitness = np.asarray(
                         sim.run(
@@ -193,42 +177,69 @@ def test_bemelib_is_unchanged(
                         ),
                         dtype=float
                     )
+                    error = None
                 except Exception as exc:
-                    record.update({
-                        "status": "failed",
-                        "error": f"{type(exc).__name__}: {exc}",
-                    })
-                    write_record(log_file, record)
-                    summary[exp_name]['failed'] += 1
-                    unchanged = False
-                    continue
+                    target_fitness = None
+                    error = f"{type(exc).__name__}: {exc}"
 
-                source_fitness = np.asarray(candidate["source_fitness"], dtype=float)
-                difference = target_fitness - source_fitness
-                mismatch = not np.allclose(
-                    source_fitness, target_fitness, rtol=rtol, atol=atol
+                return candidate, target_fitness, error, (
+                    log_run_file, sim_obj_file_src, sim_obj_file_tgt
                 )
 
-                record.update({
-                    "status": "passed" if not mismatch else "mismatch",
-                    "target_fitness": target_fitness.tolist(),
-                    "absolute_difference": np.abs(difference).tolist(),
-                    "relative_difference": [
-                        None if old == 0 else float(delta / abs(old))
-                        for old, delta in zip(source_fitness, difference)
-                    ],
-                })
-                write_record(log_file, record)
+            with ThreadPoolExecutor(max_workers=max_workers) as pool:
+                results = pool.map(
+                    run_candidate, candidates(), buffersize=max_workers * 2
+                )
+                for candidate, target_fitness, error, files in tqdm(
+                    results,
+                    total=n_samples,
+                    desc=exp_name,
+                    unit="individual",
+                    colour="green",
+                    position=1,
+                    leave=False,
+                ):
+                    record = {
+                        "record": "individual",
+                        "run_id": run_id,
+                        "experiment": exp_name,
+                        **candidate,
+                    }
 
-                if mismatch:
-                    unchanged = False
-                    summary[exp_name]['mismatch'] += 1
-                else:
-                    summary[exp_name]['passed'] += 1
-                    # remove log file and simulator object if it worked out
-                    log_run_file.unlink(missing_ok=True)
-                    sim_obj_file_tgt.unlink(missing_ok=True)
-                    sim_obj_file_src.unlink(missing_ok=True)
+                    if target_fitness is None:
+                        record.update({
+                            "status": "failed",
+                            "error": error,
+                        })
+                        write_record(log_file, record)
+                        summary[exp_name]['failed'] += 1
+                        unchanged = False
+                        continue
+
+                    source_fitness = np.asarray(candidate["source_fitness"], dtype=float)
+                    difference = target_fitness - source_fitness
+                    mismatch = not np.allclose(
+                        source_fitness, target_fitness, rtol=rtol, atol=atol
+                    )
+
+                    record.update({
+                        "status": "passed" if not mismatch else "mismatch",
+                        "target_fitness": target_fitness.tolist(),
+                        "absolute_difference": np.abs(difference).tolist(),
+                        "relative_difference": [
+                            None if old == 0 else float(delta / abs(old))
+                            for old, delta in zip(source_fitness, difference)
+                        ],
+                    })
+                    write_record(log_file, record)
+
+                    if mismatch:
+                        unchanged = False
+                        summary[exp_name]['mismatch'] += 1
+                    else:
+                        summary[exp_name]['passed'] += 1
+                        for file in files:
+                            file.unlink(missing_ok=True)
 
             if (log_exp_dir.exists() and log_exp_dir.is_dir() and 
                 not any(log_exp_dir.iterdir())
@@ -297,12 +308,21 @@ def main() -> int:
         type=float,
         default=0.01
     )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=4,
+        help="Maximum number of concurrent simulations (default: 4)",
+    )
     args = parser.parse_args()
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
 
     unchanged, summary, log_test_file = test_bemelib_is_unchanged(
         args.build_dir,
         args.experiments_dir,
         args.coverage_pct,
+        args.workers,
     )
 
     print_summary(unchanged, summary, log_test_file)
