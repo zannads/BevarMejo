@@ -23,6 +23,7 @@ Bemelib code cleanups ahead of new implementations.
     - `beme_throw` and `beme_throw_if` always require `;` 
     - Unhandeld case in Enums warns 
     - Anytown's cost function is now external like all others functions
+    - No more protected data members (at least in problems)
   - Fixes
     - Typos in error message of locate file
     - `expand_if_filepath` for loading JSON object from file was not expanding

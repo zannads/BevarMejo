@@ -51,8 +51,8 @@ Problem::Problem(const Json& settings, const bemeio::Paths& lookup_paths)
         m_diams_cost[i] = a * std::pow(available_diams_in[i], b);
     }
 
-    m__name = name;
-    m__extra_info = extra_info;
+    name(hanoi::fbiobj::name);
+    extra_info(hanoi::fbiobj::extra_info);
 }
 
 std::vector<double> Problem::fitness(const std::vector<double>& dv) const {

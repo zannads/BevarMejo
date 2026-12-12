@@ -136,7 +136,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
         m__has_operations = false;
-        m__extra_info = io::other::rehab_f1_exinfo;
+        extra_info(io::other::rehab_f1_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f1) {
         m__formulation = Formulation::mixed_f1;
@@ -145,14 +145,14 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
         m__has_operations = true;
-        m__extra_info = io::other::mixed_f1_exinfo;
+        extra_info(io::other::mixed_f1_exinfo);
     }
     else if (a_formulation_str == io::value::opertns_f1) {
         m__formulation = Formulation::opertns_f1;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
         m__has_design = false;
         m__has_operations = true;
-        m__extra_info = io::other::opertns_f1_exinfo;
+        extra_info(io::other::opertns_f1_exinfo);
     }
     else if (a_formulation_str == io::value::twoph_f1) {
         m__formulation = Formulation::twoph_f1;
@@ -161,7 +161,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
         m__has_operations = false;
-        m__extra_info = io::other::twoph_f1_exinfo;
+        extra_info(io::other::twoph_f1_exinfo);
         beme_throw(std::invalid_argument, "Impossible to construct the anytown Problem.",
             "Formulation 1 of two-phase problem is not supported anymore.");
     }
@@ -172,7 +172,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
         m__has_operations = false;
-        m__extra_info = io::other::rehab_f2_exinfo;
+        extra_info(io::other::rehab_f2_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f2) {
         m__formulation = Formulation::mixed_f2;
@@ -181,7 +181,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
         m__has_operations = true;
-        m__extra_info = io::other::mixed_f2_exinfo;
+        extra_info(io::other::mixed_f2_exinfo);
     }
     else if (a_formulation_str == io::value::rehab_f3) {
         m__formulation = Formulation::rehab_f3;
@@ -190,7 +190,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
         m__has_operations = false;
-        m__extra_info = io::other::rehab_f3_exinfo;
+        extra_info(io::other::rehab_f3_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f3) {
         m__formulation = Formulation::mixed_f3;
@@ -199,7 +199,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
         m__has_operations = true;
-        m__extra_info = io::other::mixed_f3_exinfo;
+        extra_info(io::other::mixed_f3_exinfo);
     }
     else if (a_formulation_str == io::value::rehab_f4) {
         m__formulation = Formulation::rehab_f4;
@@ -208,7 +208,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
         m__has_operations = false;
-        m__extra_info = io::other::rehab_f4_exinfo;
+        extra_info(io::other::rehab_f4_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f4) {
         m__formulation = Formulation::mixed_f4;
@@ -217,7 +217,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::Simple;
         m__has_operations = true;
-        m__extra_info = io::other::mixed_f4_exinfo;
+        extra_info(io::other::mixed_f4_exinfo);
     }
     else if (a_formulation_str == io::value::rehab_f5) {
         m__formulation = Formulation::rehab_f5;
@@ -226,7 +226,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
         m__has_operations = false;
-        m__extra_info = io::other::rehab_f5_exinfo;
+        extra_info(io::other::rehab_f5_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f5) {
         m__formulation = Formulation::mixed_f5;
@@ -235,7 +235,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
         m__has_operations = true;
-        m__extra_info = io::other::mixed_f5_exinfo;
+        extra_info(io::other::mixed_f5_exinfo);
     }
     else if (a_formulation_str == io::value::rehab_f6) {
         m__formulation = Formulation::rehab_f6;
@@ -244,7 +244,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m__has_operations = false;
-        m__extra_info = io::other::rehab_f6_exinfo;
+        extra_info(io::other::rehab_f6_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f6) {
         m__formulation = Formulation::mixed_f6;
@@ -253,14 +253,14 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m__has_operations = true;
-        m__extra_info = io::other::mixed_f6_exinfo;
+        extra_info(io::other::mixed_f6_exinfo);
     }
     else if (a_formulation_str == io::value::opertns_f2) {
         m__formulation = Formulation::opertns_f2;
         m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m__has_design = false;
         m__has_operations = true;
-        m__extra_info = io::other::opertns_f2_exinfo;
+        extra_info(io::other::opertns_f2_exinfo);
     }
     else if (a_formulation_str == io::value::systol_hr) {
         m__formulation = Formulation::systol_hr;
@@ -269,7 +269,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m__has_operations = true;
-        m__extra_info = io::other::systol_hr_exinfo;
+        extra_info(io::other::systol_hr_exinfo);
     }
     else if (a_formulation_str == io::value::systol_mr) {
         m__formulation = Formulation::systol_mr;
@@ -278,7 +278,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m__has_operations = false;
-        m__extra_info = io::other::systol_mr_exinfo;
+        extra_info(io::other::systol_mr_exinfo);
     }
     else if (a_formulation_str == io::value::systol_fr) {
         m__formulation = Formulation::systol_fr;
@@ -287,7 +287,7 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m__has_operations = false;
-        m__extra_info = io::other::systol_fr_exinfo;
+        extra_info(io::other::systol_fr_exinfo);
     }
     else if (a_formulation_str == io::value::systol_ar) {
         m__formulation = Formulation::systol_ar;
@@ -296,14 +296,14 @@ Problem::Problem(
         m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m__has_operations = true;
-        m__extra_info = io::other::systol_ar_exinfo;
+        extra_info(io::other::systol_ar_exinfo);
     }
     else {
         beme_throw(std::invalid_argument, "Impossible to construct the anytown Problem.",
             "The provided Anytown formulation is not yet implemented.");
     }
 
-    m__name = (
+    name(
         bemeio::other::nsp__beme +
         bemeio::other::sep__namespaces +
         problem_name + 
@@ -316,7 +316,7 @@ Problem::Problem(
 	load_other_data(settings, lookup_paths);
 	
 	// We have "configured" the formulations for the various parts, we can pass this info to the adapter
-	m__dv_adapter.reconfigure(this->get_continuous_dvs_mask());
+	reconfigure_adapter();
 
 } // Problem::Problem
 
@@ -1193,7 +1193,7 @@ auto fc1::of__cost(
 		amortization_years = 1.0;
 	}
 
-	if (!prob.m__metrics_filename.empty()) {
+	if (prob.should_save_metrics()) {
 		prob.m__cached_metrics.capital_cost = capital_cost;
 		prob.m__cached_metrics.energy_cost_per_day = energy_cost_per_day;
 	}
@@ -3055,7 +3055,7 @@ auto Problem::fitness(
 
     // First thing first reconvert back from the pagmo ordering to the beme one.
     // Then, we can apply the dvs to the object.
-	const auto dvs = m__dv_adapter.from_pagmo_to_beme(pagmo_dv);
+	const auto dvs = adapter().from_pagmo_to_beme(pagmo_dv);
 
     apply_dv(dvs);
 
@@ -3064,11 +3064,11 @@ auto Problem::fitness(
         m__eps_settings
     );
 
-    if (!m__inp_base_filename.empty()) {
+    if (should_save_inp()) {
 		auto orig_filename_stem = fsys::path(m__anytown_filename).stem().string();
 		
 		auto out_file = fsys::current_path()/fsys::path(
-			m__inp_base_filename + 
+			inp_base_filename() +
 			bemeio::other::sep__beme_filenames +
 			orig_filename_stem +
 			bemeio::other::sep__beme_filenames +
@@ -3136,7 +3136,7 @@ auto Problem::fitness(
             *m__ff_anytown,
             m__ffsim_settings,
             m__ff_anytown_filename,
-            m__inp_base_filename
+            inp_base_filename()
         );
         break;
     }
@@ -3162,14 +3162,14 @@ auto Problem::fitness(
 				*m__ff_anytown,
 				m__ffsim_settings,
 				m__ff_anytown_filename,
-				m__inp_base_filename
+				inp_base_filename()
 			);
 		}
     }
 
-    if (!m__metrics_filename.empty()) {
+    if (should_save_metrics()) {
 		auto filename = fsys::current_path()/fsys::path(
-			m__metrics_filename + 
+			metrics_filename() +
 			bemeio::other::ext__beme_metrics +
 			bemeio::other::ext__json
 		);
@@ -3272,8 +3272,8 @@ auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<d
 	// We added the bound in the beme order, so now we use the adpater to map 
     // them to the pagmo order.
 	return {
-        m__dv_adapter.from_beme_to_pagmo(lb),
-        m__dv_adapter.from_beme_to_pagmo(ub)
+        adapter().from_beme_to_pagmo(lb),
+        adapter().from_beme_to_pagmo(ub)
     };
 }    
 

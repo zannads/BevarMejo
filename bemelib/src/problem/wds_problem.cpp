@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <string>
 #include <memory>
+#include <utility>
 
 #include "wds_problem.hpp"
 
@@ -45,6 +46,48 @@ auto WDSProblem::get_ncx() const -> std::vector<double>::size_type {
     return this->get_nx() - this->get_nix();
 }
 
+//==============================================================================
+// Public interface
+//==============================================================================
+
+auto WDSProblem::name() const noexcept -> const std::string& {
+    return m__name;
+}
+
+auto WDSProblem::extra_info() const noexcept -> const std::string& {
+    return m__extra_info;
+}
+
+auto WDSProblem::adapter() const noexcept -> const PagmoDecisionVectorAdapter& {
+    return m__dv_adapter;
+}
+
+auto WDSProblem::inp_base_filename() const noexcept -> const std::string& {
+    return m__inp_base_filename;
+}
+
+auto WDSProblem::metrics_filename() const noexcept -> const std::string& {
+    return m__metrics_filename;
+}
+
+auto WDSProblem::should_save_inp() const noexcept -> bool {
+    return !m__inp_base_filename.empty();
+}
+
+auto WDSProblem::should_save_metrics() const noexcept -> bool {
+    return !m__metrics_filename.empty();
+}
+
+auto WDSProblem::name(std::string a_name) -> WDSProblem& {
+    m__name = std::move(a_name);
+    return *this;
+}
+
+auto WDSProblem::extra_info(std::string a_extra_info) -> WDSProblem& {
+    m__extra_info = std::move(a_extra_info);
+    return *this;
+}
+
 auto WDSProblem::enable_save_inp(
     std::string a_inp_base_filename
 ) -> WDSProblem&
@@ -76,6 +119,11 @@ auto WDSProblem::enable_save_metrics(
 auto WDSProblem::disable_save_metrics() noexcept -> WDSProblem&
 {
     m__metrics_filename = std::string();
+    return *this;
+}
+
+auto WDSProblem::reconfigure_adapter() -> WDSProblem& {
+    m__dv_adapter.reconfigure(this->get_continuous_dvs_mask());
     return *this;
 }
 

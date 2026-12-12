@@ -660,9 +660,31 @@ public:
     // Implementation of the box bounds.
     std::pair<std::vector<double>, std::vector<double>> get_bounds() const override;
 
-
-// Anytown problem data members for configurations
+//==============================================================================
+// Anytown problem methods
 protected:
+
+//------------------------------------------------------------------------------
+// Decision variables
+    void apply_dv(const std::vector<double>& dvs) const;
+    void reset_dv(const std::vector<double>& dvs) const;
+
+    // Helper to transform the decision variables from pagmo to beme format
+    std::vector<bool> get_continuous_dvs_mask() const override;
+
+//------------------------------------------------------------------------------
+// Helpers
+    auto water_distribution_systems() const -> std::vector<std::shared_ptr<WDS>>;
+
+//==============================================================================
+// JSON serializers
+private:
+    friend void to_json(Json &j, const Problem &prob);
+    friend void from_json(const Json &j, Problem &prob);
+
+//^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+// Anytown problem data members for configurations
+private:
     // Problem formulation, decides how the problem is configured.
     Formulation m__formulation;
 
@@ -743,9 +765,6 @@ protected:
     // new problem pointer every time the netwrok design changes.
     // mutable pagmo::population m_pop;
 
-//==============================================================================
-// Anytown problem data members
-protected:
 //------------------------------------------------------------------------------
 // Extended period simulation:
 
@@ -766,31 +785,9 @@ protected:
     std::string m__ff_anytown_filename;
     sim::solvers::epanet::HydSimSettings m__ffsim_settings;
 
-//==============================================================================
-// Anytown problem methods
-protected:
-
 //------------------------------------------------------------------------------
-// Decision variables
-    void apply_dv(const std::vector<double>& dvs) const;
-    void reset_dv(const std::vector<double>& dvs) const;
+// Support data members
 
-    // Helper to transform the decision variables from pagmo to beme format
-    std::vector<bool> get_continuous_dvs_mask() const override;
-
-//------------------------------------------------------------------------------
-// Helpers
-    auto water_distribution_systems() const -> std::vector<std::shared_ptr<WDS>>;
-
-//==============================================================================
-// JSON serializers
-private:
-    friend void to_json(Json &j, const Problem &prob);
-    friend void from_json(const Json &j, Problem &prob);
-
-//==============================================================================
-// Anytown problem support data members
-protected:
     struct CachedMetrics{
         double capital_cost;
         double energy_cost_per_day;

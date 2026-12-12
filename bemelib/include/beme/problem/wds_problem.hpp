@@ -62,23 +62,37 @@ public:
 // UTILITIES
 /*----------------------*/
 public:
-    WDSProblem& enable_save_inp(std::string a_inp_base_filename);
-    WDSProblem& disable_save_inp() noexcept;
+    // Borrowed references remain valid while this object exists.
+    // Their contents may change when the object is modified.
+    auto name() const noexcept -> const std::string&;
+    auto extra_info() const noexcept -> const std::string&;
+    auto adapter() const noexcept -> const PagmoDecisionVectorAdapter&;
+    auto inp_base_filename() const noexcept -> const std::string&;
+    auto metrics_filename() const noexcept -> const std::string&;
 
-    WDSProblem& enable_save_metrics(std::string a_metrics_filename);
-    WDSProblem& disable_save_metrics() noexcept;
+    auto should_save_inp() const noexcept -> bool;
+    auto should_save_metrics() const noexcept -> bool;
+    
+    // Setters return *this for chaining.
+    auto name(std::string a_name) -> WDSProblem&;
+    auto extra_info(std::string a_extra_info) -> WDSProblem&;
+    auto enable_save_inp(std::string a_inp_base_filename) -> WDSProblem&;
+    auto disable_save_inp() noexcept -> WDSProblem&;
+    auto enable_save_metrics(std::string a_metrics_filename) -> WDSProblem&;
+    auto disable_save_metrics() noexcept -> WDSProblem&;
+    
+    // Reconfigure the adapter and return *this for chaining.
+    auto reconfigure_adapter() -> WDSProblem&;
 
-protected:
+private:
     std::string m__name;
     std::string m__extra_info;
 
-    // Decision Variables Adapter
+    // Converts between pagmo and beme decision-vector orderings.
     PagmoDecisionVectorAdapter m__dv_adapter;
 
-    // Base filename for when it is required to save the inp files
+    // Output filenames used when saving is enabled.
     std::string m__inp_base_filename;
-
-    // Filename to save the metrics
     std::string m__metrics_filename;
 
 }; // class WDSProblem
