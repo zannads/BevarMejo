@@ -120,13 +120,13 @@ Problem::Problem(
     m_has_operations(false),
     // m_algo(),
     // m_pop(),
-    m_anytown(),
-    m_anytown_filename(),
+    m_wds_base_eps(),
+    m_wds_base_eps_filename(),
     m_eps_settings(),
-    m_mrsim_settings(),
-    m_ff_anytown(),
-    m_ff_anytown_filename(),
-    m_ffsim_settings(),
+    m_mrs_settings(),
+    m_wds_base_ff(),
+    m_wds_base_ff_filename(),
+    m_ffs_settings(),
     m_cached_metrics()
 {
     if (a_formulation_str == io::value::rehab_f1) {
@@ -329,7 +329,7 @@ void Problem::load_networks(
 
     // TODO:  check if newer versions of EPANET don't have this bug anymore
     // EPANET does not load correctly the curve type, so we fix it here
-    m_anytown = std::make_shared<WDS>(
+    m_wds_base_eps = std::make_shared<WDS>(
         bemeio::locate_file</*log = */true>(eps_inp_file, lookup_paths),
         [](EN_Project ph) {
             // change curve ID 2 to a pump curve
@@ -344,7 +344,7 @@ void Problem::load_networks(
         }
     );
     // The EPANET object was correctly created so the filepath was correct
-    m_anytown_filename = eps_inp_file.string();
+    m_wds_base_eps_filename = eps_inp_file.string();
 
     // Some subnetworks are mandatory for the problem to work (existing pipes,
     // new pipes, etc). However, these subnetworks can be overwrite by the user 
@@ -366,7 +366,7 @@ void Problem::load_networks(
 		);
 
 		for (const auto& [seq_name, names_in_seq] : j_names.items()) {
-			m_anytown->submit_id_sequence(
+			m_wds_base_eps->submit_id_sequence(
                 seq_name,
                 names_in_seq.get<std::vector<std::string>>());
 		}
@@ -374,7 +374,7 @@ void Problem::load_networks(
 	
 	// Lambda to check if a mandatory ID sequence was added.
 	auto has_id_sequence = [this](const auto& subnet_name) -> bool {
-		for (auto&& id_seq : m_anytown->id_sequences()) {
+		for (auto&& id_seq : m_wds_base_eps->id_sequences()) {
 			if (id_seq.name == subnet_name) {
 				return true;
 			}
@@ -383,22 +383,22 @@ void Problem::load_networks(
 	};
 
 	if (!has_id_sequence(anytown::city_pipes_subnet_name)) {
-		m_anytown->submit_id_sequence(
+		m_wds_base_eps->submit_id_sequence(
             anytown::city_pipes_subnet_name,
             anytown::city_pipes_el_names);
 	}
 	if (!has_id_sequence(anytown::exis_pipes_subnet_name)) {
-		m_anytown->submit_id_sequence(
+		m_wds_base_eps->submit_id_sequence(
             anytown::exis_pipes_subnet_name,
             anytown::exis_pipes_el_names);
 	}
 	if (!has_id_sequence(anytown::new_pipes_subnet_name)) {
-		m_anytown->submit_id_sequence(
+		m_wds_base_eps->submit_id_sequence(
             anytown::new_pipes_subnet_name,
             anytown::new_pipes_el_names);
 	}
 	if (!has_id_sequence(anytown::pos_tank_loc_subnet_name)) {
-		m_anytown->submit_id_sequence(
+		m_wds_base_eps->submit_id_sequence(
             anytown::pos_tank_loc_subnet_name,
             anytown::pos_tank_loc_el_names);
 	}
@@ -408,21 +408,21 @@ void Problem::load_networks(
 		m_formulation != Formulation::opertns_f1 &&
 		m_formulation != Formulation::opertns_f2
 	) {
-		m_anytown->submit_id_sequence(label::_temp_elems);
+		m_wds_base_eps->submit_id_sequence(label::_temp_elems);
 	}
 
     // Prepare the simulation settings.
 	long h_step = 0;
-    int errorcode = EN_gettimeparam(m_anytown->ph(), EN_HYDSTEP, &h_step);
+    int errorcode = EN_gettimeparam(m_wds_base_eps->ph(), EN_HYDSTEP, &h_step);
     assert(errorcode < 100);
     long horizon = 0;
-    errorcode = EN_gettimeparam(m_anytown->ph(), EN_DURATION, &horizon);
+    errorcode = EN_gettimeparam(m_wds_base_eps->ph(), EN_DURATION, &horizon);
     assert(errorcode < 100);
 
 	m_eps_settings.resolution(h_step).horizon(horizon);
 
     long r_step = 0;
-    errorcode = EN_gettimeparam(m_anytown->ph(), EN_REPORTSTEP, &r_step);
+    errorcode = EN_gettimeparam(m_wds_base_eps->ph(), EN_REPORTSTEP, &r_step);
     assert(errorcode < 100);
 
     m_eps_settings.report_resolution(r_step);
@@ -434,7 +434,7 @@ void Problem::load_networks(
         // The mechanical reliability simulations is a instantaneous simulation
         // with 1.3 times the average demand. The anytown file starts at 18:00
         // with demand 1, thus we do a simulation with horizon 0.
-        m_mrsim_settings.demand_multiplier(bevarmejo::anytown::peak_flow_multiplier)
+        m_mrs_settings.demand_multiplier(bevarmejo::anytown::peak_flow_multiplier)
             .report_resolution(r_step)
             .resolution(h_step)
             .horizon(0);
@@ -448,7 +448,7 @@ void Problem::load_networks(
         assert(settings != nullptr && io::key::ff_inp.exists_in(settings));
         const auto ff_inp_file = settings.at(io::key::ff_inp.as_in(settings)).get<fsys::path>();
 
-        m_ff_anytown = std::make_shared<WDS>(
+        m_wds_base_ff = std::make_shared<WDS>(
             bemeio::locate_file</*log = */true>(ff_inp_file, lookup_paths),
             [](EN_Project ph) {
                 // change curve ID 2 to a pump curve
@@ -463,37 +463,37 @@ void Problem::load_networks(
             }
         );
 
-        m_ff_anytown_filename = ff_inp_file.string();
+        m_wds_base_ff_filename = ff_inp_file.string();
 
-        m_ff_anytown->submit_id_sequence(
+        m_wds_base_ff->submit_id_sequence(
             anytown::city_pipes_subnet_name,
             anytown::city_pipes_el_names
         );
-        m_ff_anytown->submit_id_sequence(
+        m_wds_base_ff->submit_id_sequence(
             anytown::exis_pipes_subnet_name,
             anytown::exis_pipes_el_names
         );
-        m_ff_anytown->submit_id_sequence(
+        m_wds_base_ff->submit_id_sequence(
             anytown::new_pipes_subnet_name,
             anytown::new_pipes_el_names
         );
-        m_ff_anytown->submit_id_sequence(
+        m_wds_base_ff->submit_id_sequence(
             anytown::pos_tank_loc_subnet_name,
             anytown::pos_tank_loc_el_names
         );
-        m_ff_anytown->submit_id_sequence(label::_temp_elems);
+        m_wds_base_ff->submit_id_sequence(label::_temp_elems);
 
-        errorcode = EN_gettimeparam(m_ff_anytown->ph(), EN_HYDSTEP, &h_step);
+        errorcode = EN_gettimeparam(m_wds_base_ff->ph(), EN_HYDSTEP, &h_step);
         assert(errorcode < 100);
-        errorcode = EN_gettimeparam(m_ff_anytown->ph(), EN_DURATION, &horizon);
+        errorcode = EN_gettimeparam(m_wds_base_ff->ph(), EN_DURATION, &horizon);
         assert(errorcode < 100);
-        errorcode = EN_gettimeparam(m_ff_anytown->ph(), EN_REPORTSTEP, &r_step);
+        errorcode = EN_gettimeparam(m_wds_base_ff->ph(), EN_REPORTSTEP, &r_step);
         assert(errorcode < 100);
 
         // We don't put the 1.3 multiplier because we expect the inp file to 
         // have done that already. Otherwise, we would need to add the fireflow
         // divided by 1.3.
-        m_ffsim_settings.report_resolution(r_step)
+        m_ffs_settings.report_resolution(r_step)
             .pressure_driven_analysis(0.0, anytown::min_pressure_fireflow_psi/PSIperFT*MperFT, 0.5)
             .resolution(h_step)
             .horizon(horizon);
@@ -563,11 +563,11 @@ void Problem::load_other_data(
 		}
 
 		// Set up the operations if it doesn't need to optimize them.
-        assert(m_anytown->n_pumps() == 3);
+        assert(m_wds_base_eps->n_pumps() == 3);
         for (int i = 0; i < 3; ++i) {
             // no need to go through the pumps, I know the pattern ID
             int pattern_idx = 0;
-            int errorcode = EN_getpatternindex(m_anytown->ph(), std::to_string(i+2).c_str(), &pattern_idx);
+            int errorcode = EN_getpatternindex(m_wds_base_eps->ph(), std::to_string(i+2).c_str(), &pattern_idx);
             assert(errorcode <= 100);
 
             std::vector<double> temp(pgo_dv::size, 0.0);
@@ -575,7 +575,7 @@ void Problem::load_other_data(
                 temp[j] = operations[j] > i ? 1.0 : 0.0;
             }
 
-            errorcode = EN_setpattern(m_anytown->ph(), pattern_idx, temp.data(), temp.size());
+            errorcode = EN_setpattern(m_wds_base_eps->ph(), pattern_idx, temp.data(), temp.size());
             assert(errorcode <= 100);
         }
     }
@@ -646,7 +646,7 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
     if (m_has_design) {
 //------------------------------------------------------------------------------
 // Existing pipes:
-            subnet_size = m_anytown->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
+            subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
             switch (m_exi_pipes_formulation) {
                 case ExistingPipesFormulation::FarmaniEtAl2005:
                     gene_size = fep1::dv_size*subnet_size;
@@ -690,7 +690,7 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
 
 //------------------------------------------------------------------------------
 // New pipes:
-            subnet_size = m_anytown->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
+            subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
             gene_size = fnp1::dv_size*subnet_size;
             gene_method = [this](
                 WDS& network, DvIterator first, DvIterator last
@@ -764,23 +764,23 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
             }
             curr_dv += gene_size;
 
-            if (m_ff_anytown) {
+            if (m_wds_base_ff) {
                 // Allow fireflow simulations to use the emergency tank volume.
                 // EPANET treats minimum level and volume as independent values.
-                m_ff_anytown->cache_indices();
-                auto& temp_elems = m_ff_anytown->id_sequence(label::_temp_elems);
+                m_wds_base_ff->cache_indices();
+                auto& temp_elems = m_wds_base_ff->id_sequence(label::_temp_elems);
                 for (std::size_t i = max_n_installable_tanks; i; --i) {
                     auto tank_id = std::string("T") + std::to_string(i-1);
                     if (temp_elems.contains(tank_id)) {
-                        auto& tank = m_ff_anytown->tank(tank_id);
+                        auto& tank = m_wds_base_ff->tank(tank_id);
                         int errorcode = EN_setnodevalue(
-                            m_ff_anytown->ph(), tank.EN_index(), EN_MINLEVEL, 0.0
+                            m_wds_base_ff->ph(), tank.EN_index(), EN_MINLEVEL, 0.0
                         );
                         beme_throw_if_EN_error(errorcode, "Impossible to adjust fireflow tank.",
                             "Could not set the minimum level.", "Tank ID: ", tank_id);
 
                         errorcode = EN_setnodevalue(
-                            m_ff_anytown->ph(), tank.EN_index(), EN_MINVOLUME, 0.0
+                            m_wds_base_ff->ph(), tank.EN_index(), EN_MINVOLUME, 0.0
                         );
                         beme_throw_if_EN_error(errorcode, "Impossible to adjust fireflow tank.",
                             "Could not set the minimum volume.", "Tank ID: ", tank_id);
@@ -807,7 +807,7 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
         };
 
         // Operations are only applied to the EPS network!
-        gene_method(*m_anytown, curr_dv, curr_dv+gene_size);
+        gene_method(*m_wds_base_eps, curr_dv, curr_dv+gene_size);
 		curr_dv += gene_size;
 	}
 
@@ -869,7 +869,7 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
     if (m_has_design) {
 //------------------------------------------------------------------------------
 // Existing pipes:
-            subnet_size = m_anytown->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
+            subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
             switch (m_exi_pipes_formulation) {
                 case ExistingPipesFormulation::FarmaniEtAl2005:
                     gene_size = fep1::dv_size*subnet_size;
@@ -911,7 +911,7 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
 
 //------------------------------------------------------------------------------
 // New pipes:
-            subnet_size = m_anytown->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
+            subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
             gene_size = fnp1::dv_size*subnet_size;
             gene_method = [](
                 WDS& network, DvIterator first, DvIterator last
@@ -976,7 +976,7 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
         };
 
         // Operations are only reset on the EPS network.
-        gene_method(*m_anytown, curr_dv, curr_dv+gene_size);
+        gene_method(*m_wds_base_eps, curr_dv, curr_dv+gene_size);
 		curr_dv += gene_size;
 	}
 } // Problem::reset_dv
@@ -986,7 +986,7 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
 
     if (m_has_design) {
         // Existing pipes
-        std::size_t subnet_size = m_anytown->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
+        std::size_t subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
         for (std::size_t i = 0; i < subnet_size; ++i) {
             switch (m_exi_pipes_formulation)
             {
@@ -1009,7 +1009,7 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
         }
 
         // New pipes
-        subnet_size = m_anytown->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
+        subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
         for (std::size_t i = 0; i < subnet_size; ++i) {
             mask.insert(mask.end(),
                 fnp1::dv_continous_mask.begin(),
@@ -1057,9 +1057,9 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
 }
 
 auto Problem::water_distribution_systems() const -> std::vector<std::shared_ptr<WDS>> {
-    std::vector<std::shared_ptr<WDS>> nets{m_anytown};
-    if (m_ff_anytown) {
-        nets.push_back(m_ff_anytown);
+    std::vector<std::shared_ptr<WDS>> nets{m_wds_base_eps};
+    if (m_wds_base_ff) {
+        nets.push_back(m_wds_base_ff);
     }
     return nets;
 }
@@ -1092,12 +1092,12 @@ auto fc1::of_cost(
         
 //------------------------------------------------------------------------------
 // Existing pipes:
-        subnet_size = prob.m_anytown->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
+        subnet_size = prob.m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
 		switch (prob.m_exi_pipes_formulation) {
 			case ExistingPipesFormulation::FarmaniEtAl2005:
 				gene_size = fep1::dv_size*subnet_size;
 				capital_cost += fep1::cost_exis_pipes(
-					*(prob.m_anytown),
+					*(prob.m_wds_base_eps),
 					curr_dv,
 					curr_dv+gene_size,
 					prob.m_exi_pipe_options
@@ -1106,7 +1106,7 @@ auto fc1::of_cost(
 			case ExistingPipesFormulation::Combined:
 				gene_size = fep2::dv_size*subnet_size;
 				capital_cost += fep2::cost_exis_pipes(
-					*(prob.m_anytown),
+					*(prob.m_wds_base_eps),
 					curr_dv,
 					curr_dv+gene_size,
 					prob.m_exi_pipe_options
@@ -1121,10 +1121,10 @@ auto fc1::of_cost(
 
 //------------------------------------------------------------------------------
 // New pipes:
-		subnet_size = prob.m_anytown->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
+		subnet_size = prob.m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
 		gene_size = fnp1::dv_size*subnet_size;
 		capital_cost += fnp1::cost_new_pipes(
-			*(prob.m_anytown),
+			*(prob.m_wds_base_eps),
 			curr_dv,
 			curr_dv+gene_size,
 			prob.m_new_pipe_options
@@ -1137,7 +1137,7 @@ auto fc1::of_cost(
 			case NewTanksFormulation::Simple:
 				gene_size = fnt1::dv_size*max_n_installable_tanks;
 				capital_cost += fnt1::cost_tanks(
-					*(prob.m_anytown),
+					*(prob.m_wds_base_eps),
 					curr_dv,
 					curr_dv+gene_size,
 					prob.m_tank_options,
@@ -1147,7 +1147,7 @@ auto fc1::of_cost(
 			case NewTanksFormulation::FarmaniEtAl2005:
 				gene_size = fnt2::dv_size *max_n_installable_tanks;
 				capital_cost += fnt2::cost_tanks(
-					*(prob.m_anytown),
+					*(prob.m_wds_base_eps),
 					curr_dv,
 					curr_dv+gene_size,
 					prob.m_tank_options,
@@ -1157,7 +1157,7 @@ auto fc1::of_cost(
 			case NewTanksFormulation::LocVolRisDiamH2DRatio:
 				gene_size = fnt3::dv_size *max_n_installable_tanks;
 				capital_cost += fnt3::cost_tanks(
-					*(prob.m_anytown),
+					*(prob.m_wds_base_eps),
 					curr_dv,
 					curr_dv+gene_size,
 					prob.m_tank_options,
@@ -1181,7 +1181,7 @@ auto fc1::of_cost(
 		curr_dv += gene_size;
 	}
 	
-	double energy_cost_per_day = pgo_dv::cost_energy_per_day(*(prob.m_anytown));
+	double energy_cost_per_day = pgo_dv::cost_energy_per_day(*(prob.m_wds_base_eps));
 	double yearly_energy_cost = energy_cost_per_day * bevarmejo::k_days_ina_year;
 	double discount_rate = anytown::discount_rate;
 	double amortization_years = anytown::amortization_years;
@@ -3060,12 +3060,12 @@ auto Problem::fitness(
     apply_dv(dvs);
 
     const auto eps_results = sim::solvers::epanet::solve_hydraulics(
-        *m_anytown,
+        *m_wds_base_eps,
         m_eps_settings
     );
 
     if (should_save_inp()) {
-		auto orig_filename_stem = fsys::path(m_anytown_filename).stem().string();
+		auto orig_filename_stem = fsys::path(m_wds_base_eps_filename).stem().string();
 		
 		auto out_file = fsys::current_path()/fsys::path(
 			inp_base_filename() +
@@ -3078,7 +3078,7 @@ auto Problem::fitness(
 			bemeio::other::ext_inp
 		);
 
-		int errco = EN_saveinpfile(this->m_anytown->ph(), out_file.string().c_str());
+		int errco = EN_saveinpfile(this->m_wds_base_eps->ph(), out_file.string().c_str());
 		assert(errco <= 100);
 
 		bevarmejo::io::stream_out(std::cout,
@@ -3102,12 +3102,12 @@ auto Problem::fitness(
 	switch (m_reliability_obj_func_formulation) {
 
     case ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined:
-        fitv[1] = fr1::of_reliability(*m_anytown);
+        fitv[1] = fr1::of_reliability(*m_wds_base_eps);
         break;
 
     case ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical:
         fitv[1] = fr2::of_reliability(
-            *m_anytown,
+            *m_wds_base_eps,
             eps_results,
             m_max_velocity_m_per_s,
             m_ds_failed_sols,
@@ -3117,12 +3117,12 @@ auto Problem::fitness(
 
     case ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical: 
         fitv[1] = fr3::of_reliability(
-            *m_anytown,
+            *m_wds_base_eps,
             eps_results,
             m_max_velocity_m_per_s,
             m_ds_failed_sols,
             m_ds_unsati_sols,
-			m_mrsim_settings
+			m_mrs_settings
         );
         break;
     
@@ -3130,12 +3130,12 @@ auto Problem::fitness(
         fitv[1] = fr4::of_reliability(
             eps_results,
             m_ds_failed_sols,
-            *m_anytown,
+            *m_wds_base_eps,
             m_max_velocity_m_per_s,
             m_ds_unsati_sols,
-            *m_ff_anytown,
-            m_ffsim_settings,
-            m_ff_anytown_filename,
+            *m_wds_base_ff,
+            m_ffs_settings,
+            m_wds_base_ff_filename,
             inp_base_filename()
         );
         break;
@@ -3152,16 +3152,16 @@ auto Problem::fitness(
 		}
 		else {
 			const auto mrsim_results = sim::solvers::epanet::solve_hydraulics(
-				*m_anytown,
-				m_mrsim_settings
+				*m_wds_base_eps,
+				m_mrs_settings
 			);
 			
-			fitv[2] = - mean_mre(*m_anytown, mrsim_results);
+			fitv[2] = - mean_mre(*m_wds_base_eps, mrsim_results);
 
 			fitv[3] = - mean_fireflow_undelivered_demand(
-				*m_ff_anytown,
-				m_ffsim_settings,
-				m_ff_anytown_filename,
+				*m_wds_base_ff,
+				m_ffs_settings,
+				m_wds_base_ff_filename,
 				inp_base_filename()
 			);
 		}
@@ -3219,13 +3219,13 @@ auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<d
 	if (m_has_design) {
         if (m_exi_pipes_formulation == ExistingPipesFormulation::FarmaniEtAl2005) {
             append_bounds(fep1::bounds_exis_pipes,
-                std::as_const(*m_anytown).subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name),
+                std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name),
                 m_exi_pipe_options
             );
         }
 	    else if (m_exi_pipes_formulation == ExistingPipesFormulation::Combined) {
 		    append_bounds(fep2::bounds_exis_pipes,
-                std::as_const(*m_anytown).subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name),
+                std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name),
                 m_exi_pipe_options
             );
         } else {
@@ -3234,26 +3234,26 @@ auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<d
         }
 	
 		append_bounds(fnp1::bounds_new_pipes,
-			std::as_const(*m_anytown).subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name),
+			std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name),
 			m_new_pipe_options
 		);
 	
         if (m_new_tanks_formulation == NewTanksFormulation::Simple) {
             append_bounds(fnt1::bounds_tanks,
-                std::as_const(*m_anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc_subnet_name),
+                std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Junction>(pos_tank_loc_subnet_name),
                 m_tank_options
             );
         }
         else if (m_new_tanks_formulation == NewTanksFormulation::FarmaniEtAl2005) {
             append_bounds(fnt2::bounds_tanks,
-                std::as_const(*m_anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc_subnet_name),
+                std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Junction>(pos_tank_loc_subnet_name),
                 m_tank_options,
                 m_new_pipe_options
             );
 	    }
         else if (m_new_tanks_formulation == NewTanksFormulation::LocVolRisDiamH2DRatio) {
             append_bounds(fnt3::bounds_tanks,
-                std::as_const(*m_anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc_subnet_name),
+                std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Junction>(pos_tank_loc_subnet_name),
                 m_tank_options,
                 m_new_pipe_options
             );
@@ -3265,7 +3265,7 @@ auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<d
 
     if (m_has_operations) {
 		append_bounds(pgo_dv::bounds_pumps,
-			std::as_const(*m_anytown).pumps()
+			std::as_const(*m_wds_base_eps).pumps()
 		);
 	}
 
@@ -3294,23 +3294,23 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	{
 		// I need to merge the pumping patterns
 		std::vector<double> pumpgroup_pattern(24, 0.0);
-		for (const auto& [id, pump] : prob.m_anytown->pumps()) {
+		for (const auto& [id, pump] : prob.m_wds_base_eps->pumps()) {
 			auto pump_pattern_idx = pump.speed_pattern()->EN_index();
 			for (std::size_t i = 1; i <= 24; ++i) {
 				double val = 0.0;
-				int errorcode = EN_getpatternvalue(prob.m_anytown->ph(), pump_pattern_idx, i, &val);
+				int errorcode = EN_getpatternvalue(prob.m_wds_base_eps->ph(), pump_pattern_idx, i, &val);
 				pumpgroup_pattern[i-1] += val;
 			}
 		}
 		j[io::key::opers()] = pumpgroup_pattern;
 	}
 		
-	j[io::key::eps_inp()] = prob.m_anytown_filename;
-	if (prob.m_ff_anytown) {
-		j[io::key::ff_inp()] = prob.m_ff_anytown_filename;
+	j[io::key::eps_inp()] = prob.m_wds_base_eps_filename;
+	if (prob.m_wds_base_ff) {
+		j[io::key::ff_inp()] = prob.m_wds_base_ff_filename;
 	}
 	j[io::key::eps_subnets()] = Json{};
-	for (const auto& [seq_name, names_in_seq] : prob.m_anytown->id_sequences())
+	for (const auto& [seq_name, names_in_seq] : prob.m_wds_base_eps->id_sequences())
 	{
 		j[io::key::eps_subnets()][seq_name] = names_in_seq;
 	}

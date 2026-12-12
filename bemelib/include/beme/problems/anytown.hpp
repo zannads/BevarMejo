@@ -77,24 +77,24 @@ struct JunctionFireFlow {
     double flow_lps;
 };
 constexpr std::array<JunctionFireFlow, 19> fireflow_test_values{{
-    {"1", 500.0, 0.0316, 31.6},
-    {"2", 500.0, 0.0316, 31.6},
-    {"3", 500.0, 0.0316, 31.6},
-    {"4", 500.0, 0.0316, 31.6},
-    {"5", 1500.0, 0.0946, 94.6}, // Node 75 (1,500 gpm)
-    {"6", 1500.0, 0.0946, 94.6}, // Node 115 (1,500 gpm)
-    {"7", 1500.0, 0.0946, 94.6}, // Node 55 (1,500 gpm)
-    {"8", 500.0, 0.0316, 31.6},
-    {"9", 500.0, 0.0316, 31.6},
-    {"10", 500.0, 0.0316, 31.6},
+    { "1",  500.0, 0.0316, 31.6},
+    { "2",  500.0, 0.0316, 31.6},
+    { "3",  500.0, 0.0316, 31.6},
+    { "4",  500.0, 0.0316, 31.6},
+    { "5", 1500.0, 0.0946, 94.6}, // Node 75 (1,500 gpm)
+    { "6", 1500.0, 0.0946, 94.6}, // Node 115 (1,500 gpm)
+    { "7", 1500.0, 0.0946, 94.6}, // Node 55 (1,500 gpm)
+    { "8",  500.0, 0.0316, 31.6},
+    { "9",  500.0, 0.0316, 31.6},
+    {"10",  500.0, 0.0316, 31.6},
     {"11", 1000.0, 0.0631, 63.1}, // Node 120 (1,000 gpm)
-    {"12", 500.0, 0.0316, 31.6},
-    {"13", 500.0, 0.0316, 31.6},
-    {"14", 500.0, 0.0316, 31.6},
-    {"15", 500.0, 0.0316, 31.6},
-    {"16", 500.0, 0.0316, 31.6},
+    {"12",  500.0, 0.0316, 31.6},
+    {"13",  500.0, 0.0316, 31.6},
+    {"14",  500.0, 0.0316, 31.6},
+    {"15",  500.0, 0.0316, 31.6},
+    {"16",  500.0, 0.0316, 31.6},
     {"17", 1000.0, 0.0631, 63.1}, // Node 160 (1,000 gpm)
-    {"18", 500.0, 0.0316, 31.6},
+    {"18",  500.0, 0.0316, 31.6},
     {"19", 2500.0, 0.158, 158.0}  // Node 90 (2,500 gpm)
 }};
 
@@ -235,15 +235,15 @@ struct exi_pipe_option {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(exi_pipe_option, diameter_in, cost_dup_city_per_ft, cost_dup_resi_per_ft, cost_clean_city_per_ft, cost_clean_resi_per_ft)
 
 static const std::vector<bevarmejo::anytown::exi_pipe_option> exi_pipe_options {
-    { 6, 26.2, 14.2, 17.0, 12.0 },
-    { 8, 27.8, 19.8, 17.0, 12.0 },
-    { 10, 34.1, 25.1, 17.0, 12.0 },
-    { 12, 41.4, 32.4, 17.0, 13.0 },
-    { 14, 50.2, 40.2, 18.2, 14.2 },
-    { 16, 58.5, 48.5, 19.8, 15.5 },
-    { 18, 66.2, 57.2, 21.6, 17.1 },
-    { 20, 76.8, 66.8, 23.5, 20.2 },
-    { 24, 109.2, 85.5, 30.1, 1000000 },
+    {  6,  26.2,  14.2, 17.0, 12.0 },
+    {  8,  27.8,  19.8, 17.0, 12.0 },
+    { 10,  34.1,  25.1, 17.0, 12.0 },
+    { 12,  41.4,  32.4, 17.0, 13.0 },
+    { 14,  50.2,  40.2, 18.2, 14.2 },
+    { 16,  58.5,  48.5, 19.8, 15.5 },
+    { 18,  66.2,  57.2, 21.6, 17.1 },
+    { 20,  76.8,  66.8, 23.5, 20.2 },
+    { 24, 109.2,  85.5, 30.1, 1000000 },
     { 30, 142.5, 116.1, 41.3, 1000000 }
 };
 
@@ -341,16 +341,16 @@ struct new_pipe_option {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(new_pipe_option, diameter_in, cost_per_ft)
 
 static const std::vector<bevarmejo::anytown::new_pipe_option> new_pipe_options {
-    { 6, 12.8},
-    { 8, 17.8},
-    { 10, 22.5},
-    { 12, 29.2},
-    { 14, 36.2},
-    { 16, 43.6},
-    { 18, 51.5},
-    { 20, 60.1},
-    { 24, 77.0},
-    { 30, 105.5}
+    { 6,  12.8},
+    { 8,  17.8},
+    {10,  22.5},
+    {12,  29.2},
+    {14,  36.2},
+    {16,  43.6},
+    {18,  51.5},
+    {20,  60.1},
+    {24,  77.0},
+    {30, 105.5}
 };
 
 // This pipes are already installed in the network with a "non-existing pipe diameter"
@@ -453,10 +453,10 @@ struct tank_option {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(tank_option, volume_gal, cost)
 
 static const std::vector<bevarmejo::anytown::tank_option> tank_options {
-    {50000, 115000},
-    {100000, 145000},
-    {250000, 325000},
-    {500000, 425000},
+    {  50000, 115000},
+    { 100000, 145000},
+    { 250000, 325000},
+    { 500000, 425000},
     {1000000, 600000}
 };
 
@@ -768,22 +768,22 @@ private:
 //------------------------------------------------------------------------------
 // Extended period simulation:
 
-    std::shared_ptr<bevarmejo::WaterDistributionSystem> m_anytown;
-    std::string m_anytown_filename;
+    std::shared_ptr<bevarmejo::WaterDistributionSystem> m_wds_base_eps;
+    std::string m_wds_base_eps_filename;
     sim::solvers::epanet::HydSimSettings m_eps_settings;
 
 //------------------------------------------------------------------------------
 // Mechanical reliability simulation:
 
     // Uses the same network as the EPS, but different hydraulic settings.
-    sim::solvers::epanet::HydSimSettings m_mrsim_settings;
+    sim::solvers::epanet::HydSimSettings m_mrs_settings;
 
 //------------------------------------------------------------------------------
 // Firefighting simulations:
 
-    std::shared_ptr<bevarmejo::WaterDistributionSystem> m_ff_anytown;
-    std::string m_ff_anytown_filename;
-    sim::solvers::epanet::HydSimSettings m_ffsim_settings;
+    std::shared_ptr<bevarmejo::WaterDistributionSystem> m_wds_base_ff;
+    std::string m_wds_base_ff_filename;
+    sim::solvers::epanet::HydSimSettings m_ffs_settings;
 
 //------------------------------------------------------------------------------
 // Support data members
