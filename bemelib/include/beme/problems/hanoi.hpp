@@ -1,5 +1,5 @@
-#ifndef HANOI__PROBLEM_HANOI_F1_HPP
-#define HANOI__PROBLEM_HANOI_F1_HPP
+#ifndef BEMELIB_PROBLEMS_HANOI_HPP
+#define BEMELIB_PROBLEMS_HANOI_HPP
 
 #include <cmath>
 #include <iostream>
@@ -43,7 +43,7 @@ constexpr std::array<const char*, n_dv> changeable_pipe_ids = { "1", "2", "3", "
                                                                 "21", "22", "23", "24", "25", "26", "27", "28", "29", "30",
                                                                 "31", "32", "33", "34" };
 namespace label {
-const std::string __changeable_pipes = "cp";
+const std::string _changeable_pipes = "cp";
 } // namespace label
 
 class Problem final : public WDSProblem
@@ -107,4 +107,4 @@ public:
 } // namespace hanoi
 } // namespace bevarmejo
 
-#endif // HANOI__PROBLEM_HANOI_F1_HPP
+#endif // BEMELIB_PROBLEMS_HANOI_HPP

@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_IO_ALIASED_KEY_HPP
+#define BEMELIB_IO_ALIASED_KEY_HPP
+
 
 #include <array>
 #include <cctype>
@@ -27,15 +29,17 @@ namespace bevarmejo::io
 namespace detail
 {
 // The output style of the AliasedKeys.
-#if defined(OUT_STYLE_0)
+#if !defined(BEME_OUT_STYLE)
+    #error "The output style is not defined."
+#elif BEME_OUT_STYLE == 0
 constexpr bevarmejo::detail::text_case out_style_t = bevarmejo::detail::text_case::SentenceCase;
-#elif defined(OUT_STYLE_1)
+#elif BEME_OUT_STYLE == 1
 constexpr bevarmejo::detail::text_case out_style_t = bevarmejo::detail::text_case::CamelCase;
-#elif defined(OUT_STYLE_2)
+#elif BEME_OUT_STYLE == 2
 constexpr bevarmejo::detail::text_case out_style_t = bevarmejo::detail::text_case::KebabCase;
-#elif defined(OUT_STYLE_3)
+#elif BEME_OUT_STYLE == 3
 constexpr bevarmejo::detail::text_case out_style_t = bevarmejo::detail::text_case::PascalCase;
-#elif defined(OUT_STYLE_4)
+#elif BEME_OUT_STYLE == 4
 constexpr bevarmejo::detail::text_case out_style_t = bevarmejo::detail::text_case::SnakeCase;
 #else
     #error "The output style selected is invalid."
@@ -116,7 +120,7 @@ public:
     static constexpr std::size_t n_alternatives = sizeof...(Ns);
 private:
     // All the alternatives of this AliasedKey in all the possible styles.
-    elems_container m__elems;
+    elems_container m_elems;
 private:
     // The number of elements in this AliasedKey.
     static constexpr std::size_t size = n_alternatives * bevarmejo::detail::n_text_cases;
@@ -135,13 +139,13 @@ public:
     // Single char array constructor
     template <std::size_t N>
     constexpr AliasedKey(const char (&key)[N]) :
-        m__elems{bevarmejo::io::detail::make_text_cases(bevarmejo::detail::ConstexprString<N>(key))}
+        m_elems{bevarmejo::io::detail::make_text_cases(bevarmejo::detail::ConstexprString<N>(key))}
     { }
 
     // Two char array constructor
     template <typename std::enable_if_t<(sizeof...(Ns) > 0), int> = 0, std::size_t N, std::size_t... Ms>
     constexpr AliasedKey(const char (&first)[N], const char (&... rest)[Ms]) :
-        m__elems{bevarmejo::io::detail::make_text_cases(bevarmejo::detail::ConstexprString<N>(first)),
+        m_elems{bevarmejo::io::detail::make_text_cases(bevarmejo::detail::ConstexprString<N>(first)),
                   bevarmejo::io::detail::make_text_cases(bevarmejo::detail::ConstexprString<Ms>(rest))...}
     { }
 
@@ -162,7 +166,7 @@ public:
     // Main value of the AliasedKey in the DEFAULT output style.
     constexpr const char* operator()() const
     {
-        return std::get<0>(m__elems)[0].c_str();
+        return std::get<0>(m_elems)[0].c_str();
     }
 
     // Get any alternative value of the AliasedKey in the desired style.
@@ -174,7 +178,7 @@ public:
         // If it is the output style, the value is in the position of the array.
         // However, if it is not the output style and it was before the output style, it got shifted back by one position.
         constexpr auto req_style_idx = (Style == out_style_t) ? 0 : (Style < out_style_t) ? (static_cast<std::size_t>(Style)+1ul) : static_cast<std::size_t>(Style); 
-        return std::get<AltIdx>(m__elems)[req_style_idx].c_str();
+        return std::get<AltIdx>(m_elems)[req_style_idx].c_str();
     }
 
 private:
@@ -186,7 +190,7 @@ private:
         constexpr std::size_t alt = Idx / bevarmejo::detail::n_text_cases;
         constexpr std::size_t style = Idx % bevarmejo::detail::n_text_cases;
 
-        return std::get<alt>(m__elems)[style].c_str();
+        return std::get<alt>(m_elems)[style].c_str();
     }
 
     template <std::size_t Idx=0>
@@ -203,7 +207,7 @@ private:
             constexpr std::size_t alt = Idx / bevarmejo::detail::n_text_cases;
             constexpr std::size_t style = Idx % bevarmejo::detail::n_text_cases;
 
-            return std::get<alt>(m__elems)[style].c_str();
+            return std::get<alt>(m_elems)[style].c_str();
         }
         else if constexpr (Idx + 1 < size)
         {
@@ -271,3 +275,5 @@ AliasedKey(const char (&first)[N], const char (&... rest)[Ms]) -> AliasedKey<N, 
 // Helper macro to check for mandatory fields in the settings file.
 #define check_mandatory_field(key, j)\
     beme_throw_if(!key.exists_in(j), std::runtime_error, "Error extracting the required data.", "The JSON object does not contain the mandatory field.", "Missing field : ", key())
+
+#endif // BEMELIB_IO_ALIASED_KEY_HPP

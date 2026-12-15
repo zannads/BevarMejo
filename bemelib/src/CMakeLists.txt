@@ -106,6 +106,14 @@ add_library(bemelib
         ${BEME_PROBLEM}
         ${BEME_PROBLEMS}
 )
+
+# Since we use a lot of switch statements and enum to build the anytown class,
+# warn if I forget about something.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(bemelib PRIVATE -Wswitch-enum)
+endif()
+
+target_compile_definitions(bemelib PUBLIC BEME_OUT_STYLE=${_BEME_OUT_STYLE_SELECTED})
             
 set_property(TARGET bemelib PROPERTY CXX_STANDARD 17)
 

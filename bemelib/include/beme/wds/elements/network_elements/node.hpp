@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__NODE_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__NODE_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_NODE_HPP
+#define BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_NODE_HPP
 
 #include <memory>
 #include <string>
@@ -49,17 +49,17 @@ private:
 /*------- Member objects -------*/
 protected:
     // === Properties ===
-    double m__x_coord;
-    double m__y_coord;
-    double m__elevation; // or z coordinate
+    double m_x_coord;
+    double m_y_coord;
+    double m_elevation; // or z coordinate
 
-    ConnectedLinks m__links;
+    ConnectedLinks m_links;
 
     // === Results ===
-    HeadSeries m__head;
-    FlowSeries m__outflow; // Flow through the node (positive when outflow)
+    HeadSeries m_head;
+    FlowSeries m_outflow; // Flow through the node (positive when outflow)
     // Results with cached values (they are computed only the first time they are requested)
-    PressureSeries m__pressure; // Cached valued for the pressure at the node
+    PressureSeries m_pressure; // Cached valued for the pressure at the node
     
 /*------- Member functions -------*/
 // (constructor)
@@ -112,8 +112,8 @@ public:
     virtual void retrieve_EN_properties() override;
     virtual void retrieve_EN_results() override;
 private:
-    void __retrieve_EN_properties();
-    void __retrieve_EN_results();
+    void _retrieve_EN_properties();
+    void _retrieve_EN_results();
 
 public:
     void x_coord(double x);
@@ -132,4 +132,4 @@ public:
 
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__NODE_HPP
+#endif // BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_NODE_HPP

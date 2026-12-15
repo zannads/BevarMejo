@@ -1,6 +1,5 @@
-#pragma once
-#ifndef BEVARMEJOLIB__UTILITY__IO_HPP
-#define BEVARMEJOLIB__UTILITY__IO_HPP
+#ifndef BEMELIB_UTILITY_IO_HPP
+#define BEMELIB_UTILITY_IO_HPP
 
 #include <iostream>
 
@@ -10,4 +9,4 @@
 #include "beme/io/labels.hpp"
 #include "beme/io/streams.hpp"
 
-#endif // BEVARMEJOLIB__UTILITY__IO_HPP
+#endif // BEMELIB_UTILITY_IO_HPP

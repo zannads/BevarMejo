@@ -42,8 +42,8 @@ WaterDistributionSystem::~WaterDistributionSystem(){
     _reservoirs_.clear();
     _nodes_.clear();
     
-    m__aux_elements_.patterns.clear();
-    m__aux_elements_.curves.clear();
+    m_aux_elements_.patterns.clear();
+    m_aux_elements_.curves.clear();
 
     // Times and config options can die in peace now as noone is referencing them.
 }
@@ -136,29 +136,29 @@ auto WaterDistributionSystem::pumps() const noexcept -> InputExcludingRegistryVi
 
 auto WaterDistributionSystem::patterns() noexcept -> OutputExcludingRegistryView<Pattern>
 {
-    return RegistryView<Pattern, SubsetMode::Exclude, true>(m__aux_elements_.patterns);
+    return RegistryView<Pattern, SubsetMode::Exclude, true>(m_aux_elements_.patterns);
 }
 auto WaterDistributionSystem::patterns() const noexcept -> InputExcludingRegistryView<Pattern>
 {
-    return RegistryView<Pattern, SubsetMode::Exclude, false>(m__aux_elements_.patterns);
+    return RegistryView<Pattern, SubsetMode::Exclude, false>(m_aux_elements_.patterns);
 }
 
 auto WaterDistributionSystem::curves() noexcept -> OutputExcludingRegistryView<Curve>
 {
-    return RegistryView<Curve, SubsetMode::Exclude, true>(m__aux_elements_.curves);
+    return RegistryView<Curve, SubsetMode::Exclude, true>(m_aux_elements_.curves);
 }
 auto WaterDistributionSystem::curves() const noexcept -> InputExcludingRegistryView<Curve>
 {
-    return RegistryView<Curve, SubsetMode::Exclude, false>(m__aux_elements_.curves);
+    return RegistryView<Curve, SubsetMode::Exclude, false>(m_aux_elements_.curves);
 }
 
 auto WaterDistributionSystem::id_sequences() noexcept -> OutputExcludingRegistryView<IDSequence>
 {
-    return RegistryView<IDSequence, SubsetMode::Exclude, true>(m__id_sequences);
+    return RegistryView<IDSequence, SubsetMode::Exclude, true>(m_id_sequences);
 }
 auto WaterDistributionSystem::id_sequences() const noexcept -> InputExcludingRegistryView<IDSequence>
 {
-    return RegistryView<IDSequence, SubsetMode::Exclude, false>(m__id_sequences);
+    return RegistryView<IDSequence, SubsetMode::Exclude, false>(m_id_sequences);
 }
 
 /*--- System's Network Elements Views (Subnetworks) ---*/
@@ -213,53 +213,53 @@ auto WaterDistributionSystem::pump(const ID& id) const -> const Pump&
 /*--- System's Components ---*/
 auto WaterDistributionSystem::curve(const std::string& name) -> Curve&
 {
-    return m__aux_elements_.curves.at(name);
+    return m_aux_elements_.curves.at(name);
 }
 auto WaterDistributionSystem::curve(const std::string& name) const -> const Curve&
 {
-    return m__aux_elements_.curves.at(name);
+    return m_aux_elements_.curves.at(name);
 }
 
 auto WaterDistributionSystem::pattern(const std::string& name) -> Pattern&
 {
-    return m__aux_elements_.patterns.at(name);
+    return m_aux_elements_.patterns.at(name);
 }
 auto WaterDistributionSystem::pattern(const std::string& name) const -> const Pattern&
 {
-    return m__aux_elements_.patterns.at(name);
+    return m_aux_elements_.patterns.at(name);
 }
 
 auto WaterDistributionSystem::id_sequence(const std::string& name) -> IDSequence&
 {
-    return m__id_sequences.at(name);
+    return m_id_sequences.at(name);
 }
 auto WaterDistributionSystem::id_sequence(const std::string& name) const -> const IDSequence&
 {
-    return m__id_sequences.at(name);
+    return m_id_sequences.at(name);
 }
 
 auto WaterDistributionSystem::time_series(const std::string& name) -> TimeSeries&
 {
-    return m__times.time_series(name);
+    return m_times.time_series(name);
 }
 auto WaterDistributionSystem::time_series(const std::string& name) const -> const TimeSeries&
 {
-    return m__times.time_series(name);
+    return m_times.time_series(name);
 }
 
 auto WaterDistributionSystem::result_time_series() -> TimeSeries&
 {
-    return m__times.results();
+    return m_times.results();
 }
 
 auto WaterDistributionSystem::result_time_series() const -> const TimeSeries&
 {
-    return m__times.results();
+    return m_times.results();
 }
 
 auto WaterDistributionSystem::current_result_time() const -> time::Instant
 {
-    return m__times.results().back();
+    return m_times.results().back();
 }
 
 /*------- Capacity -------*/
@@ -268,9 +268,9 @@ auto WaterDistributionSystem::empty() const noexcept -> bool
     return (
         _nodes_.empty() &&
         _links_.empty() &&
-        m__aux_elements_.patterns.empty() &&
-        m__aux_elements_.curves.empty() &&
-        m__id_sequences.empty()
+        m_aux_elements_.patterns.empty() &&
+        m_aux_elements_.curves.empty() &&
+        m_id_sequences.empty()
     );
 }
 
@@ -289,9 +289,9 @@ auto WaterDistributionSystem::size() const noexcept -> size_t
     return (
         _nodes_.size() +
         _links_.size() +
-        m__aux_elements_.patterns.size() +
-        m__aux_elements_.curves.size() +
-        m__id_sequences.size()
+        m_aux_elements_.patterns.size() +
+        m_aux_elements_.curves.size() +
+        m_id_sequences.size()
     );
 }
 
@@ -350,7 +350,7 @@ auto WaterDistributionSystem::n_pumps() const noexcept -> size_t
 auto WaterDistributionSystem::submit_id_sequence(const ID& name, const Json& j) -> IDSequence&
 {
     auto names = j.get<std::vector<ID>>();
-    auto ires = m__id_sequences.emplace(name, names);
+    auto ires = m_id_sequences.emplace(name, names);
     
     beme_throw_if(!ires.inserted, std::invalid_argument,
         "Impossible to submit the sequence of names.",

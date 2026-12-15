@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__PATTERN_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__PATTERN_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_PATTERN_HPP
+#define BEMELIB_WDS_ELEMENTS_PATTERN_HPP
 
 #include <cstddef>
 #include <initializer_list>
@@ -54,7 +54,7 @@ private:
 /*------- Member objects -------*/
 protected:
     // === Properties ===
-    container m__multipliers;
+    container m_multipliers;
 
 /*------- Member functions -------*/
 // (constructor)
@@ -99,53 +99,53 @@ public:
 /*--- Getters and setters ---*/
 public:
     /*--- Properties ---*/
-    container& multipliers() { return m__multipliers; }
-    const container& multipliers() const { return m__multipliers; }
+    container& multipliers() { return m_multipliers; }
+    const container& multipliers() const { return m_multipliers; }
 
 /*--- Element access ---*/
 public:
-    reference at(size_type pos) { return m__multipliers.at(pos); }
-    const_reference at(size_type pos) const { return m__multipliers.at(pos); }
+    reference at(size_type pos) { return m_multipliers.at(pos); }
+    const_reference at(size_type pos) const { return m_multipliers.at(pos); }
 
     // No operator[] because it is not safe to use it with this setup
 
-    reference front() { return m__multipliers.front(); }
-    const_reference front() const { return m__multipliers.front(); }
+    reference front() { return m_multipliers.front(); }
+    const_reference front() const { return m_multipliers.front(); }
 
-    reference back() { return m__multipliers.back(); }
-    const_reference back() const { return m__multipliers.back(); }
+    reference back() { return m_multipliers.back(); }
+    const_reference back() const { return m_multipliers.back(); }
 
     // No direct access to the time series! 
 
 /*--- Iterators ---*/
 public:
-    iterator begin() noexcept { return m__multipliers.begin(); }
-    const_iterator begin() const noexcept { return m__multipliers.begin(); }
-    const_iterator cbegin() const noexcept { return m__multipliers.cbegin(); }
+    iterator begin() noexcept { return m_multipliers.begin(); }
+    const_iterator begin() const noexcept { return m_multipliers.begin(); }
+    const_iterator cbegin() const noexcept { return m_multipliers.cbegin(); }
 
-    iterator end() noexcept { return m__multipliers.end(); }
-    const_iterator end() const noexcept { return m__multipliers.end(); }
-    const_iterator cend() const noexcept { return m__multipliers.cend(); }
+    iterator end() noexcept { return m_multipliers.end(); }
+    const_iterator end() const noexcept { return m_multipliers.end(); }
+    const_iterator cend() const noexcept { return m_multipliers.cend(); }
 
-    reverse_iterator rbegin() noexcept { return m__multipliers.rbegin(); }
-    const_reverse_iterator rbegin() const noexcept { return m__multipliers.rbegin(); }
-    const_reverse_iterator crbegin() const noexcept { return m__multipliers.crbegin(); }
+    reverse_iterator rbegin() noexcept { return m_multipliers.rbegin(); }
+    const_reverse_iterator rbegin() const noexcept { return m_multipliers.rbegin(); }
+    const_reverse_iterator crbegin() const noexcept { return m_multipliers.crbegin(); }
 
-    reverse_iterator rend() noexcept { return m__multipliers.rend(); }
-    const_reverse_iterator rend() const noexcept { return m__multipliers.rend(); }
-    const_reverse_iterator crend() const noexcept { return m__multipliers.crend(); }
+    reverse_iterator rend() noexcept { return m_multipliers.rend(); }
+    const_reverse_iterator rend() const noexcept { return m_multipliers.rend(); }
+    const_reverse_iterator crend() const noexcept { return m_multipliers.crend(); }
 
 /*--- Capacity ---*/
 public:
-    bool empty() const noexcept { return m__multipliers.empty(); }
+    bool empty() const noexcept { return m_multipliers.empty(); }
 
-    size_type size() const noexcept { return m__multipliers.size(); }
+    size_type size() const noexcept { return m_multipliers.size(); }
 
-    size_type max_size() const noexcept { return m__multipliers.max_size(); }
+    size_type max_size() const noexcept { return m_multipliers.max_size(); }
 
-    void reserve(size_type new_cap) { m__multipliers.reserve(new_cap); }
+    void reserve(size_type new_cap) { m_multipliers.reserve(new_cap); }
 
-    size_type capacity() const noexcept { return m__multipliers.capacity(); }
+    size_type capacity() const noexcept { return m_multipliers.capacity(); }
 
     // No shrink_to_fit
     
@@ -154,36 +154,36 @@ public:
     void retrieve_EN_index() override;
     void retrieve_EN_properties() override;
 
-    void clear() noexcept { m__multipliers.clear(); }
+    void clear() noexcept { m_multipliers.clear(); }
 
-    iterator insert(const_iterator pos, const_reference value) { return m__multipliers.insert(pos, value); }
-    iterator insert(const_iterator pos, double&& value) { return m__multipliers.insert(pos, value); }
-    iterator insert(const_iterator pos, size_type count, const_reference value) { return m__multipliers.insert(pos, count, value); }
+    iterator insert(const_iterator pos, const_reference value) { return m_multipliers.insert(pos, value); }
+    iterator insert(const_iterator pos, double&& value) { return m_multipliers.insert(pos, value); }
+    iterator insert(const_iterator pos, size_type count, const_reference value) { return m_multipliers.insert(pos, count, value); }
     template< class InputIt >
-    iterator insert(const_iterator pos, InputIt first, InputIt last) { return m__multipliers.insert(pos, first, last); }
-    iterator insert(const_iterator pos, std::initializer_list<double> ilist) { return m__multipliers.insert(pos, ilist); }
+    iterator insert(const_iterator pos, InputIt first, InputIt last) { return m_multipliers.insert(pos, first, last); }
+    iterator insert(const_iterator pos, std::initializer_list<double> ilist) { return m_multipliers.insert(pos, ilist); }
 
     template< class... Args >
-    iterator emplace(const_iterator pos, Args&&... args) { return m__multipliers.emplace(pos, args...); }
+    iterator emplace(const_iterator pos, Args&&... args) { return m_multipliers.emplace(pos, args...); }
 
-    iterator erase(const_iterator pos) { return m__multipliers.erase(pos); }
-    iterator erase(const_iterator first, const_iterator last) { return m__multipliers.erase(first, last); }
+    iterator erase(const_iterator pos) { return m_multipliers.erase(pos); }
+    iterator erase(const_iterator first, const_iterator last) { return m_multipliers.erase(first, last); }
 
-    void push_back(const_reference value) { m__multipliers.push_back(value); }
-    void push_back(double&& value) { m__multipliers.push_back(value); }
+    void push_back(const_reference value) { m_multipliers.push_back(value); }
+    void push_back(double&& value) { m_multipliers.push_back(value); }
 
     template< class... Args >
-    reference emplace_back(Args&&... args) { return m__multipliers.emplace_back(args...); }
+    reference emplace_back(Args&&... args) { return m_multipliers.emplace_back(args...); }
 
-    void pop_back() { m__multipliers.pop_back(); }
+    void pop_back() { m_multipliers.pop_back(); }
 
-    void resize(size_type count) { m__multipliers.resize(count); }
-    void resize(size_type count, const_reference value) { m__multipliers.resize(count, value); }
+    void resize(size_type count) { m_multipliers.resize(count); }
+    void resize(size_type count, const_reference value) { m_multipliers.resize(count, value); }
 
-    // TODO: swap void swap(container& other) { m__multipliers.swap(other); }
+    // TODO: swap void swap(container& other) { m_multipliers.swap(other); }
 
 }; // class Pattern
 
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__PATTERN_HPP
+#endif // BEMELIB_WDS_ELEMENTS_PATTERN_HPP

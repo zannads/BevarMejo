@@ -53,25 +53,25 @@ static const std::string settings_file = "Settings file : "; // "Settings file :
 } // namespace io
 
 Simulator::Simulator(const fsys::path& settings_file) :
-    m__name(),
-    m__settings_file(settings_file),
-    m__root_folder(settings_file.parent_path()),
-    m__lookup_paths({settings_file.parent_path(), fsys::current_path()}),
-    m__dvs({}),
-    m__p(),
-    m__fvs({}),
-    m__id(0ull),
-    m__extra_message(""),
-    m__version(version_str),
-    m__res({}),
-    m__start_time(),
-    m__end_time()
+    m_name(),
+    m_settings_file(settings_file),
+    m_root_folder(settings_file.parent_path()),
+    m_lookup_paths({settings_file.parent_path(), fsys::current_path()}),
+    m_dvs({}),
+    m_p(),
+    m_fvs({}),
+    m_id(0ull),
+    m_extra_message(""),
+    m_version(version_str),
+    m_res({}),
+    m_start_time(),
+    m_end_time()
 {
     // Extract the name of the simulator (used to save files eventually) from the settings file
-    m__name = m__settings_file.stem().string();
-    auto bemesim_prefix = io::other::pre__beme_sim+io::other::sep__beme_filenames;
-    if (m__name.find(bemesim_prefix) == 0) {
-        m__name = m__name.substr(bemesim_prefix.length());
+    m_name = m_settings_file.stem().string();
+    auto bemesim_prefix = io::other::pre_beme_sim+io::other::sep_beme_filenames;
+    if (m_name.find(bemesim_prefix) == 0) {
+        m_name = m_name.substr(bemesim_prefix.length());
     }
 
     // Check the extension, and based on that open the file, parse it based on
@@ -98,7 +98,7 @@ Simulator::Simulator(const fsys::path& settings_file) :
     file.close();
 
     Json jinput;
-    if (settings_file.extension() == io::other::ext__json) 
+    if (settings_file.extension() == io::other::ext_json) 
     {   
         try
         {
@@ -140,7 +140,7 @@ Simulator::Simulator(const fsys::path& settings_file) :
 
             if (fsys::exists(p) && fsys::is_directory(p))
             {
-                m__lookup_paths.push_back(p);
+                m_lookup_paths.push_back(p);
             }
             else
             {
@@ -165,26 +165,26 @@ Simulator::Simulator(const fsys::path& settings_file) :
         check_mandatory_field(io::key::dv, jinput);
         check_mandatory_field(io::key::problem, jinput);
 
-        m__dvs = jinput.at(io::key::dv.as_in(jinput)).get<std::vector<double>>();;
+        m_dvs = jinput.at(io::key::dv.as_in(jinput)).get<std::vector<double>>();;
 
         // 1.5 build the problem
         Json jproblem = jinput.at(io::key::problem.as_in(jinput));
-        jproblem[io::key::lookup_paths()] = m__lookup_paths;
-        m__p = jproblem.get<pagmo::problem>();
+        jproblem[io::key::lookup_paths()] = m_lookup_paths;
+        m_p = jproblem.get<pagmo::problem>();
 
         // 1.6 optional keys that don't change the behavior of the simulation
-        m__fvs = jinput.value(io::key::fv.as_in(jinput), std::vector<double>{});
+        m_fvs = jinput.value(io::key::fv.as_in(jinput), std::vector<double>{});
 
-        m__id = jinput.value(io::key::id.as_in(jinput), 0ull);
+        m_id = jinput.value(io::key::id.as_in(jinput), 0ull);
 
-        m__extra_message = jinput.value(io::key::print.as_in(jinput), std::string{});
+        m_extra_message = jinput.value(io::key::print.as_in(jinput), std::string{});
     }
     catch (const std::exception& e)
     {
         beme_throw(std::runtime_error,
             "Failed to parse the simulation settings file.",
             e.what(),
-            "File: ", m__settings_file.string());
+            "File: ", m_settings_file.string());
     }
 }
 
@@ -217,52 +217,52 @@ void run_simulator(Simulator& simr);
 
 auto Simulator::name() const -> const std::string&
 {
-    return m__name;
+    return m_name;
 }
 
 // Element access
 const std::vector<double>& Simulator::decision_variables() const
 {
-    return m__dvs;
+    return m_dvs;
 }
 
 auto Simulator::problem() -> pagmo::problem& 
 {
-    return m__p;
+    return m_p;
 }
 const pagmo::problem& Simulator::problem() const
 {
-    return m__p;
+    return m_p;
 }
 
 const std::vector<double>& Simulator::expected_fitness_vector() const
 {
-    return m__fvs;
+    return m_fvs;
 }
 
 unsigned long long Simulator::id() const
 {
-    return m__id;
+    return m_id;
 }
 
 const std::string& Simulator::extra_message() const
 {
-    return m__extra_message;
+    return m_extra_message;
 }
 
 const std::vector<double>& Simulator::resulting_fitness_vector() const
 {
-    return m__res;
+    return m_res;
 }
 
 const std::chrono::high_resolution_clock::time_point& Simulator::start_time() const
 {
-    return m__start_time;
+    return m_start_time;
 }
 
 const std::chrono::high_resolution_clock::time_point& Simulator::end_time() const
 {
-    return m__end_time;
+    return m_end_time;
 }
 
 Simulator Simulator::parse(int argc, char *argv[])
@@ -282,7 +282,7 @@ Simulator Simulator::parse(int argc, char *argv[])
     {
         auto simulator = Simulator();
 
-        simulator.m__pre_run_tasks.emplace_back(
+        simulator.m_pre_run_tasks.emplace_back(
             "Print version message",
             print_version_msg,
             ""
@@ -295,7 +295,7 @@ Simulator Simulator::parse(int argc, char *argv[])
     {
         auto simulator = Simulator();
 
-        simulator.m__pre_run_tasks.emplace_back(
+        simulator.m_pre_run_tasks.emplace_back(
             "Print compatibility range message",
             print_compat_range_msg,
             ""
@@ -308,7 +308,7 @@ Simulator Simulator::parse(int argc, char *argv[])
     {
         auto simulator = Simulator();
 
-        simulator.m__pre_run_tasks.emplace_back(
+        simulator.m_pre_run_tasks.emplace_back(
             "Print EPANET version message",
             print_epanet_version_msg,
             ""
@@ -322,13 +322,13 @@ Simulator Simulator::parse(int argc, char *argv[])
     auto simulator = Simulator(settings_file);
 
     // Add default tasks
-    simulator.m__pre_run_tasks.emplace_back("Print hello message", print_hello_msg, "");
+    simulator.m_pre_run_tasks.emplace_back("Print hello message", print_hello_msg, "");
 
-    simulator.m__post_run_tasks.emplace_back("Print results message", print_results_msg, "");
+    simulator.m_post_run_tasks.emplace_back("Print results message", print_results_msg, "");
     
     if (!simulator.expected_fitness_vector().empty())
     {
-        simulator.m__post_run_tasks.emplace_back("Check correctness", check_correctness, "");
+        simulator.m_post_run_tasks.emplace_back("Check correctness", check_correctness, "");
     }
 
     // 3. Check the flags for additional tasks.
@@ -340,7 +340,7 @@ Simulator Simulator::parse(int argc, char *argv[])
         auto arg = std::string(argv[i]);
         if (arg == "--saveinp")
         {
-            simulator.m__post_run_tasks.emplace_back(
+            simulator.m_post_run_tasks.emplace_back(
                 "Save inp file",
                 save_inp,
                 ""
@@ -349,16 +349,16 @@ Simulator Simulator::parse(int argc, char *argv[])
         }
         else if (arg == "--savefv")
         {
-            simulator.m__post_run_tasks.emplace_back(
+            simulator.m_post_run_tasks.emplace_back(
                 "Save results",
                 save_results,
                 ""
             );
-            // No need for a second run there because in the first one I save them already in "m__res".
+            // No need for a second run there because in the first one I save them already in "m_res".
         }
         else if (arg == "--savemetrics")
         {
-            simulator.m__post_run_tasks.emplace_back(
+            simulator.m_post_run_tasks.emplace_back(
                 "Save evaluator metrics",
                 save_metrics,
                 ""
@@ -369,7 +369,7 @@ Simulator Simulator::parse(int argc, char *argv[])
 
     if (second_run_needed)
     {
-        simulator.m__post_run_tasks.emplace_back(
+        simulator.m_post_run_tasks.emplace_back(
             "Second simulator run",
             run_simulator,
             "Run the simulator again to save additional information"
@@ -382,7 +382,7 @@ Simulator Simulator::parse(int argc, char *argv[])
 void Simulator::pre_run_tasks()
 {
     bool a_task_has_failed = false;
-    for (const auto& task : m__pre_run_tasks)
+    for (const auto& task : m_pre_run_tasks)
     {
         try
         {
@@ -409,23 +409,23 @@ void Simulator::run()
 {
     try
     {   
-        m__start_time = std::chrono::high_resolution_clock::now();
-        m__res = m__p.fitness(m__dvs);
+        m_start_time = std::chrono::high_resolution_clock::now();
+        m_res = m_p.fitness(m_dvs);
     }
     catch(const std::exception& e)
     {
-        m__end_time = std::chrono::high_resolution_clock::now();
+        m_end_time = std::chrono::high_resolution_clock::now();
         bevarmejo::io::stream_out(std::cerr, "An error happend while evaluating the decision vector:\n", e.what(), "\n" );
         return;
     }
     
-    m__end_time = std::chrono::high_resolution_clock::now();
+    m_end_time = std::chrono::high_resolution_clock::now();
 }
 
 void Simulator::post_run_tasks()
 {
     bool a_task_has_failed = false;
-    for (const auto& task : m__post_run_tasks)
+    for (const auto& task : m_post_run_tasks)
     {
         try
         {
@@ -630,7 +630,7 @@ void check_correctness(Simulator & simr)
 void save_results(Simulator &simr)
 {
     Json jres = simr.resulting_fitness_vector();
-    auto filename = simr.name() + bemeio::other::ext__beme_fv + bemeio::other::ext__json;
+    auto filename = simr.name() + bemeio::other::ext_beme_fv + bemeio::other::ext_json;
     std::ofstream res_file(filename);
 
     beme_throw_if(!res_file.is_open(), std::runtime_error,

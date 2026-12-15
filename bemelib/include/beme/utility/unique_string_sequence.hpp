@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_UTILITY_UNIQUE_STRING_SEQUENCE_HPP
+#define BEMELIB_UTILITY_UNIQUE_STRING_SEQUENCE_HPP
+
 
 #include <algorithm>
 #include <initializer_list>
@@ -47,7 +49,7 @@ public:
 
 /*------- Member objects -------*/
 private:
-    Container m__elements;
+    Container m_elements;
 
 /*------- Member functions -------*/
 /*--- (constructor) ---*/
@@ -151,3 +153,5 @@ public:
 }; // class UniqueStringSequence
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_UTILITY_UNIQUE_STRING_SEQUENCE_HPP

@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_UTILITY_REGISTRY_VIEW_HPP
+#define BEMELIB_UTILITY_REGISTRY_VIEW_HPP
+
 
 #include <algorithm>
 #include <initializer_list>
@@ -76,21 +78,21 @@ public:
 
 /*------- Member objects -------*/
 protected:
-    Registry_reference m__registry; // Reference to Registry
-    USS_pointer p__uss; // Pointer to Unique ID Sequence
+    Registry_reference m_registry; // Reference to Registry
+    USS_pointer p_uss; // Pointer to Unique ID Sequence
 
 /*------- Member functions -------*/
 /*--- (constructor) ---*/
 public:
     RegistryViewCore() = delete; // I need to know the registry.
     explicit RegistryViewCore(Registry_reference registry) noexcept : 
-        m__registry(registry),
-        p__uss()
+        m_registry(registry),
+        p_uss()
     { }
     template <typename U, typename = std::enable_if_t<std::is_constructible_v<USS_pointer, U>>>
     explicit RegistryViewCore(Registry_reference registry, U&& elements) noexcept : 
-        m__registry(registry),
-        p__uss(std::forward<U>(elements))
+        m_registry(registry),
+        p_uss(std::forward<U>(elements))
     { }
     RegistryViewCore(const self_type& other) noexcept = default;
     RegistryViewCore(self_type&& other) noexcept = default;
@@ -194,9 +196,9 @@ public:
     const_iterator begin()  const noexcept { return const_iterator(this, 0, 0); }
     const_iterator cbegin() const noexcept { return const_iterator(this, 0, 0); }
 
-    iterator end() noexcept { return                    iterator(this, this->m__registry.size(), this->p__uss.expired() ? 0 : this->p__uss.lock()->size()); }
-    const_iterator end()  const noexcept { return const_iterator(this, this->m__registry.size(), this->p__uss.expired() ? 0 : this->p__uss.lock()->size()); }
-    const_iterator cend() const noexcept { return const_iterator(this, this->m__registry.size(), this->p__uss.expired() ? 0 : this->p__uss.lock()->size()); }
+    iterator end() noexcept { return                    iterator(this, this->m_registry.size(), this->p_uss.expired() ? 0 : this->p_uss.lock()->size()); }
+    const_iterator end()  const noexcept { return const_iterator(this, this->m_registry.size(), this->p_uss.expired() ? 0 : this->p_uss.lock()->size()); }
+    const_iterator cend() const noexcept { return const_iterator(this, this->m_registry.size(), this->p_uss.expired() ? 0 : this->p_uss.lock()->size()); }
 
 /*--- Capacity ---*/
 public:
@@ -215,11 +217,11 @@ public:
         // I can tell with constant time complexity.
         // If we are excluding no element, the size is the registry's size.
         // On the other hand, if we are including no element, the size is 0.
-        if (this->p__uss.expired() || this->p__uss.lock()->empty())
+        if (this->p_uss.expired() || this->p_uss.lock()->empty())
         {
 			if constexpr (mode_type::value == SubsetMode::Exclude)
             {
-                return this->m__registry.size();
+                return this->m_registry.size();
             }
 			else if constexpr (mode_type::value == SubsetMode::Include)
             {
@@ -267,43 +269,43 @@ private:
 
     /*--- Member objects ---*/
     private:
-        RV* p__range;
-        size_type i__reg; // Index of the element in the registry.
-        size_type i__uss; // Index of the element in the UniqueStringSequence.
+        RV* p_range;
+        size_type i_reg; // Index of the element in the registry.
+        size_type i_uss; // Index of the element in the UniqueStringSequence.
 
     /*--- Member functions ---*/
     /*--- (constructor) ---*/
     public:
         FilterIterator() noexcept = delete;
         FilterIterator(RV* range, size_type index_reg, size_type index_uss) noexcept :
-            p__range(range),
-            i__reg(0),
-            i__uss(0)
+            p_range(range),
+            i_reg(0),
+            i_uss(0)
         {
             static_assert(mode_type::value == SubsetMode::Exclude || mode_type::value == SubsetMode::Include,
                 "The FilterIterator can only be used with Exclude or Include modes.");
 
             // If the UniqueStringSequence is non-existent or empty, I got to the end
             // iterator for the include mode, and the required iterator for the exclude mode.
-            if (p__range->p__uss.expired() || p__range->p__uss.lock()->empty())
+            if (p_range->p_uss.expired() || p_range->p_uss.lock()->empty())
             {
                 if constexpr(mode_type::value == SubsetMode::Exclude)
                 {
-                    i__reg = index_reg;
+                    i_reg = index_reg;
                 }
                 else
                 {
-                    i__reg = p__range->m__registry.size();
+                    i_reg = p_range->m_registry.size();
                 }
                 return;
             }
 
-            // Index_reg is as candidate_i__reg in the increment operator.
+            // Index_reg is as candidate_i_reg in the increment operator.
             // See the rationale there.
 
-            auto p__uss = p__range->p__uss.lock();
+            auto p_uss = p_range->p_uss.lock();
 
-            for (; index_reg < p__range->m__registry.size(); ++index_reg)
+            for (; index_reg < p_range->m_registry.size(); ++index_reg)
             {
                 bool condition_target = false;
                 if constexpr (mode_type::value == SubsetMode::Include)
@@ -311,14 +313,14 @@ private:
                     condition_target = true;
                 }
 
-                auto candidate_it__uss = p__uss->find(p__range->m__registry.at(index_reg).name);
-                if (condition_target == (candidate_it__uss != p__uss->end()))
+                auto candidate_it_uss = p_uss->find(p_range->m_registry.at(index_reg).name);
+                if (condition_target == (candidate_it_uss != p_uss->end()))
                 {
-                    i__reg = index_reg;
+                    i_reg = index_reg;
                     return;
                 }
             }
-            i__reg = p__range->m__registry.size();
+            i_reg = p_range->m_registry.size();
             return;
         }
         FilterIterator(const FilterIterator &other) noexcept = default;
@@ -337,7 +339,7 @@ private:
     protected:
         base_iter base() const
         {
-            return p__range->m__registry.begin() + i__reg;
+            return p_range->m_registry.begin() + i_reg;
         }
        
     /*--- access operators ---*/
@@ -356,27 +358,27 @@ private:
 
             // Special cases for when the UniqueStringSequence is non-existent or
             // empty.
-            if (p__range->p__uss.expired() || p__range->p__uss.lock()->empty())
+            if (p_range->p_uss.expired() || p_range->p_uss.lock()->empty())
             {
                 if constexpr(mode_type::value == SubsetMode::Exclude)
                 {
-                    assertm(i__reg < p__range->m__registry.size(), "Impossible to increment the iterator. The index is out of range.");
-                    ++i__reg;
+                    assertm(i_reg < p_range->m_registry.size(), "Impossible to increment the iterator. The index is out of range.");
+                    ++i_reg;
                 }
                 else
                 {
-                    i__reg = p__range->m__registry.size();
+                    i_reg = p_range->m_registry.size();
                 }
                 return *this;
             }
 
             // We can search for the next element in the registry that needs to 
             // be included or excluded, because we have a valid UniqueStringSequence.
-            auto p__uss = p__range->p__uss.lock();
+            auto p_uss = p_range->p_uss.lock();
 
             // We need to find the next element in the registry, therefore we try
             // and see if more steps are needed.
-            for (auto candidate_i__reg = i__reg + 1; candidate_i__reg < p__range->m__registry.size(); ++candidate_i__reg)
+            for (auto candidate_i_reg = i_reg + 1; candidate_i_reg < p_range->m_registry.size(); ++candidate_i_reg)
             {
                 // By default it is in exclude mode.
                 // So, we stop when we find an element that is not in the UniqueStringSequence.
@@ -389,15 +391,15 @@ private:
                 }
 
                 // Let's look for it, if not found it will return -1.
-                auto candidate_it__uss = p__uss->find(p__range->m__registry.at(candidate_i__reg).name);
-                if (condition_target == (candidate_it__uss != p__uss->end()))
+                auto candidate_it_uss = p_uss->find(p_range->m_registry.at(candidate_i_reg).name);
+                if (condition_target == (candidate_it_uss != p_uss->end()))
                 {
-                    i__reg = candidate_i__reg;
+                    i_reg = candidate_i_reg;
                     return *this;
                 }
             }
             // We got to the end of the registry.
-            i__reg = p__range->m__registry.size();
+            i_reg = p_range->m_registry.size();
             return *this;
         }
         iterator_type operator++(int)
@@ -426,7 +428,7 @@ private:
             // I can't simply do the difference between the indexes because the
             // indexes are not contiguous. I need to iterate over the registry
             // to find the difference.
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
             
             difference_type diff = 0;
             if (*this < other)
@@ -455,38 +457,38 @@ private:
     public:
         bool operator==(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__reg == other.i__reg;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_reg == other.i_reg;
         }
 
         bool operator!=(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__reg != other.i__reg;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_reg != other.i_reg;
         }
 
         bool operator<(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__reg < other.i__reg;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_reg < other.i_reg;
         }
 
         bool operator>(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__reg > other.i__reg;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_reg > other.i_reg;
         }
 
         bool operator<=(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__reg <= other.i__reg;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_reg <= other.i_reg;
         }
 
         bool operator>=(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__reg >= other.i__reg;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_reg >= other.i_reg;
         }
     }; // class RegistryView::FilterIterator
 
@@ -513,39 +515,39 @@ private:
 
     /*--- Member objects ---*/
     private:
-        RV* p__range;
-        size_type i__reg; // Index of the element in the registry.
-        size_type i__uss; // Index of the element in the UniqueStringSequence.
+        RV* p_range;
+        size_type i_reg; // Index of the element in the registry.
+        size_type i_uss; // Index of the element in the UniqueStringSequence.
 
     /*--- Member functions ---*/
     /*--- (constructor) ---*/
     public:
         OrderedFilterIterator() noexcept = delete; // I need to know the range.
         OrderedFilterIterator(RV* range, size_type index_reg, size_type index_uss) noexcept :
-            p__range(range),
-            i__reg(0),
-            i__uss(0)
+            p_range(range),
+            i_reg(0),
+            i_uss(0)
         {
             static_assert(mode_type::value == SubsetMode::OrderedInclude,
                 "This iterator is only for the OrderedInclude mode.");
 
-            if(p__range->p__uss.expired() || p__range->p__uss.lock()->empty())
+            if(p_range->p_uss.expired() || p_range->p_uss.lock()->empty())
             {
-                i__reg = p__range->m__registry.size();
-                i__uss = 0;
+                i_reg = p_range->m_registry.size();
+                i_uss = 0;
                 return;
             }
 
-            auto p__uss = p__range->p__uss.lock();
+            auto p_uss = p_range->p_uss.lock();
 
-            auto it_uss = p__uss->begin() + index_uss;
-            while (it_uss != p__uss->end())
+            auto it_uss = p_uss->begin() + index_uss;
+            while (it_uss != p_uss->end())
             {
-                auto pos = p__range->m__registry.find_index(*it_uss);
+                auto pos = p_range->m_registry.find_index(*it_uss);
                 if (pos != -1)
                 {
-                    i__reg = pos;
-                    i__uss = index_uss;
+                    i_reg = pos;
+                    i_uss = index_uss;
                     return;
                 }
 
@@ -554,8 +556,8 @@ private:
             }
 
             // We could not find the element in the registry.
-            i__reg = p__range->m__registry.size();
-            i__uss = p__uss->size();
+            i_reg = p_range->m_registry.size();
+            i_uss = p_uss->size();
             return;
         }
         OrderedFilterIterator(const OrderedFilterIterator &other) noexcept = default;
@@ -574,7 +576,7 @@ private:
     protected:
         base_iter base() const
         {
-            return p__range->m__registry.begin() + i__reg;
+            return p_range->m_registry.begin() + i_reg;
         }
 
     /*--- access operators ---*/
@@ -587,29 +589,29 @@ private:
     public:
         iterator_type& operator++()
         {
-            if(p__range->p__uss.expired() || p__range->p__uss.lock()->empty())
+            if(p_range->p_uss.expired() || p_range->p_uss.lock()->empty())
             {
-                i__reg = p__range->m__registry.size();
-                i__uss = 0;
+                i_reg = p_range->m_registry.size();
+                i_uss = 0;
                 return *this;
             }
 
-            auto p__uss = p__range->p__uss.lock();
+            auto p_uss = p_range->p_uss.lock();
 
-            for (auto candidate_i__uss = i__uss + 1; candidate_i__uss < p__uss->size(); ++candidate_i__uss)
+            for (auto candidate_i_uss = i_uss + 1; candidate_i_uss < p_uss->size(); ++candidate_i_uss)
             {
-                auto candidate_i__reg = p__range->m__registry.find_index(p__uss->at(candidate_i__uss));
-                if (candidate_i__reg != -1)
+                auto candidate_i_reg = p_range->m_registry.find_index(p_uss->at(candidate_i_uss));
+                if (candidate_i_reg != -1)
                 {
-                    i__reg = candidate_i__reg;
-                    i__uss = candidate_i__uss;
+                    i_reg = candidate_i_reg;
+                    i_uss = candidate_i_uss;
                     return *this;
                 }
             }
 
             // We could not find any new element in the registry.
-            i__reg = p__range->m__registry.size();
-            i__uss = p__uss->size();
+            i_reg = p_range->m_registry.size();
+            i_uss = p_uss->size();
             return *this;
         }
         iterator_type operator++(int)
@@ -638,7 +640,7 @@ private:
             // I can't simply do the difference between the indexes because the
             // indexes are not contiguous. I need to iterate over the registry
             // to find the difference.
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
             
             difference_type diff = 0;
             if (*this < other)
@@ -667,38 +669,38 @@ private:
     public:
         bool operator==(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__uss == other.i__uss;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_uss == other.i_uss;
         }
 
         bool operator!=(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__uss != other.i__uss;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_uss != other.i_uss;
         }
 
         bool operator<(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__uss < other.i__uss;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_uss < other.i_uss;
         }
 
         bool operator>(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__uss > other.i__uss;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_uss > other.i_uss;
         }
 
         bool operator<=(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__uss <= other.i__uss;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_uss <= other.i_uss;
         }
 
         bool operator>=(const iterator_type &other) const
         {
-            assertm(p__range == other.p__range, "Impossible to compare the iterators. The iterators are not from the same registry.");
-            return i__uss >= other.i__uss;
+            assertm(p_range == other.p_range, "Impossible to compare the iterators. The iterators are not from the same registry.");
+            return i_uss >= other.i_uss;
         }
     }; // class RegistryView::OrderedFilterIterator
 
@@ -770,3 +772,5 @@ auto make_ord_registry_view(const Registry<T>& registry, U&& elements) -> Regist
 }
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_UTILITY_REGISTRY_VIEW_HPP

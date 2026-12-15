@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_SIMULATION_SOLVERS_EPANET_HYDRAULIC_HPP
+#define BEMELIB_SIMULATION_SOLVERS_EPANET_HYDRAULIC_HPP
+
 
 #include "beme/wds/water_distribution_system.hpp"
 #include "beme/simulation/hyd_sim_settings.hpp"
@@ -18,11 +20,11 @@ public:
 
 /*------- Member objects -------*/
 private:
-    time_t m__report_resolution__s;  // Step of the reporting in EPANET
+    time_t m_report_resolution_s;  // Step of the reporting in EPANET
 
-    std::unique_ptr<WaterDemandModel> m__wdm; // Water Demand Model object (DDA or PDA).
+    std::unique_ptr<WaterDemandModel> m_wdm; // Water Demand Model object (DDA or PDA).
 
-    double m__demand_multiplier = 1.; // Global water demand multiplier (applied when preparing the matrices to solve).
+    double m_demand_multiplier = 1.; // Global water demand multiplier (applied when preparing the matrices to solve).
 
 /*------- Member functions -------*/
 // (constructor)
@@ -52,8 +54,8 @@ public:
 
     auto demand_driven_analysis() -> HydSimSettings&;
     auto pressure_driven_analysis(
-        const double a_minimum_pressure__m,
-        const double a_required_pressure__m,
+        const double a_minimum_pressure_m,
+        const double a_required_pressure_m,
         const double a_pressure_exponent
     ) -> HydSimSettings&;
 
@@ -72,3 +74,5 @@ bool is_successful(const HydSimResults& a_results) noexcept;
 bool is_successful_with_warnings(const HydSimResults& a_results) noexcept;
 
 } // namespace bevarmejo::sim::solvers::epanet
+
+#endif // BEMELIB_SIMULATION_SOLVERS_EPANET_HYDRAULIC_HPP

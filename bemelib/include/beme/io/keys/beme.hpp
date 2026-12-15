@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_IO_KEYS_BEME_HPP
+#define BEMELIB_IO_KEYS_BEME_HPP
+
 
 #include "beme/io/aliased_key.hpp"
 
@@ -15,3 +17,5 @@ static constexpr bevarmejo::io::AliasedKey params{"Parameters", "Params"}; // "P
 static constexpr bevarmejo::io::AliasedKey lookup_paths{"Lookup paths", "Paths"}; // "Lookup paths", "Paths"
 
 }   // namespace bevarmejo::io::key
+
+#endif // BEMELIB_IO_KEYS_BEME_HPP

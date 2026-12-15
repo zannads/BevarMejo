@@ -1,6 +1,6 @@
 [project]
 name = "pybeme"
-version = "26.12.1"
+version = "26.12.2"
 description = "Python interface for bemelib: water distribution system optimization with visualization and analysis tools"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -55,6 +55,9 @@ notebooks = [
     "ipykernel>=7.4.0",
     "nbformat>=5.11.1",
 ]
+
+[project.scripts]
+load-experiments = "pybeme.experiment:main"
 
 [project.urls]
 Documentation = "https://zannads.github.io/BevarMejo/"

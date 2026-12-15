@@ -4,8 +4,8 @@
 // Created by Dennis Zanutto on 13/10/23.
 //
 
-#ifndef BEVARMEJOLIB__HYDRAULIC_FUNCTIONS_HPP
-#define BEVARMEJOLIB__HYDRAULIC_FUNCTIONS_HPP
+#ifndef BEMELIB_HYDRAULIC_FUNCTIONS_HPP
+#define BEMELIB_HYDRAULIC_FUNCTIONS_HPP
 
 #include <vector>
 
@@ -54,4 +54,4 @@ double resilience_index(const std::vector<double>& req_flows_dnodes_lps,
 
 } // namespace bevarmejo
 
-#endif // BEVARMEJOLIB__HYDRAULIC_FUNCTIONS_HPP
+#endif // BEMELIB_HYDRAULIC_FUNCTIONS_HPP

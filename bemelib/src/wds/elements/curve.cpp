@@ -25,23 +25,23 @@ Curve::Curve(const WaterDistributionSystem& wds, const EN_Name_t& name) :
 /*------- Element access -------*/
 EN_Project Curve::pass_ph() const noexcept
 {
-    return m__wds.ph();
+    return m_wds.ph();
 }
 
 void Curve::retrieve_EN_index()
 {
-    assert(m__wds.ph() != nullptr);
+    assert(m_wds.ph() != nullptr);
 
-    m__en_index = 0;
+    m_en_index = 0;
     int index = 0;
-    int errorcode = EN_getcurveindex(m__wds.ph(), m__name.c_str(), &index);
+    int errorcode = EN_getcurveindex(m_wds.ph(), m_name.c_str(), &index);
 
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the index of the curve.",
         "Error originating from the EPANET API.",
-        "Curve ID: ", m__name);
+        "Curve ID: ", m_name);
         
-    m__en_index = index;
+    m_en_index = index;
 }
 
 } // namespace bevarmejo::wds

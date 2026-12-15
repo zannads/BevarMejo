@@ -1,13 +1,13 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__CURVES_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__CURVES_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_CURVES_HPP
+#define BEMELIB_WDS_ELEMENTS_CURVES_HPP
 
 #include "beme/wds/elements/curve.hpp"
 
 namespace bevarmejo::wds
 {
 
-struct __GC__ { };
-using GenericCurve = SpecificCurve<double, double, __GC__>;
+struct _GC_ { };
+using GenericCurve = SpecificCurve<double, double, _GC_>;
 template <>
 struct TypeTraits<GenericCurve>
 {
@@ -18,8 +18,8 @@ struct TypeTraits<GenericCurve>
 
 using Level = double;
 using Volume = double;
-struct __VC__ { };
-using VolumeCurve = SpecificCurve<Level, Volume, __VC__>;
+struct _VC_ { };
+using VolumeCurve = SpecificCurve<Level, Volume, _VC_>;
 template <>
 struct TypeTraits<VolumeCurve>
 {
@@ -30,8 +30,8 @@ struct TypeTraits<VolumeCurve>
 
 using Flow = double;
 using Head = double;
-struct __PHC__ { };
-using PumpCurve = SpecificCurve<Flow, Head, __PHC__>;
+struct _PHC_ { };
+using PumpCurve = SpecificCurve<Flow, Head, _PHC_>;
 template <>
 struct TypeTraits<PumpCurve>
 {
@@ -41,8 +41,8 @@ struct TypeTraits<PumpCurve>
 };
 
 using Efficiency = double;
-struct __EC__ { };
-using EfficiencyCurve = SpecificCurve<Flow, Efficiency, __EC__>;
+struct _EC_ { };
+using EfficiencyCurve = SpecificCurve<Flow, Efficiency, _EC_>;
 template <>
 struct TypeTraits<EfficiencyCurve>
 {
@@ -51,8 +51,8 @@ struct TypeTraits<EfficiencyCurve>
     static constexpr bool is_EN_complete = true;
 };
 
-struct __HLC__ { };
-using HeadlossCurve = SpecificCurve<Flow, Head, __HLC__>;
+struct _HLC_ { };
+using HeadlossCurve = SpecificCurve<Flow, Head, _HLC_>;
 template <>
 struct TypeTraits<HeadlossCurve>
 {
@@ -62,4 +62,4 @@ struct TypeTraits<HeadlossCurve>
 };
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__CURVES_HPP
+#endif // BEMELIB_WDS_ELEMENTS_CURVES_HPP

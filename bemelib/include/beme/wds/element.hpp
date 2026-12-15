@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__ELEMENT_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__ELEMENT_HPP
+#ifndef BEMELIB_WDS_ELEMENT_HPP
+#define BEMELIB_WDS_ELEMENT_HPP
 
 #include <string>
 
@@ -52,7 +52,7 @@ private:
 /*------- Member objects -------*/
 protected:
     // Const reference to the WDS object that owns the element.
-    const WaterDistributionSystem& m__wds;
+    const WaterDistributionSystem& m_wds;
 
     // Properties for EPANET compatibility and cache purposes.
     // The WDS class takes care of the uniqueness of the ID/name of the elements.
@@ -62,10 +62,10 @@ protected:
     // the element in the WDS class every time I need its name, but it is
     // not efficient. So, I store a copy of the name here.
 
-    EN_Name_t m__name; // User-defined name for the element compatible with the EPANET ID.
-    EN_Index_t m__en_index; // Index in the EPANET project for cache purposes.
+    EN_Name_t m_name; // User-defined name for the element compatible with the EPANET ID.
+    EN_Index_t m_en_index; // Index in the EPANET project for cache purposes.
     
-    PropertiesMap m__ud_properties; // User-defined Properties of the element.
+    PropertiesMap m_ud_properties; // User-defined Properties of the element.
     
 /*------- Member functions -------*/
 // (constructor)
@@ -110,4 +110,4 @@ public:
 } // namespace wds
 } // namespace bevarmejo
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__ELEMENT_HPP
+#endif // BEMELIB_WDS_ELEMENT_HPP

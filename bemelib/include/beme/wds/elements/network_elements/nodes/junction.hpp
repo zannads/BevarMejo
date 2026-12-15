@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__JUNCTION_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__JUNCTION_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_NODES_JUNCTION_HPP
+#define BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_NODES_JUNCTION_HPP
 
 #include <string>
 #include <unordered_map>
@@ -40,12 +40,12 @@ private:
 /*------- Member objects -------*/
 protected:
     // === Properties ===
-    Demands m__demands;
+    Demands m_demands;
 
     // === Results ===
-    FlowSeries m__demand;
-    FlowSeries m__consumption;
-    FlowSeries m__undelivered_demand;
+    FlowSeries m_demand;
+    FlowSeries m_consumption;
+    FlowSeries m_undelivered_demand;
 
 /*------- Member functions -------*/
 // (constructor)
@@ -99,11 +99,11 @@ public:
     void retrieve_EN_properties() override;
     void retrieve_EN_results() override;
 private:
-    void __retrieve_EN_properties();
-    void __retrieve_EN_results();
+    void _retrieve_EN_properties();
+    void _retrieve_EN_results();
 
 }; // class Junction
 
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__JUNCTION_HPP
+#endif // BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_NODES_JUNCTION_HPP

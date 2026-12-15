@@ -32,25 +32,25 @@ class Experiment final
 /*----------------------------------------------------------------------------*/
 private:
     // The folder where the experiment is stored or going to be saved.
-    fsys::path m__root_folder;
+    fsys::path m_root_folder;
     // The full path to the settings file.
-    fsys::path m__settings_file;
+    fsys::path m_settings_file;
     // Additional lookup paths for the internal files.
-    std::vector<fsys::path> m__lookup_paths;
+    std::vector<fsys::path> m_lookup_paths;
 
 
     // Name of the experiment.
-    std::string m__name;
+    std::string m_name;
     // Archipelago to run the experiment, container for all the objects.
-    pagmo::archipelago m__archipelago;
+    pagmo::archipelago m_archipelago;
     // Names for runtime and final results files save for each island.
-    std::vector<std::string> m__islands_names;
+    std::vector<std::string> m_islands_names;
     
     struct Settings {
         unsigned int n_evolves{1}; // Number of generations to evolve. At least 1.
         bool outf_indent{true}; // Enable indentation in the output files.
         unsigned int outf_indent_val{4}; // Indentation value for the output files. (Valid for JSON)
-    } m__settings;
+    } m_settings;
 
 /*----------------------------------------------------------------------------*/
 /*--------------------------- Member functions -------------------------------*/
@@ -120,4 +120,4 @@ private:
 
 } // namespace bevarmejo
 
-#endif /* BEMELIB_EXPERIMENT_HPP */
+#endif // BEMELIB_EXPERIMENT_HPP

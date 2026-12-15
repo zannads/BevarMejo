@@ -1,5 +1,5 @@
-#ifndef BEVARMEJO__UTILITY__QUANTITY_SERIES_HPP
-#define BEVARMEJO__UTILITY__QUANTITY_SERIES_HPP
+#ifndef BEMELIB_UTILITY_QUANTITY_SERIES_HPP
+#define BEMELIB_UTILITY_QUANTITY_SERIES_HPP
 
 #include <vector>
 
@@ -51,7 +51,7 @@ public:
 /*---------------------------- Member objects --------------------------------*/
 /*----------------------------------------------------------------------------*/
 private:
-    Container m__data;
+    Container m_data;
 
 /*----------------------------------------------------------------------------*/
 /*--------------------------- Member functions -------------------------------*/
@@ -178,7 +178,7 @@ public:
     // returns the number of elements with specific key (noexcept because key comparison can not throw)
     size_type count( const key_type& key ) const noexcept
     {
-        return std::count_if(m__data.begin(), m__data.end(), [&key](const instance& inst){ return inst.time == key; });
+        return std::count_if(m_data.begin(), m_data.end(), [&key](const instance& inst){ return inst.time == key; });
     }
 
 // find
@@ -234,4 +234,4 @@ public:
 
 } // namespace bevarmejo
 
-#endif // BEVARMEJO__UTILITY__QUANTITY_SERIES_HPP
+#endif // BEMELIB_UTILITY_QUANTITY_SERIES_HPP

@@ -53,9 +53,9 @@ static const std::string settings_file = "Settings file : "; // "Settings file :
 } // namespace io
     
 Experiment::Experiment(const fsys::path &settings_file) : 
-    m__settings_file(settings_file),
-    m__root_folder(settings_file.parent_path()),
-    m__lookup_paths({settings_file.parent_path()})
+    m_settings_file(settings_file),
+    m_root_folder(settings_file.parent_path()),
+    m_lookup_paths({settings_file.parent_path()})
 {
     // Check the extension, and based on that open the file, parse it based on
     // the file structure (JSON, YAML, XML, etc). 
@@ -82,7 +82,7 @@ Experiment::Experiment(const fsys::path &settings_file) :
 
     // For now, I only implement the JSON file format.
     Json jinput;
-    if (settings_file.extension() == io::other::ext__json) 
+    if (settings_file.extension() == io::other::ext_json) 
     {   
         try
         {
@@ -127,13 +127,13 @@ void Experiment::build(const Json &jinput)
             const auto& joutf_pretty = jsettings.at(io::key::outf_pretty.as_in(jsettings));
             if (joutf_pretty.is_boolean())
             {
-                m__settings.outf_indent = joutf_pretty.get<bool>();
-                // m__settings.outf_indent_val = default value;
+                m_settings.outf_indent = joutf_pretty.get<bool>();
+                // m_settings.outf_indent_val = default value;
             }
             else if (joutf_pretty.is_number())
             {
-                m__settings.outf_indent = true;
-                m__settings.outf_indent_val = joutf_pretty.get<unsigned int>();
+                m_settings.outf_indent = true;
+                m_settings.outf_indent_val = joutf_pretty.get<unsigned int>();
             }
             else
             {
@@ -159,12 +159,12 @@ void Experiment::build(const Json &jinput)
 
         if (jpaths.is_string())
         {
-            add_if_valid_path(jpaths.get<fsys::path>(), m__lookup_paths);
+            add_if_valid_path(jpaths.get<fsys::path>(), m_lookup_paths);
         }
         else if (jpaths.is_array()) 
         {
             for (const auto& path : jpaths) 
-                add_if_valid_path(path.get<fsys::path>(), m__lookup_paths);
+                add_if_valid_path(path.get<fsys::path>(), m_lookup_paths);
         }
         else
         {
@@ -172,20 +172,20 @@ void Experiment::build(const Json &jinput)
         }
     }
     // Final lookup path is always the current directory.
-    m__lookup_paths.push_back(fsys::current_path());
+    m_lookup_paths.push_back(fsys::current_path());
 
     // If the name is present, good, use it, otherwise, use the name of the file.
     // stripping it of the prefix and the extension.
     if (io::key::name.exists_in(jinput))
     {
-        m__name = jinput.at(io::key::name.as_in(jinput)).get<std::string>();
+        m_name = jinput.at(io::key::name.as_in(jinput)).get<std::string>();
     }
     else
     {
-        m__name = m__settings_file.stem().string();
-        auto bemeopt_prefix = io::other::pre__beme_opt+io::other::sep__beme_filenames;
-        if (m__name.find(bemeopt_prefix) == 0) {
-            m__name = m__name.substr(bemeopt_prefix.length());
+        m_name = m_settings_file.stem().string();
+        auto bemeopt_prefix = io::other::pre_beme_opt+io::other::sep_beme_filenames;
+        if (m_name.find(bemeopt_prefix) == 0) {
+            m_name = m_name.substr(bemeopt_prefix.length());
         }
         
     }
@@ -220,8 +220,8 @@ void Experiment::build_island(const Json &config)
     Json jalgo = config.at(io::key::algorithm.as_in(config));
 
     // the algorithms need to know how many generations to report because the island calls the evolve method n times
-    // until n*__report_gen > __generations, default = __generations
-    //  m__settings.n_evolves = 1 unless the user specifies it
+    // until n*_report_gen > _generations, default = _generations
+    //  m_settings.n_evolves = 1 unless the user specifies it
     auto repgenz = jpop.value(io::key::repgen.as_in(jpop), Json{});
 
     // If it is not present, I retrieve it from the [algorithm][params][generations] field.
@@ -233,7 +233,7 @@ void Experiment::build_island(const Json &config)
     }
 
     // TODO: this should be island specifics
-    m__settings.n_evolves = ceil(genz.get<double>()/repgenz.get<double>()); // get double instead of unsigned int to force non integer division
+    m_settings.n_evolves = ceil(genz.get<double>()/repgenz.get<double>()); // get double instead of unsigned int to force non integer division
 
     // We have established the number of evolutions and the number of generations
     // for the report gen. Now overwrite the generations in the parameters of the algorithm
@@ -250,7 +250,7 @@ void Experiment::build_island(const Json &config)
     Json jprob = config.at(io::key::problem.as_in(config));
     
     // Update it with the extra paths for the lookup
-    jprob[io::key::lookup_paths()] = m__lookup_paths;
+    jprob[io::key::lookup_paths()] = m_lookup_paths;
 
     auto p = jprob.get<pagmo::problem>();
     
@@ -271,7 +271,7 @@ void Experiment::build_island(const Json &config)
         auto j_individuals = Json{};
         bemeio::expand_if_filepaths(
             jpop.at(io::key::individuals.as_in(jpop)),
-            m__lookup_paths,
+            m_lookup_paths,
             j_individuals
         );
         
@@ -296,14 +296,14 @@ void Experiment::build_island(const Json &config)
     }
 
     // Create and track the island
-    m__archipelago.push_back(algo, pop); 
+    m_archipelago.push_back(algo, pop); 
 
     // The name should be built from the string and extracting the placeholders (e.g., ${seed})
     auto island_name = config.value(io::key::name.as_in(config), std::string("${population_seed}"));
     if (island_name == std::string("${population_seed}")) {
         island_name = std::to_string(pop.get_seed());
     }
-    m__islands_names.push_back(island_name);
+    m_islands_names.push_back(island_name);
 }
 
 void Experiment::build_islands(const Json &typconfig, const Json &specs, const std::size_t rand_starts)
@@ -386,16 +386,16 @@ void Experiment::run() {
     // population.
 
     // This should be a loop over the islands or a simple archipelago.evolve(n_generations)
-    for (auto n = 0; n < m__settings.n_evolves; ++n) {
-        for (auto i = 0; i < m__archipelago.size(); ++i) 
+    for (auto n = 0; n < m_settings.n_evolves; ++n) {
+        for (auto i = 0; i < m_archipelago.size(); ++i) 
         {
-            auto& island = *(m__archipelago.begin() + i);
+            auto& island = *(m_archipelago.begin() + i);
             island.evolve(1);
         }
 
-        for (auto i = 0; i < m__archipelago.size(); ++i) 
+        for (auto i = 0; i < m_archipelago.size(); ++i) 
         {
-            auto& island = *(m__archipelago.begin() + i);
+            auto& island = *(m_archipelago.begin() + i);
             island.wait();
             append_isl_runtime_data(island, isl_filename(i, /*runtime=*/ true));
             // TODO: deal when the population has not been saved correctly
@@ -417,16 +417,16 @@ void Experiment::post_run_tasks()
 
 fsys::path Experiment::output_folder() const
 {
-    return m__root_folder/io::other::dir__beme_out;
+    return m_root_folder/io::other::dir_beme_out;
 }
 
 fsys::path Experiment::exp_filename() const
 {
     std::string temp = (
-        io::other::pre__beme_exp+
-        io::other::sep__beme_filenames+
-        m__name+
-        io::other::ext__json
+        io::other::pre_beme_exp+
+        io::other::sep_beme_filenames+
+        m_name+
+        io::other::ext_json
     );
     
     return output_folder()/temp;
@@ -434,13 +434,13 @@ fsys::path Experiment::exp_filename() const
 
 fsys::path Experiment::isl_filename(std::size_t island_idx, bool runtime) const
 {
-    std::string suffix = runtime ? io::other::ext__jsonl : io::other::ext__json;
+    std::string suffix = runtime ? io::other::ext_jsonl : io::other::ext_json;
     std::string temp = (
-        io::other::pre__beme_isl+
-        io::other::sep__beme_filenames+
-        m__name+
-        io::other::sep__beme_filenames+
-        m__islands_names.at(island_idx)+
+        io::other::pre_beme_isl+
+        io::other::sep_beme_filenames+
+        m_name+
+        io::other::sep_beme_filenames+
+        m_islands_names.at(island_idx)+
         suffix
     );
         
@@ -449,9 +449,9 @@ fsys::path Experiment::isl_filename(std::size_t island_idx, bool runtime) const
 
 void Experiment::prepare_isl_files() const 
 {
-    for (std::size_t i = 0; i < m__archipelago.size(); ++i)
+    for (std::size_t i = 0; i < m_archipelago.size(); ++i)
     {
-        auto& isl = *(m__archipelago.begin() + i);
+        auto& isl = *(m_archipelago.begin() + i);
 
         // Add the static information about the island. The dynamic ones will be appended.
         Json jstat{};
@@ -499,11 +499,11 @@ void Experiment::prepare_exp_file() const {
     jsoft[io::key::beme_version()] = bevarmejo::version_str;
 
     Json jarchipelago;
-    jarchipelago[io::key::topology()] = m__archipelago.get_topology();
+    jarchipelago[io::key::topology()] = m_archipelago.get_topology();
 
     // Save the relative name of the islands.
     jarchipelago[io::key::islands()] = Json::array();
-    for (auto i = 0; i < m__archipelago.size(); ++i)
+    for (auto i = 0; i < m_archipelago.size(); ++i)
         jarchipelago[io::key::islands()].push_back(isl_filename(i, /*runtime=*/ true).filename().string());
 
     // Save the file
@@ -515,8 +515,8 @@ void Experiment::prepare_exp_file() const {
         {io::key::tend(), nullptr}
     };
 
-    if (m__settings.outf_indent)
-        ofs << jout.dump(m__settings.outf_indent_val) << std::endl;
+    if (m_settings.outf_indent)
+        ofs << jout.dump(m_settings.outf_indent_val) << std::endl;
     else
         ofs << jout.dump() << std::endl;
     ofs.close();
@@ -593,9 +593,9 @@ void Experiment::append_isl_runtime_data(const pagmo::island &isl, const fsys::p
 void Experiment::finalise_isl_files() const
 {
     // For each island, upload the file and move it to the final file, but well formatted.
-    for (std::size_t i = 0; i < m__archipelago.size(); ++i)
+    for (std::size_t i = 0; i < m_archipelago.size(); ++i)
     {
-        auto isl = *(m__archipelago.begin() + i);
+        auto isl = *(m_archipelago.begin() + i);
 
         std::ifstream rnt_file(isl_filename(i, /*runtime=*/ true));
         beme_throw_if(!rnt_file.is_open(), std::runtime_error,
@@ -649,8 +649,8 @@ void Experiment::finalise_isl_files() const
             "Could not create the final file for the island.",
             "File : ", isl_filename(i, /*runtime=*/ false).string());
 
-        if (m__settings.outf_indent)
-            ofs << jdata.dump(m__settings.outf_indent_val) << std::endl;
+        if (m_settings.outf_indent)
+            ofs << jdata.dump(m_settings.outf_indent_val) << std::endl;
         else
             ofs << jdata.dump() << std::endl;
         ofs.close();
@@ -707,7 +707,7 @@ void Experiment::finalise_exp_file() const
     Json jislands_old = jislands;
     jislands = Json::array();
 
-    for (auto i = 0; i < m__archipelago.size(); ++i)
+    for (auto i = 0; i < m_archipelago.size(); ++i)
     {
         auto file = isl_filename(i, /*runtime=*/ true);
         if (!fsys::exists(file) || !fsys::is_regular_file(file))
@@ -742,8 +742,8 @@ void Experiment::finalise_exp_file() const
         "Could not create the final experiment file.",
         "File : ", exp_filename().string());
 
-    if (m__settings.outf_indent)
-        exp_file << jdata.dump(m__settings.outf_indent_val) << std::endl;
+    if (m_settings.outf_indent)
+        exp_file << jdata.dump(m_settings.outf_indent_val) << std::endl;
     else
         exp_file << jdata.dump() << std::endl;
     exp_file.close();

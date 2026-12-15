@@ -1,6 +1,5 @@
-#pragma once
-#ifndef BEVARMEJOLIB__IO__FSYS_HPP
-#define BEVARMEJOLIB__IO__FSYS_HPP
+#ifndef BEMELIB_IO_FSYS_HPP
+#define BEMELIB_IO_FSYS_HPP
 
 #include <filesystem>
 namespace fsys = std::filesystem;
@@ -15,7 +14,7 @@ using Paths = std::vector<fsys::path>;
 
 // Locate a file in a list of paths.
 // Handles both absolute and relative paths.
-template <bool f__log = false>
+template <bool f_log = false>
 inline fsys::path locate_file(const fsys::path &filename, const Paths& lookup_paths)
 {
     // If file is already absolute, simply test for validity and return it.
@@ -34,7 +33,7 @@ inline fsys::path locate_file(const fsys::path &filename, const Paths& lookup_pa
         return filename;
     }
 
-    if constexpr (f__log)
+    if constexpr (f_log)
     {
         std::ostringstream oss;
         for (const auto &path : lookup_paths)
@@ -49,7 +48,7 @@ inline fsys::path locate_file(const fsys::path &filename, const Paths& lookup_pa
 
         beme_throw(std::runtime_error,
             "File not located correctly.",
-            "The requested file does not exist or is not a regular file in all the provided lookup paths.",
+            "The requested file does not exist or is not a regular file in any of the provided lookup paths.",
             "Filename : ", filename.string(), "\n",
             oss.str()
         );
@@ -74,4 +73,4 @@ inline fsys::path locate_file(const fsys::path &filename, const Paths& lookup_pa
 
 } // namespace bevarmejo::io
 
-#endif // BEVARMEJOLIB__IO__FSYS_HPP
+#endif // BEMELIB_IO_FSYS_HPP

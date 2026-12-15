@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_UTILITY_REGISTRY_HPP
+#define BEMELIB_UTILITY_REGISTRY_HPP
+
 
 #include <string>
 #include <unordered_set>
@@ -32,16 +34,16 @@ public:
     using pointer = std::shared_ptr<mapped_type>;
     using const_pointer = std::shared_ptr<const mapped_type>;
 private:
-    struct __entry__
+    struct _entry_
     {
         key_type name;
         pointer ptr;
 
-        __entry__() = default;
-        __entry__(const __entry__&) = default;
-        __entry__(__entry__&&) = default;
+        _entry_() = default;
+        _entry_(const _entry_&) = default;
+        _entry_(_entry_&&) = default;
         template <typename NameT, typename PtrT>
-        __entry__(NameT&& a_name, PtrT&& a_ptr) :  // Constructor with perfect forwarding for both arguments.
+        _entry_(NameT&& a_name, PtrT&& a_ptr) :  // Constructor with perfect forwarding for both arguments.
             name(std::forward<NameT>(a_name)),
             ptr(std::forward<PtrT>(a_ptr))
         {
@@ -51,8 +53,8 @@ private:
             );
         }
 
-        __entry__& operator=(const __entry__&) = default;
-        __entry__& operator=(__entry__&&) = default;
+        _entry_& operator=(const _entry_&) = default;
+        _entry_& operator=(_entry_&&) = default;
     };
     struct entry_ref
     {
@@ -65,11 +67,11 @@ private:
         const mapped_type& value;
     };
 public:
-    using value_type = __entry__;
+    using value_type = _entry_;
     using size_type = std::size_t;
     using difference_type = std::ptrdiff_t;
     using key_compare = std::less<key_type>;
-    using allocator_type = std::allocator<__entry__>;
+    using allocator_type = std::allocator<_entry_>;
     using reference = entry_ref;
     using const_reference = const_entry_ref;
 private:
@@ -124,7 +126,7 @@ public:
             "The element with the given name does not exist."
             "Name: ", name);
 
-        return *m__elements[it].ptr;
+        return *m_elements[it].ptr;
     }
     const mapped_type& at(const key_type& name) const
     {
@@ -135,7 +137,7 @@ public:
             "The element with the given name does not exist."
             "Name: ", name);
 
-        return *m__elements[it].ptr;
+        return *m_elements[it].ptr;
     }
     reference at( size_type pos )
     {
@@ -144,7 +146,7 @@ public:
             "The index is out of range.",
             "Index: ", pos, "Size: ", size());
             
-        return {m__elements[pos].name, *m__elements[pos].ptr};
+        return {m_elements[pos].name, *m_elements[pos].ptr};
     }
     const_reference at( size_type pos ) const
     {
@@ -153,7 +155,7 @@ public:
             "The index is out of range.",
             "Index: ", pos, "Size: ", size());
         
-        return {m__elements[pos].name, *m__elements[pos].ptr};
+        return {m_elements[pos].name, *m_elements[pos].ptr};
     }
 
     reference front() { return *begin(); }
@@ -176,7 +178,7 @@ public:
             "The element with the given name does not exist."
             "Name: ", name);
 
-        return std::dynamic_pointer_cast<OutputT>(m__elements[idx].ptr);
+        return std::dynamic_pointer_cast<OutputT>(m_elements[idx].ptr);
     }
     template <class OutputT = mapped_type>
     std::shared_ptr<const OutputT> get(const key_type& name) const
@@ -192,7 +194,7 @@ public:
             "The element with the given name does not exist."
             "Name: ", name);
         
-        return std::dynamic_pointer_cast<const OutputT>(m__elements[idx].ptr);
+        return std::dynamic_pointer_cast<const OutputT>(m_elements[idx].ptr);
     }
 
 /*------- Iterators -------*/
@@ -253,15 +255,15 @@ public:
 
 /*------- Capacity -------*/
 public:
-    bool empty() const noexcept { return m__elements.empty(); }
+    bool empty() const noexcept { return m_elements.empty(); }
 
-    size_type size() const noexcept { return m__elements.size(); }
+    size_type size() const noexcept { return m_elements.size(); }
 
-    size_type max_size() const noexcept { return m__elements.max_size(); }
+    size_type max_size() const noexcept { return m_elements.max_size(); }
 
     // Reserve is private because the user is not allowed to change the capacity.
 
-    size_type capacity() const noexcept { return m__elements.capacity(); }
+    size_type capacity() const noexcept { return m_elements.capacity(); }
 
     // No shrink_to_fit()
 
@@ -277,8 +279,8 @@ public:
 
     difference_type find_index(const key_type &name) const
     {
-        auto it = std::find_if(m__elements.begin(), m__elements.end(), [&name](const __entry__ &inst) { return inst.name == name; });
-        return it != m__elements.end() ? it - m__elements.begin() : -1;
+        auto it = std::find_if(m_elements.begin(), m_elements.end(), [&name](const _entry_ &inst) { return inst.name == name; });
+        return it != m_elements.end() ? it - m_elements.begin() : -1;
     }
     iterator find(const key_type &name)
     {
@@ -302,7 +304,7 @@ public:
 // have protected stuff.
 ///////////////////////////////////////////////////////////////////////////
 private:
-    using Container = std::vector<__entry__, allocator_type>;
+    using Container = std::vector<_entry_, allocator_type>;
     using DuplicatePtrChecker = std::unordered_set<mapped_type*>;
     using DuplicateIdChecker = std::unordered_set<key_type>;
 
@@ -311,7 +313,7 @@ private:
 
 /*------- Member objects -------*/
 private:
-    Container m__elements;
+    Container m_elements;
     DuplicatePtrChecker duplicate_ptr_checker;
     DuplicateIdChecker duplicate_id_checker;
 
@@ -330,7 +332,7 @@ private:
     {
         auto n_elements = std::distance(first, last);
         
-        m__elements.reserve(n_elements);
+        m_elements.reserve(n_elements);
         duplicate_ptr_checker.reserve(n_elements);
         duplicate_id_checker.reserve(n_elements);
 
@@ -351,13 +353,13 @@ private:
 
     Registry &operator=(Registry &&rhs) noexcept = default;
 
-    Registry& operator=( std::initializer_list<__entry__> ilist )
+    Registry& operator=( std::initializer_list<_entry_> ilist )
     {
         clear();
 
         auto n_elements = ilist.size();
         
-        m__elements.reserve(n_elements);
+        m_elements.reserve(n_elements);
         duplicate_ptr_checker.reserve(n_elements);
         duplicate_id_checker.reserve(n_elements);
 
@@ -374,11 +376,11 @@ private:
 private:
     reference operator[](size_type pos)
     {
-        return {m__elements[pos].name, *m__elements[pos].ptr};
+        return {m_elements[pos].name, *m_elements[pos].ptr};
     }
     const_reference operator[](size_type pos) const
     {
-        return {m__elements[pos].name, *m__elements[pos].ptr};
+        return {m_elements[pos].name, *m_elements[pos].ptr};
     }
 
     // To access the data from friend classes simply acccess the member.
@@ -388,7 +390,7 @@ private:
 private:
     void reserve(size_type new_cap)
     {
-        m__elements.reserve(new_cap);
+        m_elements.reserve(new_cap);
         duplicate_ptr_checker.reserve(new_cap);
         duplicate_id_checker.reserve(new_cap);
     }
@@ -399,12 +401,12 @@ private:
 private:
     void clear() noexcept
     {
-        m__elements.clear();
+        m_elements.clear();
         duplicate_ptr_checker.clear();
         duplicate_id_checker.clear();
     }
 
-    insert_return_type insert(const_iterator pos, __entry__ &&value)
+    insert_return_type insert(const_iterator pos, _entry_ &&value)
     {
         // If the element is already in the registry and you try to insert it twice it is a failure.
         // While if you simply try to insert a new element with the same name, it's a soft error and 
@@ -426,8 +428,8 @@ private:
             "Name (new): ", value.name,
             "Name (old): ", 
                 std::find_if(
-                    m__elements.begin(), m__elements.end(), 
-                    [&value](const __entry__ &inst) { return inst.ptr.get() == value.ptr.get(); }
+                    m_elements.begin(), m_elements.end(), 
+                    [&value](const _entry_ &inst) { return inst.ptr.get() == value.ptr.get(); }
                 )->name,
             "Address: ", value.ptr.get());
         
@@ -442,13 +444,13 @@ private:
 
         // Finally include the element in the registry.
         size_type idx = pos - cbegin();
-        m__elements.insert(m__elements.begin() + idx, std::move(value));
+        m_elements.insert(m_elements.begin() + idx, std::move(value));
 
         return {iterator(this, idx), true};
     }
-    insert_return_type insert(const_iterator pos, const __entry__ &value)
+    insert_return_type insert(const_iterator pos, const _entry_ &value)
     {
-        return insert(pos, __entry__(value));
+        return insert(pos, _entry_(value));
     }
     template <typename E>
     insert_return_type insert(E&& value)
@@ -458,12 +460,12 @@ private:
     template <typename String, typename Ptr>
     insert_return_type insert(String&& name, Ptr&& ptr)
     {
-        return insert(this->cend(), __entry__(std::forward<String>(name), std::forward<Ptr>(ptr)));
+        return insert(this->cend(), _entry_(std::forward<String>(name), std::forward<Ptr>(ptr)));
     }
     template <typename String, typename Ptr>
     insert_return_type insert(const_iterator pos, String&& name, Ptr&& ptr)
     {
-        return insert(pos, __entry__(std::forward<String>(name), std::forward<Ptr>(ptr)));
+        return insert(pos, _entry_(std::forward<String>(name), std::forward<Ptr>(ptr)));
     }
     template <class InputIt>
     insert_iter_return_type insert(InputIt first, InputIt last)
@@ -481,7 +483,7 @@ private:
         }
         return res;
     }
-    insert_iter_return_type insert(std::initializer_list<__entry__> ilist)
+    insert_iter_return_type insert(std::initializer_list<_entry_> ilist)
     {
         return insert(ilist.begin(), ilist.end());
     }
@@ -491,7 +493,7 @@ private:
     insert_return_type emplace(String&& name, Args&&... args)
     {
         return insert(this->cend() ,
-            __entry__(std::forward<String>(name), std::make_shared<T>(std::forward<Args>(args)...)));
+            _entry_(std::forward<String>(name), std::make_shared<T>(std::forward<Args>(args)...)));
     }
     template <typename U, class String, typename... Args,
                 typename = std::enable_if_t<!std::is_constructible_v<T, Args...>>>
@@ -506,14 +508,14 @@ private:
             "The type of element to be emplaced must be a derived type of the registry mapped type."
         );
         return insert(this->cend() ,
-            __entry__(std::forward<String>(name), std::make_shared<U>(std::forward<Args>(args)...)));
+            _entry_(std::forward<String>(name), std::make_shared<U>(std::forward<Args>(args)...)));
     }
     template <class String, typename... Args,
                 typename = std::enable_if_t<std::is_constructible_v<T, Args...>>>
     insert_return_type emplace(const_iterator pos, String&& name, Args&&... args)
     {
         return insert(pos,
-            __entry__(std::forward<String>(name), std::make_shared<T>(std::forward<Args>(args)...)));
+            _entry_(std::forward<String>(name), std::make_shared<T>(std::forward<Args>(args)...)));
     }
     template <typename U, class String, typename... Args,
                 typename = std::enable_if_t<
@@ -531,7 +533,7 @@ private:
             "The type of element to be emplaced must be a derived type of the registry mapped type."
         );
         return insert(pos,
-            __entry__(std::forward<String>(name), std::make_shared<U>(std::forward<Args>(args)...)));
+            _entry_(std::forward<String>(name), std::make_shared<U>(std::forward<Args>(args)...)));
     }
 
     iterator erase(const_iterator pos)
@@ -541,12 +543,12 @@ private:
 
         auto idx = pos - cbegin();
 
-        duplicate_ptr_checker.erase(m__elements[idx].ptr.get());
-        duplicate_id_checker.erase(m__elements[idx].name);
+        duplicate_ptr_checker.erase(m_elements[idx].ptr.get());
+        duplicate_id_checker.erase(m_elements[idx].name);
 
-        auto it = m__elements.erase(m__elements.begin() + idx);
+        auto it = m_elements.erase(m_elements.begin() + idx);
         
-        return iterator(this, it - m__elements.begin());
+        return iterator(this, it - m_elements.begin());
     }
     iterator erase(const_iterator first, const_iterator last);
     size_type erase(const key_type &name)
@@ -559,21 +561,21 @@ private:
         return 1;
     }
 
-    __entry__ extract(const_iterator pos)
+    _entry_ extract(const_iterator pos)
     {
         if(pos == cend())
-            return __entry__{"", nullptr};
+            return _entry_{"", nullptr};
 
         duplicate_ptr_checker.erase(pos->ptr.get());
         duplicate_id_checker.erase(pos->name);
 
         auto idx = pos - cbegin();
-        auto inst = std::move(m__elements[idx]);
-        m__elements.erase(m__elements.begin() + idx);
+        auto inst = std::move(m_elements[idx]);
+        m_elements.erase(m_elements.begin() + idx);
 
         return inst;
     }
-    __entry__ extract(const key_type &name)
+    _entry_ extract(const key_type &name)
     {
         return extract(find(name));
     }
@@ -584,7 +586,7 @@ private:
 
     void swap(Registry &other) noexcept
     {
-        m__elements.swap(other.m__elements);
+        m_elements.swap(other.m_elements);
         duplicate_ptr_checker.swap(other.duplicate_ptr_checker);
         duplicate_id_checker.swap(other.duplicate_id_checker);
     }
@@ -651,7 +653,7 @@ public:
 protected:
     base_iter base() const
     {
-        return reg->m__elements.begin() + idx;
+        return reg->m_elements.begin() + idx;
     }
 /*--- access operators ---*/
 // Access the pointed-to element
@@ -665,7 +667,7 @@ public:
     pointer operator->() const
     {
         assertm(idx < reg->size(), "Impossible to dereference the iterator. The index is out of range.");
-        return reg->m__elements[idx].ptr; // It is casted to const pointer automatically if the iterator is const.
+        return reg->m_elements[idx].ptr; // It is casted to const pointer automatically if the iterator is const.
     }
 
     reference operator[](difference_type n) const
@@ -753,3 +755,5 @@ public:
 };
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_UTILITY_REGISTRY_HPP

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -103,216 +104,210 @@ Problem::Problem(
     const bemeio::Paths &lookup_paths
 ) :
     inherithed(),
-    m__formulation(),
-    m__additional_capital_cost(0.0),
-    m__reliability_obj_func_formulation(),
-    m__max_velocity__m_per_s(2.0),
-    m__ds_failed_sols(0),
-    m__ds_unsati_sols(0),
-    m__has_design(false),
-    m__exi_pipes_formulation(),
-    m__exi_pipe_options(anytown::exi_pipe_options),
-    m__old_HW_coeffs(),
-    m__new_pipe_options(anytown::new_pipe_options),
-    m__new_tanks_formulation(),
-    m__tank_options(anytown::tank_options),
-    m__has_operations(false),
+    m_formulation(),
+    m_additional_capital_cost(0.0),
+    m_reliability_obj_func_formulation(),
+    m_max_velocity_m_per_s(std::numeric_limits<double>::infinity()),
+    m_ds_failed_sols(0),
+    m_ds_unsati_sols(0),
+    m_has_design(false),
+    m_exi_pipes_formulation(),
+    m_exi_pipe_options(anytown::exi_pipe_options),
+    m_old_HW_coeffs(),
+    m_new_pipe_options(anytown::new_pipe_options),
+    m_new_tanks_formulation(),
+    m_tank_options(anytown::tank_options),
+    m_has_operations(false),
     // m_algo(),
     // m_pop(),
-    m__anytown(),
-    m__anytown_filename(),
-    m__eps_settings(),
-    m__mrsim__settings(),
-    m__ff_anytown(),
-    m__ff_anytown_filename(),
-    m__ffsim_settings(),
-    m__cached_metrics()
+    m_wds_base_eps(),
+    m_wds_base_eps_filename(),
+    m_eps_settings(),
+    m_mrs_settings(),
+    m_wds_base_ff(),
+    m_wds_base_ff_filename(),
+    m_ffs_settings(),
+    m_cached_metrics()
 {
     if (a_formulation_str == io::value::rehab_f1) {
-        m__formulation = Formulation::rehab_f1;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
-        m__new_tanks_formulation = NewTanksFormulation::Simple;
-        m__has_operations = false;
-        m__extra_info = io::other::rehab_f1_exinfo;
+        m_formulation = Formulation::rehab_f1;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
+        m_new_tanks_formulation = NewTanksFormulation::Simple;
+        m_has_operations = false;
+        extra_info(io::other::rehab_f1_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f1) {
-        m__formulation = Formulation::mixed_f1;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
-        m__new_tanks_formulation = NewTanksFormulation::Simple;
-        m__has_operations = true;
-        m__extra_info = io::other::mixed_f1_exinfo;
+        m_formulation = Formulation::mixed_f1;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
+        m_new_tanks_formulation = NewTanksFormulation::Simple;
+        m_has_operations = true;
+        extra_info(io::other::mixed_f1_exinfo);
     }
     else if (a_formulation_str == io::value::opertns_f1) {
-        m__formulation = Formulation::opertns_f1;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
-        m__has_design = false;
-        m__has_operations = true;
-        m__extra_info = io::other::opertns_f1_exinfo;
+        m_formulation = Formulation::opertns_f1;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
+        m_has_design = false;
+        m_has_operations = true;
+        extra_info(io::other::opertns_f1_exinfo);
     }
     else if (a_formulation_str == io::value::twoph_f1) {
-        m__formulation = Formulation::twoph_f1;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
-        m__new_tanks_formulation = NewTanksFormulation::Simple;
-        m__has_operations = false;
-        m__extra_info = io::other::twoph_f1_exinfo;
+        m_formulation = Formulation::twoph_f1;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
+        m_new_tanks_formulation = NewTanksFormulation::Simple;
+        m_has_operations = false;
+        extra_info(io::other::twoph_f1_exinfo);
         beme_throw(std::invalid_argument, "Impossible to construct the anytown Problem.",
             "Formulation 1 of two-phase problem is not supported anymore.");
     }
     else if (a_formulation_str == io::value::rehab_f2) {
-        m__formulation = Formulation::rehab_f2;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::Simple;
-        m__has_operations = false;
-        m__extra_info = io::other::rehab_f2_exinfo;
+        m_formulation = Formulation::rehab_f2;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::Simple;
+        m_has_operations = false;
+        extra_info(io::other::rehab_f2_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f2) {
-        m__formulation = Formulation::mixed_f2;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::Simple;
-        m__has_operations = true;
-        m__extra_info = io::other::mixed_f2_exinfo;
+        m_formulation = Formulation::mixed_f2;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::Simple;
+        m_has_operations = true;
+        extra_info(io::other::mixed_f2_exinfo);
     }
     else if (a_formulation_str == io::value::rehab_f3) {
-        m__formulation = Formulation::rehab_f3;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__max_velocity__m_per_s = std::numeric_limits<double>::infinity();
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::Simple;
-        m__has_operations = false;
-        m__extra_info = io::other::rehab_f3_exinfo;
+        m_formulation = Formulation::rehab_f3;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::Simple;
+        m_has_operations = false;
+        extra_info(io::other::rehab_f3_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f3) {
-        m__formulation = Formulation::mixed_f3;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__max_velocity__m_per_s = std::numeric_limits<double>::infinity();
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::Simple;
-        m__has_operations = true;
-        m__extra_info = io::other::mixed_f3_exinfo;
+        m_formulation = Formulation::mixed_f3;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::Simple;
+        m_has_operations = true;
+        extra_info(io::other::mixed_f3_exinfo);
     }
     else if (a_formulation_str == io::value::rehab_f4) {
-        m__formulation = Formulation::rehab_f4;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::Simple;
-        m__has_operations = false;
-        m__extra_info = io::other::rehab_f4_exinfo;
+        m_formulation = Formulation::rehab_f4;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::Simple;
+        m_has_operations = false;
+        extra_info(io::other::rehab_f4_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f4) {
-        m__formulation = Formulation::mixed_f4;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::Simple;
-        m__has_operations = true;
-        m__extra_info = io::other::mixed_f4_exinfo;
+        m_formulation = Formulation::mixed_f4;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::Simple;
+        m_has_operations = true;
+        extra_info(io::other::mixed_f4_exinfo);
     }
     else if (a_formulation_str == io::value::rehab_f5) {
-        m__formulation = Formulation::rehab_f5;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
-        m__has_operations = false;
-        m__extra_info = io::other::rehab_f5_exinfo;
+        m_formulation = Formulation::rehab_f5;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
+        m_has_operations = false;
+        extra_info(io::other::rehab_f5_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f5) {
-        m__formulation = Formulation::mixed_f5;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
-        m__has_operations = true;
-        m__extra_info = io::other::mixed_f5_exinfo;
+        m_formulation = Formulation::mixed_f5;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
+        m_has_operations = true;
+        extra_info(io::other::mixed_f5_exinfo);
     }
     else if (a_formulation_str == io::value::rehab_f6) {
-        m__formulation = Formulation::rehab_f6;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
-        m__has_operations = false;
-        m__extra_info = io::other::rehab_f6_exinfo;
+        m_formulation = Formulation::rehab_f6;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
+        m_has_operations = false;
+        extra_info(io::other::rehab_f6_exinfo);
     }
     else if (a_formulation_str == io::value::mixed_f6) {
-        m__formulation = Formulation::mixed_f6;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
-        m__has_operations = true;
-        m__extra_info = io::other::mixed_f6_exinfo;
+        m_formulation = Formulation::mixed_f6;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
+        m_has_operations = true;
+        extra_info(io::other::mixed_f6_exinfo);
     }
     else if (a_formulation_str == io::value::opertns_f2) {
-        m__formulation = Formulation::opertns_f2;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-        m__has_design = false;
-        m__has_operations = true;
-        m__extra_info = io::other::opertns_f2_exinfo;
+        m_formulation = Formulation::opertns_f2;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = false;
+        m_has_operations = true;
+        extra_info(io::other::opertns_f2_exinfo);
     }
     else if (a_formulation_str == io::value::systol_hr) {
-        m__formulation = Formulation::systol_hr;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-		m__max_velocity__m_per_s = max_velocity__m_per_s;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
-        m__has_operations = true;
-        m__extra_info = io::other::systol_hr_exinfo;
+        m_formulation = Formulation::systol_hr;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
+        m_has_operations = true;
+        extra_info(io::other::systol_hr_exinfo);
     }
     else if (a_formulation_str == io::value::systol_mr) {
-        m__formulation = Formulation::systol_mr;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical;
-		m__max_velocity__m_per_s = max_velocity__m_per_s;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
-        m__has_operations = false;
-        m__extra_info = io::other::systol_mr_exinfo;
+        m_formulation = Formulation::systol_mr;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
+        m_has_operations = false;
+        extra_info(io::other::systol_mr_exinfo);
     }
     else if (a_formulation_str == io::value::systol_fr) {
-        m__formulation = Formulation::systol_fr;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::FireUndDemHierarchical;
-		m__max_velocity__m_per_s = max_velocity__m_per_s;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
-        m__has_operations = false;
-        m__extra_info = io::other::systol_fr_exinfo;
+        m_formulation = Formulation::systol_fr;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::FireUndDemHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
+        m_has_operations = false;
+        extra_info(io::other::systol_fr_exinfo);
     }
     else if (a_formulation_str == io::value::systol_ar) {
-        m__formulation = Formulation::systol_ar;
-        m__reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
-		m__max_velocity__m_per_s = max_velocity__m_per_s;
-        m__has_design = true;
-        m__exi_pipes_formulation = ExistingPipesFormulation::Combined;
-        m__new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
-        m__has_operations = true;
-        m__extra_info = io::other::systol_ar_exinfo;
+        m_formulation = Formulation::systol_ar;
+        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
+        m_has_design = true;
+        m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
+        m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
+        m_has_operations = true;
+        extra_info(io::other::systol_ar_exinfo);
     }
     else {
         beme_throw(std::invalid_argument, "Impossible to construct the anytown Problem.",
             "The provided Anytown formulation is not yet implemented.");
     }
 
-    m__name = (
-        bemeio::other::nsp__beme +
-        bemeio::other::sep__namespaces +
+    name(
+        bemeio::other::nsp_beme +
+        bemeio::other::sep_namespaces +
         problem_name + 
-        bemeio::other::sep__namespaces +
+        bemeio::other::sep_namespaces +
         std::string(a_formulation_str)
     );
 
@@ -321,7 +316,7 @@ Problem::Problem(
 	load_other_data(settings, lookup_paths);
 	
 	// We have "configured" the formulations for the various parts, we can pass this info to the adapter
-	m__dv_adapter.reconfigure(this->get_continuous_dvs_mask());
+	reconfigure_adapter();
 
 } // Problem::Problem
 
@@ -334,7 +329,7 @@ void Problem::load_networks(
 
     // TODO:  check if newer versions of EPANET don't have this bug anymore
     // EPANET does not load correctly the curve type, so we fix it here
-    m__anytown = std::make_shared<WDS>(
+    m_wds_base_eps = std::make_shared<WDS>(
         bemeio::locate_file</*log = */true>(eps_inp_file, lookup_paths),
         [](EN_Project ph) {
             // change curve ID 2 to a pump curve
@@ -349,7 +344,7 @@ void Problem::load_networks(
         }
     );
     // The EPANET object was correctly created so the filepath was correct
-    m__anytown_filename = eps_inp_file.string();
+    m_wds_base_eps_filename = eps_inp_file.string();
 
     // Some subnetworks are mandatory for the problem to work (existing pipes,
     // new pipes, etc). However, these subnetworks can be overwrite by the user 
@@ -371,7 +366,7 @@ void Problem::load_networks(
 		);
 
 		for (const auto& [seq_name, names_in_seq] : j_names.items()) {
-			m__anytown->submit_id_sequence(
+			m_wds_base_eps->submit_id_sequence(
                 seq_name,
                 names_in_seq.get<std::vector<std::string>>());
 		}
@@ -379,7 +374,7 @@ void Problem::load_networks(
 	
 	// Lambda to check if a mandatory ID sequence was added.
 	auto has_id_sequence = [this](const auto& subnet_name) -> bool {
-		for (auto&& id_seq : m__anytown->id_sequences()) {
+		for (auto&& id_seq : m_wds_base_eps->id_sequences()) {
 			if (id_seq.name == subnet_name) {
 				return true;
 			}
@@ -387,73 +382,73 @@ void Problem::load_networks(
 		return false;
 	};
 
-	if (!has_id_sequence(anytown::city_pipes__subnet_name)) {
-		m__anytown->submit_id_sequence(
-            anytown::city_pipes__subnet_name,
-            anytown::city_pipes__el_names);
+	if (!has_id_sequence(anytown::city_pipes_subnet_name)) {
+		m_wds_base_eps->submit_id_sequence(
+            anytown::city_pipes_subnet_name,
+            anytown::city_pipes_el_names);
 	}
-	if (!has_id_sequence(anytown::exis_pipes__subnet_name)) {
-		m__anytown->submit_id_sequence(
-            anytown::exis_pipes__subnet_name,
-            anytown::exis_pipes__el_names);
+	if (!has_id_sequence(anytown::exis_pipes_subnet_name)) {
+		m_wds_base_eps->submit_id_sequence(
+            anytown::exis_pipes_subnet_name,
+            anytown::exis_pipes_el_names);
 	}
-	if (!has_id_sequence(anytown::new_pipes__subnet_name)) {
-		m__anytown->submit_id_sequence(
-            anytown::new_pipes__subnet_name,
-            anytown::new_pipes__el_names);
+	if (!has_id_sequence(anytown::new_pipes_subnet_name)) {
+		m_wds_base_eps->submit_id_sequence(
+            anytown::new_pipes_subnet_name,
+            anytown::new_pipes_el_names);
 	}
-	if (!has_id_sequence(anytown::pos_tank_loc__subnet_name)) {
-		m__anytown->submit_id_sequence(
-            anytown::pos_tank_loc__subnet_name,
-            anytown::pos_tank_loc__el_names);
+	if (!has_id_sequence(anytown::pos_tank_loc_subnet_name)) {
+		m_wds_base_eps->submit_id_sequence(
+            anytown::pos_tank_loc_subnet_name,
+            anytown::pos_tank_loc_el_names);
 	}
 
 	// Custom made subnetworks for the temporary elements 
 	if (
-		m__formulation != Formulation::opertns_f1 &&
-		m__formulation != Formulation::opertns_f2
+		m_formulation != Formulation::opertns_f1 &&
+		m_formulation != Formulation::opertns_f2
 	) {
-		m__anytown->submit_id_sequence(label::__temp_elems);
+		m_wds_base_eps->submit_id_sequence(label::_temp_elems);
 	}
 
     // Prepare the simulation settings.
 	long h_step = 0;
-    int errorcode = EN_gettimeparam(m__anytown->ph(), EN_HYDSTEP, &h_step);
+    int errorcode = EN_gettimeparam(m_wds_base_eps->ph(), EN_HYDSTEP, &h_step);
     assert(errorcode < 100);
     long horizon = 0;
-    errorcode = EN_gettimeparam(m__anytown->ph(), EN_DURATION, &horizon);
+    errorcode = EN_gettimeparam(m_wds_base_eps->ph(), EN_DURATION, &horizon);
     assert(errorcode < 100);
 
-	m__eps_settings.resolution(h_step).horizon(horizon);
+	m_eps_settings.resolution(h_step).horizon(horizon);
 
     long r_step = 0;
-    errorcode = EN_gettimeparam(m__anytown->ph(), EN_REPORTSTEP, &r_step);
+    errorcode = EN_gettimeparam(m_wds_base_eps->ph(), EN_REPORTSTEP, &r_step);
     assert(errorcode < 100);
 
-    m__eps_settings.report_resolution(r_step);
+    m_eps_settings.report_resolution(r_step);
 
     if (
-        m__formulation == Formulation::systol_mr ||
-        m__formulation == Formulation::systol_ar
+        m_formulation == Formulation::systol_mr ||
+        m_formulation == Formulation::systol_ar
     ) {
         // The mechanical reliability simulations is a instantaneous simulation
         // with 1.3 times the average demand. The anytown file starts at 18:00
         // with demand 1, thus we do a simulation with horizon 0.
-        m__mrsim__settings.demand_multiplier(bevarmejo::anytown::peak_flow_multiplier)
+        m_mrs_settings.demand_multiplier(bevarmejo::anytown::peak_flow_multiplier)
             .report_resolution(r_step)
             .resolution(h_step)
             .horizon(0);
     }
 
     if (
-        m__formulation == Formulation::systol_fr ||
-        m__formulation == Formulation::systol_ar
+        m_formulation == Formulation::systol_fr ||
+        m_formulation == Formulation::systol_ar
     ) {
         // Upload the second network and do more or less the same actions
         assert(settings != nullptr && io::key::ff_inp.exists_in(settings));
         const auto ff_inp_file = settings.at(io::key::ff_inp.as_in(settings)).get<fsys::path>();
 
-        m__ff_anytown = std::make_shared<WDS>(
+        m_wds_base_ff = std::make_shared<WDS>(
             bemeio::locate_file</*log = */true>(ff_inp_file, lookup_paths),
             [](EN_Project ph) {
                 // change curve ID 2 to a pump curve
@@ -468,38 +463,38 @@ void Problem::load_networks(
             }
         );
 
-        m__ff_anytown_filename = ff_inp_file.string();
+        m_wds_base_ff_filename = ff_inp_file.string();
 
-        m__ff_anytown->submit_id_sequence(
-            anytown::city_pipes__subnet_name,
-            anytown::city_pipes__el_names
+        m_wds_base_ff->submit_id_sequence(
+            anytown::city_pipes_subnet_name,
+            anytown::city_pipes_el_names
         );
-        m__ff_anytown->submit_id_sequence(
-            anytown::exis_pipes__subnet_name,
-            anytown::exis_pipes__el_names
+        m_wds_base_ff->submit_id_sequence(
+            anytown::exis_pipes_subnet_name,
+            anytown::exis_pipes_el_names
         );
-        m__ff_anytown->submit_id_sequence(
-            anytown::new_pipes__subnet_name,
-            anytown::new_pipes__el_names
+        m_wds_base_ff->submit_id_sequence(
+            anytown::new_pipes_subnet_name,
+            anytown::new_pipes_el_names
         );
-        m__ff_anytown->submit_id_sequence(
-            anytown::pos_tank_loc__subnet_name,
-            anytown::pos_tank_loc__el_names
+        m_wds_base_ff->submit_id_sequence(
+            anytown::pos_tank_loc_subnet_name,
+            anytown::pos_tank_loc_el_names
         );
-        m__ff_anytown->submit_id_sequence(label::__temp_elems);
+        m_wds_base_ff->submit_id_sequence(label::_temp_elems);
 
-        errorcode = EN_gettimeparam(m__ff_anytown->ph(), EN_HYDSTEP, &h_step);
+        errorcode = EN_gettimeparam(m_wds_base_ff->ph(), EN_HYDSTEP, &h_step);
         assert(errorcode < 100);
-        errorcode = EN_gettimeparam(m__ff_anytown->ph(), EN_DURATION, &horizon);
+        errorcode = EN_gettimeparam(m_wds_base_ff->ph(), EN_DURATION, &horizon);
         assert(errorcode < 100);
-        errorcode = EN_gettimeparam(m__ff_anytown->ph(), EN_REPORTSTEP, &r_step);
+        errorcode = EN_gettimeparam(m_wds_base_ff->ph(), EN_REPORTSTEP, &r_step);
         assert(errorcode < 100);
 
         // We don't put the 1.3 multiplier because we expect the inp file to 
         // have done that already. Otherwise, we would need to add the fireflow
         // divided by 1.3.
-        m__ffsim_settings.report_resolution(r_step)
-            .pressure_driven_analysis(0.0, anytown::min_pressure_fireflow__psi/PSIperFT*MperFT, 0.5)
+        m_ffs_settings.report_resolution(r_step)
+            .pressure_driven_analysis(0.0, anytown::min_pressure_fireflow_psi/PSIperFT*MperFT, 0.5)
             .resolution(h_step)
             .horizon(horizon);
     }
@@ -523,7 +518,7 @@ void Problem::load_other_data(
 			j
 		);
 		
-		m__exi_pipe_options = j.get<std::vector<anytown::exi_pipe_option>>();
+		m_exi_pipe_options = j.get<std::vector<anytown::exi_pipe_option>>();
 	}
 
 	if (io::key::new_pipe_opts.exists_in(settings)) {
@@ -534,7 +529,7 @@ void Problem::load_other_data(
 			j
 		);
 	
-		m__new_pipe_options = j.get<std::vector<anytown::new_pipe_option>>();
+		m_new_pipe_options = j.get<std::vector<anytown::new_pipe_option>>();
 	}
 	
 	if (io::key::tank_opts.exists_in(settings)) {
@@ -545,10 +540,10 @@ void Problem::load_other_data(
 			j
 		);
 		
-		m__tank_options = j.get<std::vector<anytown::tank_option>>();
+		m_tank_options = j.get<std::vector<anytown::tank_option>>();
 	}
 
-	if (!m__has_operations && m__formulation != Formulation::twoph_f1)
+	if (!m_has_operations && m_formulation != Formulation::twoph_f1)
 	{
 		auto operations = std::vector<double> (
 			pump_group_operations.begin(),
@@ -568,11 +563,11 @@ void Problem::load_other_data(
 		}
 
 		// Set up the operations if it doesn't need to optimize them.
-        assert(m__anytown->n_pumps() == 3);
+        assert(m_wds_base_eps->n_pumps() == 3);
         for (int i = 0; i < 3; ++i) {
             // no need to go through the pumps, I know the pattern ID
             int pattern_idx = 0;
-            int errorcode = EN_getpatternindex(m__anytown->ph(), std::to_string(i+2).c_str(), &pattern_idx);
+            int errorcode = EN_getpatternindex(m_wds_base_eps->ph(), std::to_string(i+2).c_str(), &pattern_idx);
             assert(errorcode <= 100);
 
             std::vector<double> temp(pgo_dv::size, 0.0);
@@ -580,31 +575,28 @@ void Problem::load_other_data(
                 temp[j] = operations[j] > i ? 1.0 : 0.0;
             }
 
-            errorcode = EN_setpattern(m__anytown->ph(), pattern_idx, temp.data(), temp.size());
+            errorcode = EN_setpattern(m_wds_base_eps->ph(), pattern_idx, temp.data(), temp.size());
             assert(errorcode <= 100);
         }
     }
 
 	if (io::key::max_vel.exists_in(settings)) {
-		m__max_velocity__m_per_s = settings[io::key::max_vel.as_in(settings)];
-
-		// Note that if the key doesn't exist it keeps the default value (2.0), unless
-		// it is a formulation that overwrites that...
+		m_max_velocity_m_per_s = settings[io::key::max_vel.as_in(settings)];
 	}
 
 	if (io::key::cap_cost.exists_in(settings)) {
-		m__additional_capital_cost = settings[io::key::cap_cost.as_in(settings)];
+		m_additional_capital_cost = settings[io::key::cap_cost.as_in(settings)];
 	}
 
 	if (io::key::ds_fail_sols.exists_in(settings)) {
-		m__ds_failed_sols = settings[io::key::ds_fail_sols.as_in(settings)];
+		m_ds_failed_sols = settings[io::key::ds_fail_sols.as_in(settings)];
 	}
 
 	if (io::key::ds_unsat_sols.exists_in(settings)) {
-		m__ds_unsati_sols = settings[io::key::ds_unsat_sols.as_in(settings)];
+		m_ds_unsati_sols = settings[io::key::ds_unsat_sols.as_in(settings)];
 	}
 
-	if (m__formulation == Formulation::twoph_f1) {
+	if (m_formulation == Formulation::twoph_f1) {
 		/*
 		// Prepare the internal optimization problem 
 		assert(settings.contains("Internal optimization") && settings["Internal optimization"].contains("UDA")
@@ -614,156 +606,21 @@ void Problem::load_other_data(
 		auto udpop = settings["Internal optimization"]["Population"];
 
 		// this is nasty but as of now it will work // I am not passing any info for now 
-		assert(udpop.contains(label::__report_gen_sh));
-		assert(uda.contains(label::__name) && uda[label::__name] == "nsga2");
-		m_algo = pagmo::algorithm( bevarmejo::Nsga2( Json{ {label::__report_gen_sh, udpop[label::__report_gen_sh] } } ) );
+		assert(udpop.contains(label::_report_gen_sh));
+		assert(uda.contains(label::_name) && uda[label::_name] == "nsga2");
+		m_algo = pagmo::algorithm( bevarmejo::Nsga2( Json{ {label::_report_gen_sh, udpop[label::_report_gen_sh] } } ) );
 
-		assert(udp.contains(label::__name) && udp[label::__name] == "bevarmejo::anytown::operations::f1" && udp.contains(label::__params));
-		pagmo::problem prob{ Problem(Formulation::opertns_f1, udp[label::__params], lookup_paths)};
+		assert(udp.contains(label::_name) && udp[label::_name] == "bevarmejo::anytown::operations::f1" && udp.contains(label::_params));
+		pagmo::problem prob{ Problem(Formulation::opertns_f1, udp[label::_params], lookup_paths)};
 		
-		assert(udpop.contains(label::__size));
-		m_pop = pagmo::population( prob, udpop[label::__size].get<unsigned int>()-2u ); // -2 because I will manually add the two extreme solutions (the bounds)
+		assert(udpop.contains(label::_size));
+		m_pop = pagmo::population( prob, udpop[label::_size].get<unsigned int>()-2u ); // -2 because I will manually add the two extreme solutions (the bounds)
 		m_pop.push_back(prob.get_bounds().first); // all zero operations not running 
 		m_pop.push_back(prob.get_bounds().second); // all operations running at max
 		*/
 	}
 
 } // Problem::load_other_data()
-
-//==============================================================================
-// Objective functions
-//==============================================================================
-
-//------------------------------------------------------------------------------
-// 1. Net Present Cost
-//------------------------------------------------------------------------------
-
-auto Problem::cost(const std::vector<double> &dvs) const -> double {
-
-    // Start counting from the user provided capital cost
-	double capital_cost = m__additional_capital_cost; 
-
-    auto curr_dv = dvs.begin();
-    std::size_t subnet_size = 0;
-    std::size_t gene_size = 0;
-
-	if (m__has_design) {
-		// For each dv group I need to:
-		// 1. get the gene size,
-		// 2. apply the correct cost function
-		// 3. move forwarde the curr_dv
-        
-//------------------------------------------------------------------------------
-// Existing pipes:
-        subnet_size = m__anytown->subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name).size();
-		switch (m__exi_pipes_formulation) {
-			case ExistingPipesFormulation::FarmaniEtAl2005:
-				gene_size = fep1::dv_size*subnet_size;
-				capital_cost += fep1::cost__exis_pipes(
-					*m__anytown,
-					curr_dv,
-					curr_dv+gene_size,
-					m__exi_pipe_options
-				);
-				break;
-			case ExistingPipesFormulation::Combined:
-				gene_size = fep2::dv_size*subnet_size;
-				capital_cost += fep2::cost__exis_pipes(
-					*m__anytown,
-					curr_dv,
-					curr_dv+gene_size,
-					m__exi_pipe_options
-				);
-				break;
-			default:
-				std::abort();
-		}
-		curr_dv += gene_size;
-
-//------------------------------------------------------------------------------
-// New pipes:
-		subnet_size = m__anytown->subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name).size();
-		gene_size = fnp1::dv_size*subnet_size;
-		capital_cost += fnp1::cost__new_pipes(
-			*m__anytown,
-			curr_dv,
-			curr_dv+gene_size,
-			m__new_pipe_options
-		);
-		curr_dv += gene_size;
-
-//------------------------------------------------------------------------------
-// New tanks:
-		switch (m__new_tanks_formulation) {
-			case NewTanksFormulation::Simple:
-				gene_size = fnt1::dv_size*max_n_installable_tanks;
-				capital_cost += fnt1::cost__tanks(
-					*m__anytown,
-					curr_dv,
-					curr_dv+gene_size,
-					m__tank_options,
-					m__new_pipe_options
-				);
-				break;
-			case NewTanksFormulation::FarmaniEtAl2005:
-				gene_size = fnt2::dv_size *max_n_installable_tanks;
-				capital_cost += fnt2::cost__tanks(
-					*m__anytown,
-					curr_dv,
-					curr_dv+gene_size,
-					m__tank_options,
-					m__new_pipe_options
-				);
-				break;
-			case NewTanksFormulation::LocVolRisDiamH2DRatio:
-				gene_size = fnt3::dv_size *max_n_installable_tanks;
-				capital_cost += fnt3::cost__tanks(
-					*m__anytown,
-					curr_dv,
-					curr_dv+gene_size,
-					m__tank_options,
-					m__new_pipe_options
-				);
-				break;
-			default:
-				std::abort();
-		}
-		curr_dv += gene_size;
-    }
-//------------------------------------------------------------------------------
-// Operations:
-		if (m__has_operations) {
-			gene_size = pgo_dv::size;
-			// No cost function here we will take energy later independenlty of the 
-			// fact that there is a dv or not
-			curr_dv += gene_size;
-		}
-	
-	double energy_cost_per_day = pgo_dv::cost__energy_per_day(*m__anytown);
-	double yearly_energy_cost = energy_cost_per_day * bevarmejo::k__days_ina_year;
-	double discount_rate = anytown::discount_rate;
-	double amortization_years = anytown::amortization_years;
-	if (m__formulation == Formulation::opertns_f1) {
-		// This formulation is the only one that was returning the cost per day instead
-		// of the net present cost. This is equivalent to r = 0.0 1 year, and using the day value.
-		yearly_energy_cost = energy_cost_per_day;
-		discount_rate = 0.0;
-		amortization_years = 1.0;
-	}
-
-	if (!m__metrics_filename.empty()) {
-		m__cached_metrics.capital_cost = capital_cost;
-		m__cached_metrics.energy_cost_per_day = energy_cost_per_day;
-	}
-
-	// since this function is named "cost", I return the opposite of the money I have to pay so it is positive as the word implies
-	return -bevarmejo::net_present_value(
-		capital_cost,
-		discount_rate,
-		-yearly_energy_cost,
-		amortization_years
-	);
-} // Problem::cost
 
 //==============================================================================
 // Decision variables
@@ -786,22 +643,22 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
     std::size_t subnet_size = 0;
     std::size_t gene_size = 0;
 
-    if (m__has_design) {
+    if (m_has_design) {
 //------------------------------------------------------------------------------
 // Existing pipes:
-            subnet_size = m__anytown->subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name).size();
-            switch (m__exi_pipes_formulation) {
+            subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
+            switch (m_exi_pipes_formulation) {
                 case ExistingPipesFormulation::FarmaniEtAl2005:
                     gene_size = fep1::dv_size*subnet_size;
                     gene_method = [this](
                         WDS& network, DvIterator first, DvIterator last
                     ) {
-                        fep1::apply_dv__exis_pipes(
+                        fep1::apply_dv_exis_pipes(
                             network,
-                            m__old_HW_coeffs,
+                            m_old_HW_coeffs,
                             first,
                             last,
-                            m__exi_pipe_options
+                            m_exi_pipe_options
                         );
                     };
                     break;
@@ -811,18 +668,19 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
                     gene_method = [this](
                         WDS& network, DvIterator first, DvIterator last
                     ) {
-                        fep2::apply_dv__exis_pipes(
+                        fep2::apply_dv_exis_pipes(
                             network,
-                            m__old_HW_coeffs,
+                            m_old_HW_coeffs,
                             first,
                             last,
-                            m__exi_pipe_options
+                            m_exi_pipe_options
                         );
                     };
                     break;
                 
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+                        "Implement the missing case.");
             }
 
             for (const auto& wds : water_distribution_systems()) {
@@ -832,16 +690,16 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
 
 //------------------------------------------------------------------------------
 // New pipes:
-            subnet_size = m__anytown->subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name).size();
+            subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
             gene_size = fnp1::dv_size*subnet_size;
             gene_method = [this](
                 WDS& network, DvIterator first, DvIterator last
             ) {
-                fnp1::apply_dv__new_pipes(
+                fnp1::apply_dv_new_pipes(
                     network,
                     first,
                     last,
-                    m__new_pipe_options
+                    m_new_pipe_options
                 );
             };
 
@@ -852,17 +710,17 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
 
 //------------------------------------------------------------------------------
 // New tanks:
-            switch (m__new_tanks_formulation) {
+            switch (m_new_tanks_formulation) {
                 case NewTanksFormulation::Simple:
                     gene_size = fnt1::dv_size*max_n_installable_tanks;
                     gene_method = [this](
                         WDS& network, DvIterator first, DvIterator last
                     ) {
-                        fnt1::apply_dv__tanks(
+                        fnt1::apply_dv_tanks(
                             network,
                             first,
                             last,
-                            m__tank_options
+                            m_tank_options
                         );
                     };
                     break;
@@ -872,11 +730,11 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
                     gene_method = [this](
                         WDS& network, DvIterator first, DvIterator last
                     ) {
-                        fnt2::apply_dv__tanks(
+                        fnt2::apply_dv_tanks(
                             network,
                             first,
                             last,
-                            m__new_pipe_options
+                            m_new_pipe_options
                         );
                     };
                     break;
@@ -886,18 +744,19 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
                     gene_method = [this](
                         WDS& network, DvIterator first, DvIterator last
                     ) {
-                        fnt3::apply_dv__tanks(
+                        fnt3::apply_dv_tanks(
                             network,
                             first,
                             last,
-                            m__tank_options,
-                            m__new_pipe_options
+                            m_tank_options,
+                            m_new_pipe_options
                         );
                     };
                     break;
 
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+                        "Implement the missing case.");
             }
 
             for (const auto& wds : water_distribution_systems()) {
@@ -905,23 +764,23 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
             }
             curr_dv += gene_size;
 
-            if (m__ff_anytown) {
+            if (m_wds_base_ff) {
                 // Allow fireflow simulations to use the emergency tank volume.
                 // EPANET treats minimum level and volume as independent values.
-                m__ff_anytown->cache_indices();
-                auto& temp_elems = m__ff_anytown->id_sequence(label::__temp_elems);
+                m_wds_base_ff->cache_indices();
+                auto& temp_elems = m_wds_base_ff->id_sequence(label::_temp_elems);
                 for (std::size_t i = max_n_installable_tanks; i; --i) {
                     auto tank_id = std::string("T") + std::to_string(i-1);
                     if (temp_elems.contains(tank_id)) {
-                        auto& tank = m__ff_anytown->tank(tank_id);
+                        auto& tank = m_wds_base_ff->tank(tank_id);
                         int errorcode = EN_setnodevalue(
-                            m__ff_anytown->ph(), tank.EN_index(), EN_MINLEVEL, 0.0
+                            m_wds_base_ff->ph(), tank.EN_index(), EN_MINLEVEL, 0.0
                         );
                         beme_throw_if_EN_error(errorcode, "Impossible to adjust fireflow tank.",
                             "Could not set the minimum level.", "Tank ID: ", tank_id);
 
                         errorcode = EN_setnodevalue(
-                            m__ff_anytown->ph(), tank.EN_index(), EN_MINVOLUME, 0.0
+                            m_wds_base_ff->ph(), tank.EN_index(), EN_MINVOLUME, 0.0
                         );
                         beme_throw_if_EN_error(errorcode, "Impossible to adjust fireflow tank.",
                             "Could not set the minimum volume.", "Tank ID: ", tank_id);
@@ -935,12 +794,12 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
 
 //------------------------------------------------------------------------------
 // Operations:
-    if (m__has_operations) {
+    if (m_has_operations) {
 		gene_size = pgo_dv::size;
         gene_method = [this](
             WDS& network, DvIterator first, DvIterator last
         ) {
-            pgo_dv::apply_dv__pumps(
+            pgo_dv::apply_dv_pumps(
                 network,
                 first,
                 last
@@ -948,19 +807,19 @@ void Problem::apply_dv(const std::vector<double>& dvs) const {
         };
 
         // Operations are only applied to the EPS network!
-        gene_method(*m__anytown, curr_dv, curr_dv+gene_size);
+        gene_method(*m_wds_base_eps, curr_dv, curr_dv+gene_size);
 		curr_dv += gene_size;
 	}
 
 } // Problem::apply_dv
 
 /* LEGACY CODE FROM twoph
-if(m__formulation == Formulation::twoph_f1)
+if(m_formulation == Formulation::twoph_f1)
 {
     // Forward these changes also to the internal optimization problem
     auto udp = m_pop.get_problem().extract<bevarmejo::anytown::Problem>();
     assert(udp != nullptr);
-    udp->m__anytown = this->m__anytown;
+    udp->m_anytown = this->m_anytown;
 
     // I need to force the re-evaluation of the current solutions in the population
     // So I create a "new population", that has the same elements of the previous one,
@@ -989,7 +848,7 @@ if(m__formulation == Formulation::twoph_f1)
     
     // To calculate the reliability index, since I lost the results in the internal optimization
     // I have to apply the selected pattern to the network and run the simulation again. 
-    apply_dv__pumps(*m__anytown, m_pop.get_x().at(idx.front()));
+    apply_dv_pumps(*m_anytown, m_pop.get_x().at(idx.front()));
     return;	
 }
 */
@@ -1007,21 +866,21 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
     std::size_t subnet_size = 0;
     std::size_t gene_size = 0;
 
-    if (m__has_design) {
+    if (m_has_design) {
 //------------------------------------------------------------------------------
 // Existing pipes:
-            subnet_size = m__anytown->subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name).size();
-            switch (m__exi_pipes_formulation) {
+            subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
+            switch (m_exi_pipes_formulation) {
                 case ExistingPipesFormulation::FarmaniEtAl2005:
                     gene_size = fep1::dv_size*subnet_size;
                     gene_method = [this](
                         WDS& network, DvIterator first, DvIterator last
                     ) {
-                        fep1::reset_dv__exis_pipes(
+                        fep1::reset_dv_exis_pipes(
                             network,
                             first,
                             last,
-                            m__old_HW_coeffs
+                            m_old_HW_coeffs
                         );
                     };
                     break;
@@ -1031,17 +890,18 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
                     gene_method = [this](
                         WDS& network, DvIterator first, DvIterator last
                     ) {
-                        fep2::reset_dv__exis_pipes(
+                        fep2::reset_dv_exis_pipes(
                             network,
                             first,
                             last,
-                            m__old_HW_coeffs
+                            m_old_HW_coeffs
                         );
                     };
                     break;
 
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+                        "Implement the missing case.");
             }
 
             for (const auto& wds : water_distribution_systems()) {
@@ -1051,12 +911,12 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
 
 //------------------------------------------------------------------------------
 // New pipes:
-            subnet_size = m__anytown->subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name).size();
+            subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
             gene_size = fnp1::dv_size*subnet_size;
             gene_method = [](
                 WDS& network, DvIterator first, DvIterator last
             ) {
-                fnp1::reset_dv__new_pipes(network, first, last);
+                fnp1::reset_dv_new_pipes(network, first, last);
             };
 
             for (const auto& wds : water_distribution_systems()) {
@@ -1066,13 +926,13 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
 
 //------------------------------------------------------------------------------
 // New tanks:
-            switch (m__new_tanks_formulation) {
+            switch (m_new_tanks_formulation) {
                 case NewTanksFormulation::Simple:
                     gene_size = fnt1::dv_size*max_n_installable_tanks;
                     gene_method = [](
                         WDS& network, DvIterator first, DvIterator last
                     ) {
-                        fnt1::reset_dv__tanks(network, first, last);
+                        fnt1::reset_dv_tanks(network, first, last);
                     };
                     break;
 
@@ -1081,7 +941,7 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
                     gene_method = [](
                         WDS& network, DvIterator first, DvIterator last
                     ) {
-                        fnt2::reset_dv__tanks(network, first, last);
+                        fnt2::reset_dv_tanks(network, first, last);
                     };
                     break;
 
@@ -1090,12 +950,13 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
                     gene_method = [](
                         WDS& network, DvIterator first, DvIterator last
                     ) {
-                        fnt3::reset_dv__tanks(network, first, last);
+                        fnt3::reset_dv_tanks(network, first, last);
                     };
                     break;
 
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+                        "Implement the missing case.");
             }
 
             for (const auto& wds : water_distribution_systems()) {
@@ -1106,16 +967,16 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
 
 //------------------------------------------------------------------------------
 // Operations:
-    if (m__has_operations) {
+    if (m_has_operations) {
 		gene_size = pgo_dv::size;
         gene_method = [](
             WDS& network, DvIterator first, DvIterator last
         ) {
-            pgo_dv::reset_dv__pumps(network, first, last);
+            pgo_dv::reset_dv_pumps(network, first, last);
         };
 
         // Operations are only reset on the EPS network.
-        gene_method(*m__anytown, curr_dv, curr_dv+gene_size);
+        gene_method(*m_wds_base_eps, curr_dv, curr_dv+gene_size);
 		curr_dv += gene_size;
 	}
 } // Problem::reset_dv
@@ -1123,11 +984,11 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
 auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
     auto mask = std::vector<bool>();
 
-    if (m__has_design) {
+    if (m_has_design) {
         // Existing pipes
-        std::size_t subnet_size = m__anytown->subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name).size();
+        std::size_t subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
         for (std::size_t i = 0; i < subnet_size; ++i) {
-            switch (m__exi_pipes_formulation)
+            switch (m_exi_pipes_formulation)
             {
                 case ExistingPipesFormulation::FarmaniEtAl2005:
                     mask.insert(mask.end(),
@@ -1142,12 +1003,13 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
                     );
                     break;
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+                        "Implement the missing case.");
             }
         }
 
         // New pipes
-        subnet_size = m__anytown->subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name).size();
+        subnet_size = m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
         for (std::size_t i = 0; i < subnet_size; ++i) {
             mask.insert(mask.end(),
                 fnp1::dv_continous_mask.begin(),
@@ -1157,7 +1019,7 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
 
         // New tanks
         for (std::size_t i = 0; i < max_n_installable_tanks; ++i) {
-            switch (m__new_tanks_formulation)
+            switch (m_new_tanks_formulation)
             {
                 case NewTanksFormulation::Simple:
                     mask.insert(mask.end(),
@@ -1178,12 +1040,13 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
                     );
                     break;
                 default:
-                    std::abort();
+                    beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+                        "Implement the missing case.");
             }
         }
     }
 
-    if (m__has_operations) {
+    if (m_has_operations) {
         mask.insert(mask.end(),
             pgo_dv::is_continous_mask.begin(),
             pgo_dv::is_continous_mask.end()
@@ -1194,9 +1057,9 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
 }
 
 auto Problem::water_distribution_systems() const -> std::vector<std::shared_ptr<WDS>> {
-    std::vector<std::shared_ptr<WDS>> nets{m__anytown};
-    if (m__ff_anytown) {
-        nets.push_back(m__ff_anytown);
+    std::vector<std::shared_ptr<WDS>> nets{m_wds_base_eps};
+    if (m_wds_base_ff) {
+        nets.push_back(m_wds_base_ff);
     }
     return nets;
 }
@@ -1209,6 +1072,141 @@ auto Problem::water_distribution_systems() const -> std::vector<std::shared_ptr<
 // 1. Net Present Cost
 //------------------------------------------------------------------------------
 
+auto fc1::of_cost(
+	const std::vector<double> &dvs,
+	const Problem& prob
+) -> double {
+
+    // Start counting from the user provided capital cost
+	double capital_cost = prob.m_additional_capital_cost; 
+
+    auto curr_dv = dvs.begin();
+    std::size_t subnet_size = 0;
+    std::size_t gene_size = 0;
+
+	if (prob.m_has_design) {
+		// For each dv group I need to:
+		// 1. get the gene size,
+		// 2. apply the correct cost function
+		// 3. move forwarde the curr_dv
+        
+//------------------------------------------------------------------------------
+// Existing pipes:
+        subnet_size = prob.m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name).size();
+		switch (prob.m_exi_pipes_formulation) {
+			case ExistingPipesFormulation::FarmaniEtAl2005:
+				gene_size = fep1::dv_size*subnet_size;
+				capital_cost += fep1::cost_exis_pipes(
+					*(prob.m_wds_base_eps),
+					curr_dv,
+					curr_dv+gene_size,
+					prob.m_exi_pipe_options
+				);
+				break;
+			case ExistingPipesFormulation::Combined:
+				gene_size = fep2::dv_size*subnet_size;
+				capital_cost += fep2::cost_exis_pipes(
+					*(prob.m_wds_base_eps),
+					curr_dv,
+					curr_dv+gene_size,
+					prob.m_exi_pipe_options
+				);
+				break;
+			default:
+                beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+					"Implement it.!"
+				);
+		}
+		curr_dv += gene_size;
+
+//------------------------------------------------------------------------------
+// New pipes:
+		subnet_size = prob.m_wds_base_eps->subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name).size();
+		gene_size = fnp1::dv_size*subnet_size;
+		capital_cost += fnp1::cost_new_pipes(
+			*(prob.m_wds_base_eps),
+			curr_dv,
+			curr_dv+gene_size,
+			prob.m_new_pipe_options
+		);
+		curr_dv += gene_size;
+
+//------------------------------------------------------------------------------
+// New tanks:
+		switch (prob.m_new_tanks_formulation) {
+			case NewTanksFormulation::Simple:
+				gene_size = fnt1::dv_size*max_n_installable_tanks;
+				capital_cost += fnt1::cost_tanks(
+					*(prob.m_wds_base_eps),
+					curr_dv,
+					curr_dv+gene_size,
+					prob.m_tank_options,
+					prob.m_new_pipe_options
+				);
+				break;
+			case NewTanksFormulation::FarmaniEtAl2005:
+				gene_size = fnt2::dv_size *max_n_installable_tanks;
+				capital_cost += fnt2::cost_tanks(
+					*(prob.m_wds_base_eps),
+					curr_dv,
+					curr_dv+gene_size,
+					prob.m_tank_options,
+					prob.m_new_pipe_options
+				);
+				break;
+			case NewTanksFormulation::LocVolRisDiamH2DRatio:
+				gene_size = fnt3::dv_size *max_n_installable_tanks;
+				capital_cost += fnt3::cost_tanks(
+					*(prob.m_wds_base_eps),
+					curr_dv,
+					curr_dv+gene_size,
+					prob.m_tank_options,
+					prob.m_new_pipe_options
+				);
+				break;
+			default:
+				beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+					"Implement it.!"
+				);
+		}
+		curr_dv += gene_size;
+    } // if has_design
+
+//------------------------------------------------------------------------------
+// Operations:
+	if (prob.m_has_operations) {
+		gene_size = pgo_dv::size;
+		// No cost function here we will take energy later independenlty of the 
+		// fact that there is a dv or not
+		curr_dv += gene_size;
+	}
+	
+	double energy_cost_per_day = pgo_dv::cost_energy_per_day(*(prob.m_wds_base_eps));
+	double yearly_energy_cost = energy_cost_per_day * bevarmejo::k_days_ina_year;
+	double discount_rate = anytown::discount_rate;
+	double amortization_years = anytown::amortization_years;
+	if (prob.m_formulation == Formulation::opertns_f1) {
+		// This formulation is the only one that was returning the cost per day instead
+		// of the net present cost. This is equivalent to r = 0.0 1 year, and using the day value.
+		yearly_energy_cost = energy_cost_per_day;
+		discount_rate = 0.0;
+		amortization_years = 1.0;
+	}
+
+	if (prob.should_save_metrics()) {
+		prob.m_cached_metrics.capital_cost = capital_cost;
+		prob.m_cached_metrics.energy_cost_per_day = energy_cost_per_day;
+	}
+
+	// since this function is named "cost", I return the opposite of the money I have to pay so it is positive as the word implies
+	return -bevarmejo::net_present_value(
+		capital_cost,
+		discount_rate,
+		-yearly_energy_cost,
+		amortization_years
+	);
+} // Problem::cost
+
 //------------------------------------------------------------------------------
 // 2. Reliability
 //------------------------------------------------------------------------------
@@ -1219,11 +1217,11 @@ auto Problem::water_distribution_systems() const -> std::vector<std::shared_ptr<
 
 auto mean_todini_resilience_index(
     const WDS& anytown,
-    const double min_pressure__m
+    const double min_pressure_m
 ) -> double {
     const auto ir_daily = resilience_index_from_min_pressure(
         anytown,
-        min_pressure__m
+        min_pressure_m
     );
 
 	if (ir_daily.back().first == 0) {
@@ -1235,7 +1233,7 @@ auto mean_todini_resilience_index(
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 // ReliabilityObjectiveFunctionFormulation: "TodRelIdxCombined"
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
-//bevarmejo::anytown::min_pressure__psi*MperFT/PSIperFT
+//bevarmejo::anytown::min_pressure_psi*MperFT/PSIperFT
 auto _hierarchical_part_a(
     const sim::solvers::epanet::HydSimResults& eps_sim_res,
     const std::size_t discrete_steps_failed_solutions
@@ -1276,14 +1274,14 @@ auto _hierarchical_part_a(
 
 auto _hierarchical_part_b(
     const WDS& anytown,
-    const double min_pressure__m,
-    const double max_velocity__m_per_s,
+    const double min_pressure_m,
+    const double max_velocity_m_per_s,
     const std::size_t discrete_steps_unsati_solutions
 ) -> double {
     
      const auto normdeficit_daily = pressure_deficiency(
         anytown,
-        min_pressure__m,
+        min_pressure_m,
         /*relative=*/ true
     );
     const auto pressure_violation = normdeficit_daily.back().first == 0 ? 
@@ -1300,8 +1298,8 @@ auto _hierarchical_part_b(
             }
         }
     }
-    double velocity_violation = (observed_max_velocity <= max_velocity__m_per_s) ?
-        0.0 : (observed_max_velocity - max_velocity__m_per_s) / max_velocity__m_per_s;
+    double velocity_violation = (observed_max_velocity <= max_velocity_m_per_s) ?
+        0.0 : (observed_max_velocity - max_velocity_m_per_s) / max_velocity_m_per_s;
 
     // We must do the average of the violations because we want it to be at 0 when both are at 0.
     auto total_violation = (pressure_violation+velocity_violation) / 2.0;
@@ -1314,8 +1312,8 @@ auto _hierarchical(
     const sim::solvers::epanet::HydSimResults& eps_sim_res,
     const std::size_t discrete_steps_failed_solutions,
     const WDS& anytown,
-    const double min_pressure__m,
-    const double max_velocity__m_per_s,
+    const double min_pressure_m,
+    const double max_velocity_m_per_s,
     const std::size_t discrete_steps_unsati_solutions
 ) -> double {
 
@@ -1330,15 +1328,15 @@ auto _hierarchical(
 
     value = _hierarchical_part_b(
         anytown,
-        min_pressure__m,
-        max_velocity__m_per_s,
+        min_pressure_m,
+        max_velocity_m_per_s,
         discrete_steps_unsati_solutions
     );
 
     return value;
 } // _hierarchical
 
-auto fr1::of__reliability(
+auto fr1::of_reliability(
 	const WDS &anytown
 ) -> double
 {
@@ -1346,7 +1344,7 @@ auto fr1::of__reliability(
 	double value = 0.0;
 
 	// Resilience index 
-	const auto ir_daily = resilience_index_from_min_pressure(anytown, bevarmejo::anytown::min_pressure__psi*MperFT/PSIperFT);
+	const auto ir_daily = resilience_index_from_min_pressure(anytown, bevarmejo::anytown::min_pressure_psi*MperFT/PSIperFT);
 	
 	unsigned long t_prec = 0;
 	double ir_prec = 0.0;
@@ -1376,14 +1374,14 @@ auto fr1::of__reliability(
 	if (value >= 0.0) { // I consider invalid solutions (0.0) and solutions with negative reliability ???
 		// reset reliability, forget about this
 		value = 0.0;
-		const auto normdeficit_daily = pressure_deficiency(anytown, bevarmejo::anytown::min_pressure__psi*MperFT/PSIperFT, /*relative=*/ true);
+		const auto normdeficit_daily = pressure_deficiency(anytown, bevarmejo::anytown::min_pressure_psi*MperFT/PSIperFT, /*relative=*/ true);
 		// just accumulate through the day, no need to average it out
 		for (const auto& [t, deficit] : normdeficit_daily) {
 			value += deficit;
 		}
 	}
 	else {
-		const auto normdeficit_daily = pressure_deficiency(anytown, bevarmejo::anytown::min_pressure__psi*MperFT/PSIperFT, /*relative=*/ true);
+		const auto normdeficit_daily = pressure_deficiency(anytown, bevarmejo::anytown::min_pressure_psi*MperFT/PSIperFT, /*relative=*/ true);
 		t_prec = 0;
 		double pdef_prec = 0.0;
 		double mean_norm_daily_deficit = 0.0;
@@ -1399,7 +1397,7 @@ auto fr1::of__reliability(
 
 		/*if (mean_norm_daily_deficit < 1.0 ) {
 			// Tanks constraint
-			double tank_cnstr = tanks_operational_levels_use(m__anytown->tanks());
+			double tank_cnstr = tanks_operational_levels_use(m_anytown->tanks());
 			fitv[1] *= (1-tank_cnstr); // tank constraint is 0.0 when I satisfy the tank constraints, and since it is between 0 and 1 I can use it as a weight.
 		}*/
 	}
@@ -1425,10 +1423,10 @@ auto fr1::of__reliability(
 //    Todini Reliability index integrated through time.
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 
-auto fr2::of__reliability(
+auto fr2::of_reliability(
 	const WDS& anytown,
 	const bevarmejo::sim::solvers::epanet::HydSimResults& res,
-	double max_velocity__m_per_s,
+	double max_velocity_m_per_s,
     std::size_t discrete_steps_failed_solutions,
     std::size_t discrete_steps_unsati_solutions
 ) -> double
@@ -1437,8 +1435,8 @@ auto fr2::of__reliability(
         res,
         discrete_steps_failed_solutions,
         anytown,
-        anytown::min_pressure__psi*MperFT/PSIperFT,
-        max_velocity__m_per_s,
+        anytown::min_pressure_psi*MperFT/PSIperFT,
+        max_velocity_m_per_s,
         discrete_steps_unsati_solutions
     );
 
@@ -1448,7 +1446,7 @@ auto fr2::of__reliability(
 
     return - mean_todini_resilience_index(
         anytown,
-        anytown::min_pressure__psi*MperFT/PSIperFT
+        anytown::min_pressure_psi*MperFT/PSIperFT
     );
 }
 
@@ -1473,10 +1471,10 @@ auto mean_mre(
     return mre.integrate_forward() / mre.back().first;
 }
 
-auto fr3::of__reliability(
+auto fr3::of_reliability(
     WDS& anytown,
     const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
-    const double max_velocity__m_per_s,
+    const double max_velocity_m_per_s,
     const std::size_t discrete_steps_failed_solutions,
     const std::size_t discrete_steps_unsati_solutions,
 	const sim::solvers::epanet::HydSimSettings& mr_sim_settings
@@ -1485,8 +1483,8 @@ auto fr3::of__reliability(
         eps_sim_res,
         discrete_steps_failed_solutions,
         anytown,
-        anytown::min_pressure__psi*MperFT/PSIperFT,
-        max_velocity__m_per_s,
+        anytown::min_pressure_psi*MperFT/PSIperFT,
+        max_velocity_m_per_s,
         discrete_steps_unsati_solutions
     );
 
@@ -1546,7 +1544,7 @@ auto mean_fireflow_undelivered_demand(
         // Add a constand demand equal to the required fire flow.
         // I don't have the interface to add the demand to my class yet.
         int errorcode = EN_adddemand(ph, junc.EN_index(),
-            ff_test.flow__gpm, "", "beme_fireflow");
+            ff_test.flow_gpm, "", "beme_fireflow");
 
         // 2. --------------------
         const auto results = sim::solvers::epanet::solve_hydraulics(
@@ -1558,13 +1556,13 @@ auto mean_fireflow_undelivered_demand(
 		
 	        auto out_file = fsys::current_path()/fsys::path(
                 a_base_inp_filename + 
-                bemeio::other::sep__beme_filenames +
+                bemeio::other::sep_beme_filenames +
                 orig_filename_stem +
-                bemeio::other::sep__beme_filenames +
+                bemeio::other::sep_beme_filenames +
                 "FF-" + std::string(ff_test.junction_name) + 
-                bemeio::other::sep__beme_filenames +
+                bemeio::other::sep_beme_filenames +
                 "0" +
-                bemeio::other::ext__inp
+                bemeio::other::ext_inp
             );
 
             int errco = EN_saveinpfile(a_ff_anytown.ph(), out_file.string().c_str());
@@ -1602,11 +1600,11 @@ auto mean_fireflow_undelivered_demand(
     return ff_rel;
 }
 
-auto fr4::of__reliability(
+auto fr4::of_reliability(
     const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
     const std::size_t discrete_steps_failed_solutions,
     const WDS& anytown,
-    const double max_velocity__m_per_s,
+    const double max_velocity_m_per_s,
     const std::size_t discrete_steps_unsati_solutions,
     WDS& ff_wds,
     sim::solvers::epanet::HydSimSettings ff_sim_settings,
@@ -1617,8 +1615,8 @@ auto fr4::of__reliability(
         eps_sim_res,
         discrete_steps_failed_solutions,
         anytown,
-        anytown::min_pressure__psi*MperFT/PSIperFT,
-        max_velocity__m_per_s,
+        anytown::min_pressure_psi*MperFT/PSIperFT,
+        max_velocity_m_per_s,
         discrete_steps_unsati_solutions
     );
 
@@ -1645,7 +1643,7 @@ auto fr4::of__reliability(
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 // ExistingPipesFormulation: "FarmaniEtAl2005"
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
-auto fep1::bounds__exis_pipes(
+auto fep1::bounds_exis_pipes(
 	InputOrderedRegistryView<WDS::Pipe> exis_pipes,
 	const std::vector<bevarmejo::anytown::exi_pipe_option> &pipes_alt_costs
 ) -> std::pair<std::vector<double>, std::vector<double>>
@@ -1672,7 +1670,7 @@ auto fep1::bounds__exis_pipes(
 	return std::make_pair(lb, ub);
 }
 
-void fep1::apply_dv__exis_pipes(
+void fep1::apply_dv_exis_pipes(
 	WDS& anyt_wds,
 	std::unordered_map<std::string, double> &old_HW_coeffs,
 	std::vector<double>::const_iterator start_dv,
@@ -1680,7 +1678,7 @@ void fep1::apply_dv__exis_pipes(
 	const std::vector<bevarmejo::anytown::exi_pipe_option> &pipes_alt_costs)
 {
 	auto curr_dv = start_dv;
-	for (auto&& [id, pipe] : anyt_wds.subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name))
+	for (auto&& [id, pipe] : anyt_wds.subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name))
 	{
 		std::size_t action_type = *curr_dv++;
 		std::size_t alt_option = *curr_dv++;
@@ -1708,7 +1706,7 @@ void fep1::apply_dv__exis_pipes(
 		else if (action_type == 2) // duplicate
 		{
 #ifdef DEBUGSIM
-			bemeio::stream_out(std::cout, "Duplicated pipe ", id, " with diam ", pipes_alt_costs.at(alt_option).diameter__in, "in (", pipes_alt_costs.at(alt_option).diameter__in*MperFT/12, " mm)\n");
+			bemeio::stream_out(std::cout, "Duplicated pipe ", id, " with diam ", pipes_alt_costs.at(alt_option).diameter_in, "in (", pipes_alt_costs.at(alt_option).diameter_in*MperFT/12, " mm)\n");
 #endif
 			// Ideally I would just need to modify my network object and then
 			// this changed would be refelected automatically on the EPANET 
@@ -1734,11 +1732,11 @@ void fep1::apply_dv__exis_pipes(
 			assert(errorcode <= 100);
 			
 			// change the new pipe properties:
-			// 1. diameter =  row dvs[i*2+1] column diameter of m__pipes_alt_costs
+			// 1. diameter =  row dvs[i*2+1] column diameter of m_pipes_alt_costs
 			// 2. roughness = coeff_HV_new
 			// 3. length  = value of link_idx
-			double diameter__in = pipes_alt_costs.at(alt_option).diameter__in;
-			errorcode = EN_setlinkvalue(anyt_wds.ph(), dup_pipe_idx, EN_DIAMETER, diameter__in);
+			double diameter_in = pipes_alt_costs.at(alt_option).diameter_in;
+			errorcode = EN_setlinkvalue(anyt_wds.ph(), dup_pipe_idx, EN_DIAMETER, diameter_in);
 			assert(errorcode <= 100);
 			// errorcode = EN_setlinkvalue(anyt_wds.ph(), dup_pipe_idx, EN_ROUGHNESS, coeff_HW_new);
 			// assert(errorcode <= 100);
@@ -1751,9 +1749,9 @@ void fep1::apply_dv__exis_pipes(
 			// DUPLICATE on my network object
 			auto& new_pipe = anyt_wds.duplicate<WDS::Pipe>(id, dup_pipe_id);
 			anyt_wds.cache_indices();
-			anyt_wds.id_sequence(label::__temp_elems).push_back(dup_pipe_id);
+			anyt_wds.id_sequence(label::_temp_elems).push_back(dup_pipe_id);
 
-			new_pipe.diameter(pipes_alt_costs.at(alt_option).diameter__in*MperFT/12*1000);
+			new_pipe.diameter(pipes_alt_costs.at(alt_option).diameter_in*MperFT/12*1000);
 			new_pipe.roughness(bevarmejo::anytown::coeff_HW_new);
 		}
 	}
@@ -1761,7 +1759,7 @@ void fep1::apply_dv__exis_pipes(
 	return;
 }
 
-auto fep1::cost__exis_pipes(
+auto fep1::cost_exis_pipes(
 	const WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
@@ -1771,7 +1769,7 @@ auto fep1::cost__exis_pipes(
 	double capital_cost = 0.0;
 
 	auto curr_dv = start_dv;
-	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name))
+	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name))
 	{
 		std::size_t action_type = *curr_dv++;
 		std::size_t alt_option = *curr_dv++;
@@ -1779,7 +1777,7 @@ auto fep1::cost__exis_pipes(
 		if (action_type == 0) // no action
 			continue;
 		
-		bool city = anytown.id_sequence(city_pipes__subnet_name).contains(id);
+		bool city = anytown.id_sequence(city_pipes_subnet_name).contains(id);
 		double pipe_cost_per_ft = 0.0;
 
 		if (action_type == 1) // clean
@@ -1789,23 +1787,23 @@ auto fep1::cost__exis_pipes(
 			double pipe_diam = pipe.diameter().value();
 			auto it = std::find_if(pipes_alt_costs.begin(), pipes_alt_costs.end(), 
 				[&pipe_diam](const auto& pac) { 
-					return std::abs(pac.diameter__in*MperFT/12*1000 - pipe_diam) < 0.0001; 
+					return std::abs(pac.diameter_in*MperFT/12*1000 - pipe_diam) < 0.0001; 
 				});
 
 			// Check I actually found it 
 			assert(it != pipes_alt_costs.end());
 
 			if (city)
-				pipe_cost_per_ft = it->cost_clean_city__per_ft;
+				pipe_cost_per_ft = it->cost_clean_city_per_ft;
 			else
-				pipe_cost_per_ft = it->cost_clean_resi__per_ft;
+				pipe_cost_per_ft = it->cost_clean_resi_per_ft;
 		}
 		else // if (action_type == 2) // duplicate
 		{
 			if (city) 
-				pipe_cost_per_ft = pipes_alt_costs.at(alt_option).cost_dup_city__per_ft;
+				pipe_cost_per_ft = pipes_alt_costs.at(alt_option).cost_dup_city_per_ft;
 			else
-				pipe_cost_per_ft = pipes_alt_costs.at(alt_option).cost_dup_resi__per_ft;
+				pipe_cost_per_ft = pipes_alt_costs.at(alt_option).cost_dup_resi_per_ft;
 		} 
 
 		capital_cost += pipe_cost_per_ft/MperFT * pipe.length().value(); 
@@ -1816,14 +1814,14 @@ auto fep1::cost__exis_pipes(
 	return capital_cost;
 }
 
-void fep1::reset_dv__exis_pipes(
+void fep1::reset_dv_exis_pipes(
 	WDS &anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
 	const std::unordered_map<std::string, double> &old_HW_coeffs)
 {
 	auto curr_dv = start_dv;
-	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name))
+	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name))
 	{	
 		std::size_t action_type = *curr_dv++;
 		std::size_t alt_option = *curr_dv++;
@@ -1850,7 +1848,7 @@ void fep1::reset_dv__exis_pipes(
 			int errorcode = EN_deletelink(anytown.ph(), anytown.pipe(dup_pipe_id).EN_index(), EN_UNCONDITIONAL);
 			assert(errorcode <= 100);
 
-			anytown.id_sequence(label::__temp_elems).erase(dup_pipe_id);
+			anytown.id_sequence(label::_temp_elems).erase(dup_pipe_id);
 			anytown.uninstall_pipe(dup_pipe_id);
 			anytown.cache_indices();
 		}
@@ -1864,7 +1862,7 @@ void fep1::reset_dv__exis_pipes(
 // ExistingPipesFormulation: "Combined"
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 
-auto fep2::bounds__exis_pipes(
+auto fep2::bounds_exis_pipes(
 	InputOrderedRegistryView<WDS::Pipe> exis_pipes,
 	const std::vector<bevarmejo::anytown::exi_pipe_option> &pipes_alt_costs
 ) -> std::pair<std::vector<double>, std::vector<double>>
@@ -1883,7 +1881,7 @@ auto fep2::bounds__exis_pipes(
 	return std::make_pair(std::vector<double>(dv_size, 0), std::vector<double>(dv_size, n_actions-1));
 }
 
-void fep2::apply_dv__exis_pipes(
+void fep2::apply_dv_exis_pipes(
 	WDS& anyt_wds,
 	std::unordered_map<std::string, double> &old_HW_coeffs,
 	std::vector<double>::const_iterator start_dv,
@@ -1892,7 +1890,7 @@ void fep2::apply_dv__exis_pipes(
 {
 	auto curr_dv = start_dv;
 
-	for (auto&& [id, pipe] : anyt_wds.subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name))
+	for (auto&& [id, pipe] : anyt_wds.subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name))
 	{
 		std::size_t dv = *curr_dv++;
 		std::size_t alt_option = dv-2; // -2 because the first two options are no action and clean
@@ -1920,7 +1918,7 @@ void fep2::apply_dv__exis_pipes(
 		else //  dv >= 2 // duplicate
 		{
 #ifdef DEBUGSIM
-			bemeio::stream_out(std::cout, "Duplicated pipe ", id, " with diam ", pipes_alt_costs.at(alt_option).diameter__in, "in (", pipes_alt_costs.at(alt_option).diameter__in*MperFT/12, " mm)\n");
+			bemeio::stream_out(std::cout, "Duplicated pipe ", id, " with diam ", pipes_alt_costs.at(alt_option).diameter_in, "in (", pipes_alt_costs.at(alt_option).diameter_in*MperFT/12, " mm)\n");
 #endif
 			// DUPLICATE on EPANET project
 			// retrieve the old property of the already existing pipe
@@ -1940,11 +1938,11 @@ void fep2::apply_dv__exis_pipes(
 			assert(errorcode <= 100);
 			
 			// change the new pipe properties:
-			// 1. diameter =  row dvs[i]-2 column diameter of m__pipes_alt_costs
+			// 1. diameter =  row dvs[i]-2 column diameter of m_pipes_alt_costs
 			// 2. roughness = coeff_HV_new
 			// 3. length  = value of link_idx
-			double diameter__in = pipes_alt_costs.at(alt_option).diameter__in;
-			errorcode = EN_setlinkvalue(anyt_wds.ph(), dup_pipe_idx, EN_DIAMETER, diameter__in);
+			double diameter_in = pipes_alt_costs.at(alt_option).diameter_in;
+			errorcode = EN_setlinkvalue(anyt_wds.ph(), dup_pipe_idx, EN_DIAMETER, diameter_in);
 			assert(errorcode <= 100);
 			// errorcode = EN_setlinkvalue(anyt_wds.ph(), dup_pipe_idx, EN_ROUGHNESS, coeff_HW_new);
 			// assert(errorcode <= 100);
@@ -1958,9 +1956,9 @@ void fep2::apply_dv__exis_pipes(
 			// DUPLICATE on my network object
 			auto& new_pipe = anyt_wds.duplicate<WDS::Pipe>(id, new_link_id);
 			anyt_wds.cache_indices();
-			anyt_wds.id_sequence(label::__temp_elems).push_back(new_link_id);
+			anyt_wds.id_sequence(label::_temp_elems).push_back(new_link_id);
 
-			new_pipe.diameter(pipes_alt_costs.at(alt_option).diameter__in*MperFT/12*1000);
+			new_pipe.diameter(pipes_alt_costs.at(alt_option).diameter_in*MperFT/12*1000);
 			new_pipe.roughness(bevarmejo::anytown::coeff_HW_new);
 		}
 	}
@@ -1968,7 +1966,7 @@ void fep2::apply_dv__exis_pipes(
 	return;
 }
 
-auto fep2::cost__exis_pipes(
+auto fep2::cost_exis_pipes(
 	const WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
@@ -1978,7 +1976,7 @@ auto fep2::cost__exis_pipes(
 	double capital_cost = 0.0;
 	
 	auto curr_dv = start_dv;
-	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name))
+	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name))
 	{
 		std::size_t action_type = *curr_dv++;
 		std::size_t alt_option = action_type-2; // -2 because the first two options are no action and clean
@@ -1986,7 +1984,7 @@ auto fep2::cost__exis_pipes(
 		if (action_type == 0) // no action
 			continue;
 
-		bool city = anytown.id_sequence(city_pipes__subnet_name).contains(id);
+		bool city = anytown.id_sequence(city_pipes_subnet_name).contains(id);
 		double pipe_cost_per_ft = 0.0;
 
 		if (action_type == 1) // clean
@@ -1994,22 +1992,22 @@ auto fep2::cost__exis_pipes(
 			double pipe_diam = pipe.diameter().value();
 			auto it = std::find_if(pipes_alt_costs.begin(), pipes_alt_costs.end(), 
 				[&pipe_diam](const auto& pac) { 
-					return std::abs(pac.diameter__in*MperFT/12*1000 - pipe_diam) < 0.0001; 
+					return std::abs(pac.diameter_in*MperFT/12*1000 - pipe_diam) < 0.0001; 
 				});
 
 			assert(it != pipes_alt_costs.end());
 				
 			if (city)
-				pipe_cost_per_ft = it->cost_clean_city__per_ft;
+				pipe_cost_per_ft = it->cost_clean_city_per_ft;
 			else
-				pipe_cost_per_ft = it->cost_clean_resi__per_ft;
+				pipe_cost_per_ft = it->cost_clean_resi_per_ft;
 		}
 		else // if (dv >= 2) duplicate
 		{
 			if (city) 
-				pipe_cost_per_ft = pipes_alt_costs.at(alt_option).cost_dup_city__per_ft;
+				pipe_cost_per_ft = pipes_alt_costs.at(alt_option).cost_dup_city_per_ft;
 			else
-				pipe_cost_per_ft = pipes_alt_costs.at(alt_option).cost_dup_resi__per_ft;
+				pipe_cost_per_ft = pipes_alt_costs.at(alt_option).cost_dup_resi_per_ft;
 		} 
 
 		capital_cost += pipe_cost_per_ft/MperFT * pipe.length().value(); 
@@ -2019,14 +2017,14 @@ auto fep2::cost__exis_pipes(
 	return capital_cost;
 }
 
-void fep2::reset_dv__exis_pipes(
+void fep2::reset_dv_exis_pipes(
 	WDS &anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
 	const std::unordered_map<std::string, double> &old_HW_coeffs)
 {
 	auto curr_dv = start_dv;
-	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name))
+	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name))
 	{
 		std::size_t dv = *curr_dv++;
 		std::size_t alt_option = dv-2; // -2 because the first two options are no action and clean
@@ -2053,7 +2051,7 @@ void fep2::reset_dv__exis_pipes(
 			int errorcode = EN_deletelink(anytown.ph(), anytown.pipe(dup_pipe_id).EN_index(), EN_UNCONDITIONAL);
 			assert(errorcode <= 100);
 
-			anytown.id_sequence(label::__temp_elems).erase(dup_pipe_id);
+			anytown.id_sequence(label::_temp_elems).erase(dup_pipe_id);
 			anytown.uninstall_pipe(dup_pipe_id);
 			anytown.cache_indices();
 		}
@@ -2071,7 +2069,7 @@ void fep2::reset_dv__exis_pipes(
 // NewPipesFormulation: "Default"
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 
-auto fnp1::bounds__new_pipes(
+auto fnp1::bounds_new_pipes(
 	InputOrderedRegistryView<WDS::Pipe> new_pipes,
 	const std::vector<bevarmejo::anytown::new_pipe_option> &pipes_alt_costs
 ) -> std::pair<std::vector<double>, std::vector<double>>
@@ -2091,7 +2089,7 @@ auto fnp1::bounds__new_pipes(
     return std::make_pair(lb, ub);
 }
 
-void fnp1::apply_dv__new_pipes(
+void fnp1::apply_dv_new_pipes(
 	WDS &anyt_wds,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
@@ -2099,18 +2097,18 @@ void fnp1::apply_dv__new_pipes(
 {
     auto curr_dv = start_dv;
 
-	for (auto&& [id, pipe] : anyt_wds.subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name))
+	for (auto&& [id, pipe] : anyt_wds.subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name))
 	{
 		std::size_t alt_option = *curr_dv++;	
 
-		double diameter__in = pipes_alt_costs.at(alt_option).diameter__in;
-		int errorcode = EN_setlinkvalue(anyt_wds.ph(), pipe.EN_index(), EN_DIAMETER, diameter__in);
+		double diameter_in = pipes_alt_costs.at(alt_option).diameter_in;
+		int errorcode = EN_setlinkvalue(anyt_wds.ph(), pipe.EN_index(), EN_DIAMETER, diameter_in);
 		assert(errorcode <= 100);
 
-		pipe.diameter(diameter__in*MperFT/12*1000); //save in mm
+		pipe.diameter(diameter_in*MperFT/12*1000); //save in mm
 
 #ifdef DEBUGSIM
-		std::cout << "New pipe with ID " << id << " installed with diam of " << diameter__in << " in (" <<diameter__in*MperFT/12*1000 <<" mm)\n";
+		std::cout << "New pipe with ID " << id << " installed with diam of " << diameter_in << " in (" <<diameter_in*MperFT/12*1000 <<" mm)\n";
 #endif
 	}
 
@@ -2118,7 +2116,7 @@ void fnp1::apply_dv__new_pipes(
 	return;
 }
 
-auto fnp1::cost__new_pipes(
+auto fnp1::cost_new_pipes(
 	const WDS &anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
@@ -2130,11 +2128,11 @@ auto fnp1::cost__new_pipes(
 	double capital_cost = 0.0;
 	
 	auto curr_dv = start_dv;
-	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name))
+	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name))
 	{
 		std::size_t alt_option = *curr_dv++;
 		
-		double pipe_cost_per_ft = pipes_alt_costs.at(alt_option).cost__per_ft;
+		double pipe_cost_per_ft = pipes_alt_costs.at(alt_option).cost_per_ft;
 		capital_cost += pipe_cost_per_ft/MperFT * pipe.length().value();
 	}
 
@@ -2142,18 +2140,18 @@ auto fnp1::cost__new_pipes(
 	return capital_cost;
 }
 
-void fnp1::reset_dv__new_pipes(
+void fnp1::reset_dv_new_pipes(
 	WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv)
 {
 	auto curr_dv = start_dv;
-	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name))
+	for (auto&& [id, pipe] : anytown.subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name))
 	{
-		int errorcode = EN_setlinkvalue(anytown.ph(), pipe.EN_index(), EN_DIAMETER, bevarmejo::anytown::nonexisting_pipe_diam__ft);
+		int errorcode = EN_setlinkvalue(anytown.ph(), pipe.EN_index(), EN_DIAMETER, bevarmejo::anytown::nonexisting_pipe_diam_ft);
 		assert(errorcode <= 100);
 
-		pipe.diameter(bevarmejo::anytown::nonexisting_pipe_diam__ft); // it's ok also in ft because its' super small small
+		pipe.diameter(bevarmejo::anytown::nonexisting_pipe_diam_ft); // it's ok also in ft because its' super small small
 	}
 }
 
@@ -2165,7 +2163,7 @@ void fnp1::reset_dv__new_pipes(
 // NewTanksFormulation: "Simple"
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 
-auto fnt1::bounds__tanks(
+auto fnt1::bounds_tanks(
 	InputOrderedRegistryView<WDS::Junction> tank_locs,
 	const std::vector<bevarmejo::anytown::tank_option> &tank_option
 ) -> std::pair<std::vector<double>, std::vector<double>>
@@ -2193,7 +2191,7 @@ auto fnt1::bounds__tanks(
 	return std::make_pair(lb, ub);
 }
 
-auto fnt1::apply_dv__tanks(
+auto fnt1::apply_dv_tanks(
 	WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
@@ -2223,8 +2221,8 @@ auto fnt1::apply_dv__tanks(
 		auto&& [junction_id, junction] = *(anytown.subnetwork_with_order<WDS::Junction>("possible_tank_locations").begin() + new_tank_loc_shift);
 
 		// I should create a new tank at that position and with that volume
-		double tank_volume_gal = tank_option.at(tank_vol_option).volume__gal;
-		double tank_volume_m3 = tank_volume_gal * bevarmejo::k__m3_per_gal;
+		double tank_volume_gal = tank_option.at(tank_vol_option).volume_gal;
+		double tank_volume_m3 = tank_volume_gal * bevarmejo::k_m3_per_gal;
 		
 		auto new_tank_id = std::string("T")+std::to_string(i);
 		auto& new_tank = anytown.insert_tank(new_tank_id);
@@ -2239,11 +2237,11 @@ auto fnt1::apply_dv__tanks(
 		new_tank.min_level(orig_tank.min_level().value());
 		new_tank.min_volume(orig_tank.min_volume().value());
 		new_tank.x_coord(junction.x_coord());
-		new_tank.y_coord(junction.y_coord()+bevarmejo::anytown::riser_length__ft);
+		new_tank.y_coord(junction.y_coord()+bevarmejo::anytown::riser_length_ft);
 		
 		// We assume d = h for a cilindrical tank, thus V = \pi d^2 /4 * h = \pi d^3 / 4
 		// given that this is a fixed value we could actually have it as a parameter to reduce computational expenses. 
-		double diam_m = std::pow(tank_volume_m3*4.0/k__pi, 1.0/3.0); // TODO: fix based on whatever ratio I want
+		double diam_m = std::pow(tank_volume_m3*4.0/k_pi, 1.0/3.0); // TODO: fix based on whatever ratio I want
 		new_tank.diameter(diam_m);
 		double max_lev = diam_m;
 		new_tank.max_level(max_lev);
@@ -2274,7 +2272,7 @@ auto fnt1::apply_dv__tanks(
 		auto& riser = anytown.install_pipe(riser_id, junction_id, new_tank_id);
 
 		riser.diameter(16.0*MperFT/12*1000);
-		riser.length(bevarmejo::anytown::riser_length__ft*MperFT);
+		riser.length(bevarmejo::anytown::riser_length_ft*MperFT);
 		riser.roughness(bevarmejo::anytown::coeff_HW_new);
 
 		// do it again in EPANET
@@ -2283,7 +2281,7 @@ auto fnt1::apply_dv__tanks(
 		assert(errco <= 100);
 
 		errco = EN_setpipedata(anytown.ph(), riser_idx,
-			bevarmejo::anytown::riser_length__ft,
+			bevarmejo::anytown::riser_length_ft,
 			16.0,
 			bevarmejo::anytown::coeff_HW_new,
 			0.0
@@ -2294,8 +2292,8 @@ auto fnt1::apply_dv__tanks(
 		assert(riser.EN_index() != 0 && riser.EN_index() == riser_idx);
 
 		// add them to the "TBR" net and the already installed tanks
-		anytown.id_sequence(label::__temp_elems).push_back(new_tank_id);
-		anytown.id_sequence(label::__temp_elems).push_back(riser_id);
+		anytown.id_sequence(label::_temp_elems).push_back(new_tank_id);
+		anytown.id_sequence(label::_temp_elems).push_back(riser_id);
 		already_installed_tanks.insert(new_tank_loc_shift);
 #ifdef DEBUGSIM
 		bemeio::stream_out(std::cout, "Installed tank at node ", junction_id, 
@@ -2311,7 +2309,7 @@ auto fnt1::apply_dv__tanks(
 	return;
 }
 
-auto fnt1::cost__tanks(
+auto fnt1::cost_tanks(
 	const WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
@@ -2340,7 +2338,7 @@ auto fnt1::cost__tanks(
 		double tank_cost = tank_option.at(tank_vol_option).cost;
 		capital_cost += tank_cost;
 		
-		capital_cost += pipes_alt_costs.at(5).cost__per_ft*bevarmejo::anytown::riser_length__ft;
+		capital_cost += pipes_alt_costs.at(5).cost_per_ft*bevarmejo::anytown::riser_length_ft;
 
 		already_installed_tanks.insert(new_tank_loc_shift);
 	}
@@ -2349,7 +2347,7 @@ auto fnt1::cost__tanks(
 	return capital_cost;
 }
 
-void fnt1::reset_dv__tanks(
+void fnt1::reset_dv_tanks(
 	WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv)
@@ -2375,8 +2373,8 @@ void fnt1::reset_dv__tanks(
 		int errorcode = EN_deletenode(anytown.ph(), anytown.tank(new_tank_id).EN_index(), EN_UNCONDITIONAL);
 		assert(errorcode <= 100);
 
-		anytown.id_sequence(label::__temp_elems).erase(new_tank_id);
-		anytown.id_sequence(label::__temp_elems).erase(riser_id);
+		anytown.id_sequence(label::_temp_elems).erase(new_tank_id);
+		anytown.id_sequence(label::_temp_elems).erase(riser_id);
 		anytown.remove_tank(new_tank_id);
 		anytown.cache_indices();
 
@@ -2391,7 +2389,7 @@ void fnt1::reset_dv__tanks(
 // NewTanksFormulation: "FarmaniEtAl2005"
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 
-auto fnt2::bounds__tanks(
+auto fnt2::bounds_tanks(
 	InputOrderedRegistryView<WDS::Junction> tank_locs,
 	const std::vector<bevarmejo::anytown::tank_option> &tank_options,
 	const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipe_options
@@ -2419,23 +2417,23 @@ auto fnt2::bounds__tanks(
 		lb[1+j] = 0.0;
 		ub[1+j] = n_tpl-1;
 		// diameter
-		lb[2+j] = fnt2::tank_diam_lb__m;
-		ub[2+j] = fnt2::tank_diam_ub__m;
+		lb[2+j] = fnt2::tank_diam_lb_m;
+		ub[2+j] = fnt2::tank_diam_ub_m;
 		// overflow elev
-		lb[3+j] = fnt2::tank_hmax_lb__m;
-		ub[3+j] = fnt2::tank_hmax_ub__m;
+		lb[3+j] = fnt2::tank_hmax_lb_m;
+		ub[3+j] = fnt2::tank_hmax_ub_m;
 		// min elev 
-		lb[4+j] = fnt2::tank_hmin_lb__m;
-		ub[4+j] = fnt2::tank_hmin_ub__m;
+		lb[4+j] = fnt2::tank_hmin_lb_m;
+		ub[4+j] = fnt2::tank_hmin_ub_m;
 		// safety level
-		lb[5+j] = fnt2::tank_safetyl_lb__m;
-		ub[5+j] = fnt2::tank_safetyl_ub__m;
+		lb[5+j] = fnt2::tank_safetyl_lb_m;
+		ub[5+j] = fnt2::tank_safetyl_ub_m;
 	}
 
 	return std::make_pair(std::move(lb), std::move(ub));
 }
 
-auto fnt2::apply_dv__tanks(
+auto fnt2::apply_dv_tanks(
 	WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
@@ -2460,17 +2458,17 @@ auto fnt2::apply_dv__tanks(
 	{
 		std::size_t riser_dv = *curr_dv++;
 		std::size_t new_tank_loc_shift = *curr_dv++;
-		double tank_diam__m = *curr_dv++;
-		double tank_hmax__m = *curr_dv++;
-		double tank_hmin__m = *curr_dv++;
-		double tank_safetyl__m = *curr_dv++;
+		double tank_diam_m = *curr_dv++;
+		double tank_hmax_m = *curr_dv++;
+		double tank_hmin_m = *curr_dv++;
+		double tank_safetyl_m = *curr_dv++;
 		// Hmax, Hmin are in m from the zero of the z axis. So compareable with the head.
 		// hsafety is a relative measure in meters.
 		// They are connected from this relationship:
-		// Elevation = tank_hmin__m - tank_safetyl__m
-		// Min level = tank_safetyl__m (because this starts from the elevation)
-		// Tank operational height = tank_hmax__m-tank_hmin__m
-		// Max level = tank_safetyl__m + tank op height
+		// Elevation = tank_hmin_m - tank_safetyl_m
+		// Min level = tank_safetyl_m (because this starts from the elevation)
+		// Tank operational height = tank_hmax_m-tank_hmin_m
+		// Max level = tank_safetyl_m + tank op height
 
 		// We install a tank if the riser option is not 0 (do nothing) and we haven't installed a tank in that location already (so we can't find it in the container)
 		bool install_tank = (riser_dv != 0 && already_installed_tanks.find(new_tank_loc_shift) == already_installed_tanks.end());
@@ -2489,21 +2487,21 @@ auto fnt2::apply_dv__tanks(
 		auto new_tank_id = std::string("T")+std::to_string(i);
 		auto& new_tank = anytown.insert_tank(new_tank_id);
 
-		new_tank.elevation(tank_hmin__m-tank_safetyl__m);
-		new_tank.initial_level(tank_safetyl__m);
-		new_tank.min_level(tank_safetyl__m);
-		double min_vol = k__pi*tank_diam__m*tank_diam__m/4.0*new_tank.min_level().value();
+		new_tank.elevation(tank_hmin_m-tank_safetyl_m);
+		new_tank.initial_level(tank_safetyl_m);
+		new_tank.min_level(tank_safetyl_m);
+		double min_vol = k_pi*tank_diam_m*tank_diam_m/4.0*new_tank.min_level().value();
 		new_tank.min_volume(min_vol);
 		new_tank.x_coord(junction.x_coord());
-		new_tank.y_coord(junction.y_coord()+bevarmejo::anytown::riser_length__ft);
-		new_tank.diameter(tank_diam__m);
-		double operational_tank_height = tank_hmax__m-tank_hmin__m;
-		// Since tank_hmax__lb < tank_hmin__ub, it could happen that the tank is ill formed.
+		new_tank.y_coord(junction.y_coord()+bevarmejo::anytown::riser_length_ft);
+		new_tank.diameter(tank_diam_m);
+		double operational_tank_height = tank_hmax_m-tank_hmin_m;
+		// Since tank_hmax_lb < tank_hmin_ub, it could happen that the tank is ill formed.
 		if (operational_tank_height < 0)
 		{
-			operational_tank_height = fnt2::tank_hmax_ub__m-tank_hmin__m;
+			operational_tank_height = fnt2::tank_hmax_ub_m-tank_hmin_m;
 		}
-		new_tank.max_level(operational_tank_height+tank_safetyl__m);
+		new_tank.max_level(operational_tank_height+tank_safetyl_m);
 
 		// do it again in EPANET
 		int new_tank_idx = 0; 
@@ -2528,9 +2526,9 @@ auto fnt2::apply_dv__tanks(
 
 		auto& riser = anytown.install_pipe(riser_id, junction_id, new_tank_id);
 		
-		double riser_diam__mm = new_pipes_options.at(riser_dv-1).diameter__in*MperFT/12*1000;
-		riser.diameter(riser_diam__mm);
-		riser.length(bevarmejo::anytown::riser_length__ft*MperFT);
+		double riser_diam_mm = new_pipes_options.at(riser_dv-1).diameter_in*MperFT/12*1000;
+		riser.diameter(riser_diam_mm);
+		riser.length(bevarmejo::anytown::riser_length_ft*MperFT);
 		riser.roughness(bevarmejo::anytown::coeff_HW_new);
 
 		// do it again in EPANET
@@ -2539,8 +2537,8 @@ auto fnt2::apply_dv__tanks(
 		assert(errco <= 100);
 
 		errco = EN_setpipedata(anytown.ph(), riser_idx,
-			bevarmejo::anytown::riser_length__ft,
-			new_pipes_options.at(riser_dv-1).diameter__in,
+			bevarmejo::anytown::riser_length_ft,
+			new_pipes_options.at(riser_dv-1).diameter_in,
 			bevarmejo::anytown::coeff_HW_new,
 			0.0
 		);
@@ -2550,8 +2548,8 @@ auto fnt2::apply_dv__tanks(
 		assert(riser.EN_index() != 0 && riser.EN_index() == riser_idx);
 
 		// add them to the "TBR" net and the already installed tanks
-		anytown.id_sequence(label::__temp_elems).push_back(new_tank_id);
-		anytown.id_sequence(label::__temp_elems).push_back(riser_id);
+		anytown.id_sequence(label::_temp_elems).push_back(new_tank_id);
+		anytown.id_sequence(label::_temp_elems).push_back(riser_id);
 		already_installed_tanks.insert(new_tank_loc_shift);
 #ifdef DEBUGSIM
 		bemeio::stream_out(std::cout, "Installed tank at node ", junction_id, 
@@ -2559,7 +2557,7 @@ auto fnt2::apply_dv__tanks(
 		" Elev ", new_tank.elevation(),
 		" Min level ", new_tank.min_level().value(),
 		" Max lev ", new_tank.max_level().value(),
-		" Diam ", tank_diam__m, "\n");
+		" Diam ", tank_diam_m, "\n");
 #endif
 	}
 
@@ -2567,7 +2565,7 @@ auto fnt2::apply_dv__tanks(
 	return;
 }
 
-auto fnt2::cost__tanks(
+auto fnt2::cost_tanks(
 	const WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
@@ -2581,7 +2579,7 @@ auto fnt2::cost__tanks(
 	// Simply look for the installed tanks and figure out how much they cost
 
 	double capital_cost = 0.0;
-	auto& temp_elems = anytown.id_sequence(label::__temp_elems);
+	auto& temp_elems = anytown.id_sequence(label::_temp_elems);
 
 	for (std::size_t i = bevarmejo::anytown::max_n_installable_tanks; i; --i)
 	{
@@ -2593,58 +2591,58 @@ auto fnt2::cost__tanks(
 		{
 			// To compute the cost I need the volume of the tank and the diameter of the riser.
 			// Then, I use this to get the cost out of tank options and new_pipe_options
-			double vol__gal = anytown.tank(new_tank_id).max_volume().value() / bevarmejo::k__m3_per_gal;
+			double vol_gal = anytown.tank(new_tank_id).max_volume().value() / bevarmejo::k_m3_per_gal;
 
 			// I need to interpolate it on the tank_options...
 			// I should make sure it is in crescent order by volume
 			// Extrapolate using boundary slopes for values outside the range.
 			// Use linear interpolation between nearest two points.
 
-			auto interp = [](const tank_option& a, const tank_option& b, double vol__gal) {
-				double delta_vol = b.volume__gal - a.volume__gal;
+			auto interp = [](const tank_option& a, const tank_option& b, double vol_gal) {
+				double delta_vol = b.volume_gal - a.volume_gal;
 				if (delta_vol == 0.0) return (a.cost + b.cost) / 2.0; // avoid div-by-zero
-				double t = (vol__gal - a.volume__gal) / delta_vol;
+				double t = (vol_gal - a.volume_gal) / delta_vol;
 				return a.cost + t * (b.cost - a.cost);
 			};
 
-			if (vol__gal < tank_options.front().volume__gal)
+			if (vol_gal < tank_options.front().volume_gal)
 			{
-				capital_cost += interp(tank_options[0], tank_options[1], vol__gal);
+				capital_cost += interp(tank_options[0], tank_options[1], vol_gal);
 			}
-			else if (vol__gal > tank_options.back().volume__gal)
+			else if (vol_gal > tank_options.back().volume_gal)
 			{
 				auto last = tank_options.size() - 1;
-				capital_cost += interp(tank_options[last-1], tank_options[last], vol__gal);
+				capital_cost += interp(tank_options[last-1], tank_options[last], vol_gal);
 			}
 			else
 			{
 				auto it = std::lower_bound(
-					tank_options.begin(), tank_options.end(), vol__gal,
+					tank_options.begin(), tank_options.end(), vol_gal,
 					[](const tank_option& t, double v) {
-						return t.volume__gal < v;
+						return t.volume_gal < v;
 					});
 			
-				capital_cost += interp(*(it - 1), *it, vol__gal);
+				capital_cost += interp(*(it - 1), *it, vol_gal);
 			}
 			
 			// The riser diameter is defined by the first decison variable (once you removed the do-nothing option)
 			std::size_t pos = 0 + t*fnt2::dv_size;
 			std::size_t riser_diam_option_idx = *(start_dv+pos)-1.0;
 
-			capital_cost += new_pipes_options.at(riser_diam_option_idx).cost__per_ft*bevarmejo::anytown::riser_length__ft;
+			capital_cost += new_pipes_options.at(riser_diam_option_idx).cost_per_ft*bevarmejo::anytown::riser_length_ft;
 		}
 	}
 
 	return capital_cost;
 }
 
-auto fnt2::reset_dv__tanks(
+auto fnt2::reset_dv_tanks(
 	WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv
 ) -> void
 {
-	auto& temp_elems = anytown.id_sequence(label::__temp_elems);
+	auto& temp_elems = anytown.id_sequence(label::_temp_elems);
 	for (std::size_t i = max_n_installable_tanks; i; --i)
 	{
 		auto new_tank_id = std::string("T")+std::to_string(i-1);
@@ -2668,7 +2666,7 @@ auto fnt2::reset_dv__tanks(
 // NewTanksFormulation: "LocVolRisDiamH2DRatio"
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 
-auto anytown::fnt3::bounds__tanks(
+auto anytown::fnt3::bounds_tanks(
     InputOrderedRegistryView<WDS::Junction> tank_locs,
     const std::vector<bevarmejo::anytown::tank_option> &tank_options,
     const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipe_options
@@ -2684,7 +2682,7 @@ auto anytown::fnt3::bounds__tanks(
 		auto j = i*anytown::fnt3::dv_size;
 		// Tanks location index + do nothing option
 		lb[0+j] = 0.0;
-		ub[0+j] = anytown::pos_tank_loc__el_names.size();
+		ub[0+j] = anytown::pos_tank_loc_el_names.size();
 		// Tanks volume index
 		lb[1+j] = 0.0;
 		ub[1+j] = tank_options.size()-1;
@@ -2693,13 +2691,13 @@ auto anytown::fnt3::bounds__tanks(
 		ub[2+j] = new_pipe_options.size()-1;
 		// Heigh-to-diameter ratio index
 		lb[3+j] = 0;
-		ub[3+j] = anytown::fnt3::h2d_ratio__steps;
+		ub[3+j] = anytown::fnt3::h2d_ratio_steps;
 	}
 
 	return std::make_pair(std::move(lb), std::move(ub));
 }
 
-auto anytown::fnt3::apply_dv__tanks(
+auto anytown::fnt3::apply_dv_tanks(
 	WDS& a_anytown_sys,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
@@ -2731,7 +2729,7 @@ auto anytown::fnt3::apply_dv__tanks(
 
         // This tells you if and where you would like to insall the tank
 		bool install_tank = (tank_loc_dv != 0 );
-        std::size_t tank_loc_shift = install_tank ? tank_loc_dv-1 : anytown::pos_tank_loc__el_names.size();
+        std::size_t tank_loc_shift = install_tank ? tank_loc_dv-1 : anytown::pos_tank_loc_el_names.size();
         // However, you need to adjust for already installed tanks
         install_tank = install_tank && (already_installed_tanks.find(tank_loc_shift) == already_installed_tanks.end());
 
@@ -2748,24 +2746,24 @@ auto anytown::fnt3::apply_dv__tanks(
         
         // Elevation is completely defined from the elevation of the node/hunction where it is installed
         // plus the fixed riser length
-        auto&& [junction_id, junction] = *(a_anytown_sys.subnetwork_with_order<WDS::Junction>(bevarmejo::anytown::pos_tank_loc__subnet_name).begin() + tank_loc_shift);
-        double elev__m = junction.elevation() + bevarmejo::anytown::riser_length__ft*MperFT;
+        auto&& [junction_id, junction] = *(a_anytown_sys.subnetwork_with_order<WDS::Junction>(bevarmejo::anytown::pos_tank_loc_subnet_name).begin() + tank_loc_shift);
+        double elev_m = junction.elevation() + bevarmejo::anytown::riser_length_ft*MperFT;
 
         // The volume is selected from the dvs and together with the ratio we can
         // calculate the diameter and height.
-		double vol__m3 = tank_options.at(tank_vol_opt_idx).volume__gal* bevarmejo::k__m3_per_gal;
+		double vol_m3 = tank_options.at(tank_vol_opt_idx).volume_gal* bevarmejo::k_m3_per_gal;
         // We assume h = a*d for a cilindrical tank, thus V = \pi d^2 /4 * h =  \pi d^3 /4 * a
         // a is the height-to-diameter ratio
-        double h2d_ratio = anytown::fnt3::h2d_ratio__min + h2d_ratio_opt_idx*anytown::fnt3::hd2_ratio__step;
+        double h2d_ratio = anytown::fnt3::h2d_ratio_min + h2d_ratio_opt_idx*anytown::fnt3::hd2_ratio_step;
 
-		double diam__m = std::pow(vol__m3*4.0/k__pi/h2d_ratio, 1.0/3.0);
-        double height__m = h2d_ratio * diam__m;
-        double top_lev__m = elev__m+height__m;
+		double diam_m = std::pow(vol_m3*4.0/k_pi/h2d_ratio, 1.0/3.0);
+        double height_m = h2d_ratio * diam_m;
+        double top_lev_m = elev_m+height_m;
 
         // Operational levels are fixed by the water utility. However, we need to
         // make sure that they are between the physical levels of the tank.
-        double min_ope_lev__m = bevarmejo::anytown::min_w_level_tank__ft*MperFT; // Min ope level in absolute m from the ground
-        double max_ope_lev__m = bevarmejo::anytown::max_w_level_tank__ft*MperFT; // Max ope level in absolute m from the ground
+        double min_ope_lev_m = bevarmejo::anytown::min_w_level_tank_ft*MperFT; // Min ope level in absolute m from the ground
+        double max_ope_lev_m = bevarmejo::anytown::max_w_level_tank_ft*MperFT; // Max ope level in absolute m from the ground
 
         // Fix ope levels to make sure that they are both not above the top_level
 
@@ -2775,7 +2773,7 @@ auto anytown::fnt3::apply_dv__tanks(
 
         if (strict_ope_levels)
         {
-            if ((min_ope_lev__m >= top_lev__m || max_ope_lev__m > top_lev__m))
+            if ((min_ope_lev_m >= top_lev_m || max_ope_lev_m > top_lev_m))
             {
 #ifdef DEBUGSIM
 			bemeio::stream_out(std::cout, "No action for tank T"+std::to_string(i)+" because out of operational levels boundaries.\n");
@@ -2785,30 +2783,30 @@ auto anytown::fnt3::apply_dv__tanks(
         }
         else
         {
-            if (min_ope_lev__m >= top_lev__m)
+            if (min_ope_lev_m >= top_lev_m)
             {
-                min_ope_lev__m = elev__m + height__m*0.2857142857; // Where the 0.28... is the ratio in the original tanks...
-                max_ope_lev__m = top_lev__m;
+                min_ope_lev_m = elev_m + height_m*0.2857142857; // Where the 0.28... is the ratio in the original tanks...
+                max_ope_lev_m = top_lev_m;
             }
-            else if (max_ope_lev__m > top_lev__m )
+            else if (max_ope_lev_m > top_lev_m )
             {
-                max_ope_lev__m = top_lev__m;
+                max_ope_lev_m = top_lev_m;
             }
         }
         
 		auto new_tank_id = std::string("T")+std::to_string(i);
 		auto& new_tank = a_anytown_sys.insert_tank(new_tank_id);
 
-        new_tank.elevation(elev__m);
-        new_tank.diameter(diam__m);
-        new_tank.min_volume(k__pi*diam__m*diam__m/4.0*(min_ope_lev__m-elev__m));
+        new_tank.elevation(elev_m);
+        new_tank.diameter(diam_m);
+        new_tank.min_volume(k_pi*diam_m*diam_m/4.0*(min_ope_lev_m-elev_m));
 
-        new_tank.min_level(min_ope_lev__m-elev__m);
-        new_tank.max_level(max_ope_lev__m-elev__m);
-        new_tank.initial_level(min_ope_lev__m-elev__m);
+        new_tank.min_level(min_ope_lev_m-elev_m);
+        new_tank.max_level(max_ope_lev_m-elev_m);
+        new_tank.initial_level(min_ope_lev_m-elev_m);
         
         new_tank.x_coord(junction.x_coord());
-		new_tank.y_coord(junction.y_coord()+bevarmejo::anytown::riser_length__ft);
+		new_tank.y_coord(junction.y_coord()+bevarmejo::anytown::riser_length_ft);
 
         // do it again in EPANET
         int new_tank_idx = 0; 
@@ -2833,9 +2831,9 @@ auto anytown::fnt3::apply_dv__tanks(
 
 		auto& riser = a_anytown_sys.install_pipe(riser_id, junction_id, new_tank_id);
 		
-		double riser_diam__mm = new_pipes_options.at(riser_diam_opt_idx).diameter__in*MperFT/12*1000;
-		riser.diameter(riser_diam__mm);
-		riser.length(bevarmejo::anytown::riser_length__ft*MperFT);
+		double riser_diam_mm = new_pipes_options.at(riser_diam_opt_idx).diameter_in*MperFT/12*1000;
+		riser.diameter(riser_diam_mm);
+		riser.length(bevarmejo::anytown::riser_length_ft*MperFT);
 		riser.roughness(bevarmejo::anytown::coeff_HW_new);
 
 		// do it again in EPANET
@@ -2844,8 +2842,8 @@ auto anytown::fnt3::apply_dv__tanks(
 		assert(errco <= 100);
 
 		errco = EN_setpipedata(a_anytown_sys.ph(), riser_idx,
-			bevarmejo::anytown::riser_length__ft,
-			new_pipes_options.at(riser_diam_opt_idx).diameter__in,
+			bevarmejo::anytown::riser_length_ft,
+			new_pipes_options.at(riser_diam_opt_idx).diameter_in,
 			bevarmejo::anytown::coeff_HW_new,
 			0.0
 		);
@@ -2855,16 +2853,16 @@ auto anytown::fnt3::apply_dv__tanks(
 		assert(riser.EN_index() != 0 && riser.EN_index() == riser_idx);
 
 		// add them to the "TBR" net and the already installed tanks
-		a_anytown_sys.id_sequence(label::__temp_elems).push_back(new_tank_id);
-		a_anytown_sys.id_sequence(label::__temp_elems).push_back(riser_id);
+		a_anytown_sys.id_sequence(label::_temp_elems).push_back(new_tank_id);
+		a_anytown_sys.id_sequence(label::_temp_elems).push_back(riser_id);
 		already_installed_tanks.insert(tank_loc_shift);
 #ifdef DEBUGSIM
 		bemeio::stream_out(std::cout, "Installed tank at node ", junction_id, 
-		" with volume ", tank_options.at(tank_vol_opt_idx).volume__gal, " gal(", vol__m3, " m^3)", 
+		" with volume ", tank_options.at(tank_vol_opt_idx).volume_gal, " gal(", vol_m3, " m^3)", 
 		" Elev ", new_tank.elevation(),
 		" Min level ", new_tank.min_level().value(),
 		" Max lev ", new_tank.max_level().value(),
-		" Diam ", diam__m, "\n");
+		" Diam ", diam_m, "\n");
 #endif
     }
 
@@ -2872,7 +2870,7 @@ auto anytown::fnt3::apply_dv__tanks(
 	return;
 }
 
-auto anytown::fnt3::cost__tanks(
+auto anytown::fnt3::cost_tanks(
     const WDS& anytown,
     std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
@@ -2901,20 +2899,20 @@ auto anytown::fnt3::cost__tanks(
 
 		capital_cost += tank_options.at(tank_vol_opt_idx).cost;
 		
-		capital_cost += new_pipes_options.at(riser_diam_opt_idx).cost__per_ft*bevarmejo::anytown::riser_length__ft;
+		capital_cost += new_pipes_options.at(riser_diam_opt_idx).cost_per_ft*bevarmejo::anytown::riser_length_ft;
 	}
 
 	assert(curr_dv == end_dv);
 	return capital_cost;
 }
 
-auto anytown::fnt3::reset_dv__tanks(
+auto anytown::fnt3::reset_dv_tanks(
     WDS& a_anytown_sys,
     std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv
 ) -> void
 {
-    auto& temp_elems = a_anytown_sys.id_sequence(label::__temp_elems);
+    auto& temp_elems = a_anytown_sys.id_sequence(label::_temp_elems);
 	for (std::size_t i = max_n_installable_tanks; i; --i)
 	{
 		auto new_tank_id = std::string("T")+std::to_string(i-1);
@@ -2938,7 +2936,7 @@ auto anytown::fnt3::reset_dv__tanks(
 // Pumps
 //------------------------------------------------------------------------------
 
-auto pgo_dv::bounds__pumps(
+auto pgo_dv::bounds_pumps(
 	InputExcludingRegistryView<WDS::Pump> pumps
 ) -> std::pair<std::vector<double>, std::vector<double>>
 {
@@ -2956,7 +2954,7 @@ auto pgo_dv::bounds__pumps(
 	return std::make_pair(lb, ub);
 }
 
-void pgo_dv::apply_dv__pumps(
+void pgo_dv::apply_dv_pumps(
 	WDS& anyt_wds,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv)
@@ -2989,7 +2987,7 @@ void pgo_dv::apply_dv__pumps(
 	return;
 }
 
-auto pgo_dv::cost__energy_per_day(
+auto pgo_dv::cost_energy_per_day(
 	const WDS &anytown
 ) -> double
 {
@@ -3001,7 +2999,7 @@ auto pgo_dv::cost__energy_per_day(
 		// at time t, I should multiply the instant energy at t until t+1, or with this single for loop shift by one all indeces
 		for (const auto& [t, power_kW] : pump.instant_energy() )
 		{
-			total_ene_cost_per_day += power_kW_prec * (t - t_prec)/bevarmejo::k__sec_per_hour * bevarmejo::anytown::energy_cost__kWh ; 
+			total_ene_cost_per_day += power_kW_prec * (t - t_prec)/bevarmejo::k_sec_per_hour * bevarmejo::anytown::energy_cost_kWh ; 
 			t_prec = t;
 			power_kW_prec = power_kW;
 		}
@@ -3009,7 +3007,7 @@ auto pgo_dv::cost__energy_per_day(
 	return total_ene_cost_per_day;
 }
 
-void pgo_dv::reset_dv__pumps(
+void pgo_dv::reset_dv_pumps(
 	WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv)
@@ -3028,7 +3026,7 @@ void pgo_dv::reset_dv__pumps(
 //------------------------------------------------------------------------------
 
 auto Problem::get_nobj() const -> std::vector<double>::size_type {
-    if (m__formulation == Formulation::systol_ar) {
+    if (m_formulation == Formulation::systol_ar) {
         return 4ul;
     }
 
@@ -3057,30 +3055,30 @@ auto Problem::fitness(
 
     // First thing first reconvert back from the pagmo ordering to the beme one.
     // Then, we can apply the dvs to the object.
-	const auto dvs = m__dv_adapter.from_pagmo_to_beme(pagmo_dv);
+	const auto dvs = adapter().from_pagmo_to_beme(pagmo_dv);
 
     apply_dv(dvs);
 
     const auto eps_results = sim::solvers::epanet::solve_hydraulics(
-        *m__anytown,
-        m__eps_settings
+        *m_wds_base_eps,
+        m_eps_settings
     );
 
-    if (!m__inp_base_filename.empty()) {
-		auto orig_filename_stem = fsys::path(m__anytown_filename).stem().string();
+    if (should_save_inp()) {
+		auto orig_filename_stem = fsys::path(m_wds_base_eps_filename).stem().string();
 		
 		auto out_file = fsys::current_path()/fsys::path(
-			m__inp_base_filename + 
-			bemeio::other::sep__beme_filenames +
+			inp_base_filename() +
+			bemeio::other::sep_beme_filenames +
 			orig_filename_stem +
-			bemeio::other::sep__beme_filenames +
+			bemeio::other::sep_beme_filenames +
 			"EPS" +
-			bemeio::other::sep__beme_filenames +
+			bemeio::other::sep_beme_filenames +
 			"0" +
-			bemeio::other::ext__inp
+			bemeio::other::ext_inp
 		);
 
-		int errco = EN_saveinpfile(this->m__anytown->ph(), out_file.string().c_str());
+		int errco = EN_saveinpfile(this->m_wds_base_eps->ph(), out_file.string().c_str());
 		assert(errco <= 100);
 
 		bevarmejo::io::stream_out(std::cout,
@@ -3098,86 +3096,87 @@ auto Problem::fitness(
 	}
 
     // First objective is always cost for all formulations.
-	fitv[0] = cost(dvs);
+	fitv[0] = fc1::of_cost(dvs, *this);
 	
-	// Second objective is the of__reliability, based on the formulation
-	switch (m__reliability_obj_func_formulation) {
+	// Second objective is the of_reliability, based on the formulation
+	switch (m_reliability_obj_func_formulation) {
 
     case ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined:
-        fitv[1] = fr1::of__reliability(*m__anytown);
+        fitv[1] = fr1::of_reliability(*m_wds_base_eps);
         break;
 
     case ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical:
-        fitv[1] = fr2::of__reliability(
-            *m__anytown,
+        fitv[1] = fr2::of_reliability(
+            *m_wds_base_eps,
             eps_results,
-            m__max_velocity__m_per_s,
-            m__ds_failed_sols,
-            m__ds_unsati_sols
+            m_max_velocity_m_per_s,
+            m_ds_failed_sols,
+            m_ds_unsati_sols
         );
         break;
 
     case ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical: 
-        fitv[1] = fr3::of__reliability(
-            *m__anytown,
+        fitv[1] = fr3::of_reliability(
+            *m_wds_base_eps,
             eps_results,
-            m__max_velocity__m_per_s,
-            m__ds_failed_sols,
-            m__ds_unsati_sols,
-			m__mrsim__settings
+            m_max_velocity_m_per_s,
+            m_ds_failed_sols,
+            m_ds_unsati_sols,
+			m_mrs_settings
         );
         break;
     
     case ReliabilityObjectiveFunctionFormulation::FireUndDemHierarchical: {
-        fitv[1] = fr4::of__reliability(
+        fitv[1] = fr4::of_reliability(
             eps_results,
-            m__ds_failed_sols,
-            *m__anytown,
-            m__max_velocity__m_per_s,
-            m__ds_unsati_sols,
-            *m__ff_anytown,
-            m__ffsim_settings,
-            m__ff_anytown_filename,
-            m__inp_base_filename
+            m_ds_failed_sols,
+            *m_wds_base_eps,
+            m_max_velocity_m_per_s,
+            m_ds_unsati_sols,
+            *m_wds_base_ff,
+            m_ffs_settings,
+            m_wds_base_ff_filename,
+            inp_base_filename()
         );
         break;
     }
     default:
-        std::abort();
+        beme_throw(std::logic_error, "Unhandled reliability objective function formulation.",
+            "Implement the missing case.");
     }
 
-    if (m__formulation == Formulation::systol_ar) {
+    if (m_formulation == Formulation::systol_ar) {
 		if (fitv[1] > 0.0) {
 			fitv[2] = 0.0;
 			fitv[3] = 0.0;
 		}
 		else {
 			const auto mrsim_results = sim::solvers::epanet::solve_hydraulics(
-				*m__anytown,
-				m__mrsim__settings
+				*m_wds_base_eps,
+				m_mrs_settings
 			);
 			
-			fitv[2] = - mean_mre(*m__anytown, mrsim_results);
+			fitv[2] = - mean_mre(*m_wds_base_eps, mrsim_results);
 
 			fitv[3] = - mean_fireflow_undelivered_demand(
-				*m__ff_anytown,
-				m__ffsim_settings,
-				m__ff_anytown_filename,
-				m__inp_base_filename
+				*m_wds_base_ff,
+				m_ffs_settings,
+				m_wds_base_ff_filename,
+				inp_base_filename()
 			);
 		}
     }
 
-    if (!m__metrics_filename.empty()) {
+    if (should_save_metrics()) {
 		auto filename = fsys::current_path()/fsys::path(
-			m__metrics_filename + 
-			bemeio::other::ext__beme_metrics +
-			bemeio::other::ext__json
+			metrics_filename() +
+			bemeio::other::ext_beme_metrics +
+			bemeio::other::ext_json
 		);
 
 		Json jout = {
-			{"capital_cost", m__cached_metrics.capital_cost},
-			{"energy_cost_per_day", m__cached_metrics.energy_cost_per_day} 
+			{"capital_cost", m_cached_metrics.capital_cost},
+			{"energy_cost_per_day", m_cached_metrics.energy_cost_per_day} 
 		};
 
 		std::ofstream out_file(filename);
@@ -3217,58 +3216,64 @@ auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<d
 		ub.insert(ub.end(), upper.begin(), upper.end());
 	};
 
-	if (m__has_design) {
-        if (m__exi_pipes_formulation == ExistingPipesFormulation::FarmaniEtAl2005) {
-            append_bounds(fep1::bounds__exis_pipes,
-                std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name),
-                m__exi_pipe_options
+	if (m_has_design) {
+        if (m_exi_pipes_formulation == ExistingPipesFormulation::FarmaniEtAl2005) {
+            append_bounds(fep1::bounds_exis_pipes,
+                std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name),
+                m_exi_pipe_options
             );
         }
-	    else if (m__exi_pipes_formulation == ExistingPipesFormulation::Combined) {
-		    append_bounds(fep2::bounds__exis_pipes,
-                std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(exis_pipes__subnet_name),
-                m__exi_pipe_options
+	    else if (m_exi_pipes_formulation == ExistingPipesFormulation::Combined) {
+		    append_bounds(fep2::bounds_exis_pipes,
+                std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name),
+                m_exi_pipe_options
             );
-        } else { std::abort(); }
+        } else {
+            beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
+                "Implement the missing case.");
+        }
 	
-		append_bounds(fnp1::bounds__new_pipes,
-			std::as_const(*m__anytown).subnetwork_with_order<WDS::Pipe>(new_pipes__subnet_name),
-			m__new_pipe_options
+		append_bounds(fnp1::bounds_new_pipes,
+			std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Pipe>(new_pipes_subnet_name),
+			m_new_pipe_options
 		);
 	
-        if (m__new_tanks_formulation == NewTanksFormulation::Simple) {
-            append_bounds(fnt1::bounds__tanks,
-                std::as_const(*m__anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc__subnet_name),
-                m__tank_options
+        if (m_new_tanks_formulation == NewTanksFormulation::Simple) {
+            append_bounds(fnt1::bounds_tanks,
+                std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Junction>(pos_tank_loc_subnet_name),
+                m_tank_options
             );
         }
-        else if (m__new_tanks_formulation == NewTanksFormulation::FarmaniEtAl2005) {
-            append_bounds(fnt2::bounds__tanks,
-                std::as_const(*m__anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc__subnet_name),
-                m__tank_options,
-                m__new_pipe_options
+        else if (m_new_tanks_formulation == NewTanksFormulation::FarmaniEtAl2005) {
+            append_bounds(fnt2::bounds_tanks,
+                std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Junction>(pos_tank_loc_subnet_name),
+                m_tank_options,
+                m_new_pipe_options
             );
 	    }
-        else if (m__new_tanks_formulation == NewTanksFormulation::LocVolRisDiamH2DRatio) {
-            append_bounds(fnt3::bounds__tanks,
-                std::as_const(*m__anytown).subnetwork_with_order<WDS::Junction>(pos_tank_loc__subnet_name),
-                m__tank_options,
-                m__new_pipe_options
+        else if (m_new_tanks_formulation == NewTanksFormulation::LocVolRisDiamH2DRatio) {
+            append_bounds(fnt3::bounds_tanks,
+                std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Junction>(pos_tank_loc_subnet_name),
+                m_tank_options,
+                m_new_pipe_options
             );
-	    } else { std::abort(); }
+	    } else {
+            beme_throw(std::logic_error, "Unhandled new tanks formulation.",
+                "Implement the missing case.");
+        }
     } // if has design
 
-    if (m__has_operations) {
-		append_bounds(pgo_dv::bounds__pumps,
-			std::as_const(*m__anytown).pumps()
+    if (m_has_operations) {
+		append_bounds(pgo_dv::bounds_pumps,
+			std::as_const(*m_wds_base_eps).pumps()
 		);
 	}
 
 	// We added the bound in the beme order, so now we use the adpater to map 
     // them to the pagmo order.
 	return {
-        m__dv_adapter.from_beme_to_pagmo(lb),
-        m__dv_adapter.from_beme_to_pagmo(ub)
+        adapter().from_beme_to_pagmo(lb),
+        adapter().from_beme_to_pagmo(ub)
     };
 }    
 
@@ -3281,59 +3286,56 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	// Reset, just in case.
 	j = Json{};
 
-	j[io::key::exi_pipe_opts()] = prob.m__exi_pipe_options;
-	j[io::key::new_pipe_opts()] = prob.m__new_pipe_options;
-	j[io::key::tank_opts()] = prob.m__tank_options;
+	j[io::key::exi_pipe_opts()] = prob.m_exi_pipe_options;
+	j[io::key::new_pipe_opts()] = prob.m_new_pipe_options;
+	j[io::key::tank_opts()] = prob.m_tank_options;
 
-	if (!prob.m__has_operations && prob.m__formulation != Formulation::twoph_f1)
+	if (!prob.m_has_operations && prob.m_formulation != Formulation::twoph_f1)
 	{
 		// I need to merge the pumping patterns
 		std::vector<double> pumpgroup_pattern(24, 0.0);
-		for (const auto& [id, pump] : prob.m__anytown->pumps()) {
+		for (const auto& [id, pump] : prob.m_wds_base_eps->pumps()) {
 			auto pump_pattern_idx = pump.speed_pattern()->EN_index();
 			for (std::size_t i = 1; i <= 24; ++i) {
 				double val = 0.0;
-				int errorcode = EN_getpatternvalue(prob.m__anytown->ph(), pump_pattern_idx, i, &val);
+				int errorcode = EN_getpatternvalue(prob.m_wds_base_eps->ph(), pump_pattern_idx, i, &val);
 				pumpgroup_pattern[i-1] += val;
 			}
 		}
 		j[io::key::opers()] = pumpgroup_pattern;
 	}
 		
-	j[io::key::eps_inp()] = prob.m__anytown_filename;
-	if (prob.m__ff_anytown) {
-		j[io::key::ff_inp()] = prob.m__ff_anytown_filename;
+	j[io::key::eps_inp()] = prob.m_wds_base_eps_filename;
+	if (prob.m_wds_base_ff) {
+		j[io::key::ff_inp()] = prob.m_wds_base_ff_filename;
 	}
 	j[io::key::eps_subnets()] = Json{};
-	for (const auto& [seq_name, names_in_seq] : prob.m__anytown->id_sequences())
+	for (const auto& [seq_name, names_in_seq] : prob.m_wds_base_eps->id_sequences())
 	{
 		j[io::key::eps_subnets()][seq_name] = names_in_seq;
 	}
 
 	// Remove the temporary elements
-	j[io::key::eps_subnets()].erase(label::__temp_elems);
+	j[io::key::eps_subnets()].erase(label::_temp_elems);
 
 	j["extra_info"] = prob.get_extra_info();
 
 	if (
-		prob.m__reliability_obj_func_formulation == ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical &&
-		prob.m__max_velocity__m_per_s != std::numeric_limits<double>::infinity() &&
-		prob.m__max_velocity__m_per_s != 2.0
-	)
-	{
-		j[io::key::max_vel()] = prob.m__max_velocity__m_per_s;
+		prob.m_max_velocity_m_per_s != std::numeric_limits<double>::infinity()
+	) {
+		j[io::key::max_vel()] = prob.m_max_velocity_m_per_s;
 	}
 
-	if (prob.m__additional_capital_cost != 0.0) {
-		j[io::key::cap_cost()] = prob.m__additional_capital_cost;
+	if (prob.m_additional_capital_cost != 0.0) {
+		j[io::key::cap_cost()] = prob.m_additional_capital_cost;
 	}
 
-	if (prob.m__ds_failed_sols != 0) {
-		j[io::key::ds_fail_sols()] = prob.m__ds_failed_sols;
+	if (prob.m_ds_failed_sols != 0) {
+		j[io::key::ds_fail_sols()] = prob.m_ds_failed_sols;
 	}
 
-	if (prob.m__ds_unsati_sols != 0) {
-		j[io::key::ds_unsat_sols()] = prob.m__ds_unsati_sols;
+	if (prob.m_ds_unsati_sols != 0) {
+		j[io::key::ds_unsat_sols()] = prob.m_ds_unsati_sols;
 	}
 }
 

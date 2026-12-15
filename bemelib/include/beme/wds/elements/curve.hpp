@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__CURVE_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__CURVE_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_CURVE_HPP
+#define BEMELIB_WDS_ELEMENTS_CURVE_HPP
 
 #include <cassert>
 #include <map>
@@ -93,7 +93,7 @@ private:
 
 /*------- Member objects -------*/
 protected:
-    Container m__curve; // The curve data
+    Container m_curve; // The curve data
 
 /*------- Member functions -------*/
 // (constructor)
@@ -101,14 +101,14 @@ public:
     SpecificCurve() = delete;
     SpecificCurve(const WaterDistributionSystem& wds, const EN_Name_t& name) : 
         inherited(wds, name),
-        m__curve()
+        m_curve()
     {
         static_assert(self_traits::is_EN_complete, "You are attempting to create an invalid curve.");
     }
     template <typename... Args>
     SpecificCurve(const WaterDistributionSystem& wds, const EN_Name_t& name, Args&&... args) :
         inherited(wds, name),
-        m__curve(std::forward<Args>(args)...)
+        m_curve(std::forward<Args>(args)...)
     {
         static_assert(self_traits::is_EN_complete, "You are attempting to create an invalid curve.");
     }
@@ -145,67 +145,66 @@ public:
         return self_traits::code;
     }
 
-    Container& curve() {return m__curve;}
-    const Container& curve() const {return m__curve;}
+    Container& curve() {return m_curve;}
+    const Container& curve() const {return m_curve;}
 
-    Y& at(const X& x) {return m__curve.at(x);}
-    const Y& at(const X& x) const {return m__curve.at(x);}
-    Y& operator[](const X& x) {return m__curve[x];}
-    // Y& operator[](X&& x) {return m__curve[std::move(x)];} TODO: look into this
+    Y& at(const X& x) {return m_curve.at(x);}
+    const Y& at(const X& x) const {return m_curve.at(x);}
+    Y& operator[](const X& x) {return m_curve[x];}
+    // Y& operator[](X&& x) {return m_curve[std::move(x)];} TODO: look into this
 
 /*--- Iterators ---*/
 public:
-    typename Container::iterator begin() noexcept {return m__curve.begin();}
-    typename Container::const_iterator begin() const noexcept {return m__curve.begin();}
-    typename Container::const_iterator cbegin() const noexcept {return m__curve.cbegin();}
-    typename Container::iterator end() noexcept {return m__curve.end();}
-    typename Container::const_iterator end() const noexcept {return m__curve.end();}
-    typename Container::const_iterator cend() const noexcept {return m__curve.cend();}
-    typename Container::reverse_iterator rbegin() noexcept {return m__curve.rbegin();}
-    typename Container::const_reverse_iterator rbegin() const noexcept {return m__curve.rbegin();}
-    typename Container::const_reverse_iterator crbegin() const noexcept {return m__curve.crbegin();}
-    typename Container::reverse_iterator rend() noexcept {return m__curve.rend();}
-    typename Container::const_reverse_iterator rend() const noexcept {return m__curve.rend();}
-    typename Container::const_reverse_iterator crend() const noexcept {return m__curve.crend();}
+    typename Container::iterator begin() noexcept {return m_curve.begin();}
+    typename Container::const_iterator begin() const noexcept {return m_curve.begin();}
+    typename Container::const_iterator cbegin() const noexcept {return m_curve.cbegin();}
+    typename Container::iterator end() noexcept {return m_curve.end();}
+    typename Container::const_iterator end() const noexcept {return m_curve.end();}
+    typename Container::const_iterator cend() const noexcept {return m_curve.cend();}
+    typename Container::reverse_iterator rbegin() noexcept {return m_curve.rbegin();}
+    typename Container::const_reverse_iterator rbegin() const noexcept {return m_curve.rbegin();}
+    typename Container::const_reverse_iterator crbegin() const noexcept {return m_curve.crbegin();}
+    typename Container::reverse_iterator rend() noexcept {return m_curve.rend();}
+    typename Container::const_reverse_iterator rend() const noexcept {return m_curve.rend();}
+    typename Container::const_reverse_iterator crend() const noexcept {return m_curve.crend();}
 
 /*------- Capacity -------*/
-    bool empty() const noexcept {return m__curve.empty();}
-    typename Container::size_type size() const noexcept {return m__curve.size();}
-    typename Container::size_type max_size() const noexcept {return m__curve.max_size();}
+    bool empty() const noexcept {return m_curve.empty();}
+    typename Container::size_type size() const noexcept {return m_curve.size();}
+    typename Container::size_type max_size() const noexcept {return m_curve.max_size();}
 
 /*------- Modifiers -------*/
-    void clear() noexcept {m__curve.clear();}
-    std::pair<typename Container::iterator, bool> insert(const typename Container::value_type& val) {return m__curve.insert(val);}
+    void clear() noexcept {m_curve.clear();}
+    std::pair<typename Container::iterator, bool> insert(const typename Container::value_type& val) {return m_curve.insert(val);}
 
     void retrieve_EN_properties() override final
     {
-        assert(m__en_index > 0 && "The index is not set.");
+        assert(m_en_index > 0 && "The index is not set.");
         auto ph = inherited::pass_ph();
         assert(ph != nullptr && "The EPANET project handle is not set.");
 
         int n_points;
-        int errorcode = EN_getcurvelen(ph, m__en_index, &n_points);
+        int errorcode = EN_getcurvelen(ph, m_en_index, &n_points);
         assert(errorcode <= 100);
 
         for (auto i = 1; i <= n_points; ++i)
         {
             double x, y;
-            errorcode = EN_getcurvevalue(ph, m__en_index, i, &x, &y);
+            errorcode = EN_getcurvevalue(ph, m_en_index, i, &x, &y);
             assert(errorcode <= 100);
 
-            m__curve.emplace(x, y);
+            m_curve.emplace(x, y);
         }
     }
 
 /*------- Lookup -------*/
-    typename Container::size_type count(const X& x) const {return m__curve.count(x);}
-    typename Container::iterator find(const X& x) {return m__curve.find(x);}
-    typename Container::const_iterator find(const X& x) const {return m__curve.find(x);}
-    bool contains(const X& x) const {return m__curve.find(x) != m__curve.end();}
+    typename Container::size_type count(const X& x) const {return m_curve.count(x);}
+    typename Container::iterator find(const X& x) {return m_curve.find(x);}
+    typename Container::const_iterator find(const X& x) const {return m_curve.find(x);}
+    bool contains(const X& x) const {return m_curve.find(x) != m_curve.end();}
 
 }; // class SpecificCurve
 
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__CURVE_HPP
-    
+#endif // BEMELIB_WDS_ELEMENTS_CURVE_HPP

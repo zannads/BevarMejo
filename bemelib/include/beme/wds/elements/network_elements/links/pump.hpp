@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__PUMP_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__PUMP_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_LINKS_PUMP_HPP
+#define BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_LINKS_PUMP_HPP
 
 #include <memory>
 #include <string>
@@ -44,19 +44,19 @@ private:
 /*------- Member objects -------*/
 protected:
     // === Properties ===
-    aux::QuantitySeries<int> m__init_setting; // Constant
-    aux::QuantitySeries<double> m__power_rating; // Constant
-    aux::QuantitySeries<double> m__energy_cost; // Constant because it uses the pattern together
+    aux::QuantitySeries<int> m_init_setting; // Constant
+    aux::QuantitySeries<double> m_power_rating; // Constant
+    aux::QuantitySeries<double> m_energy_cost; // Constant because it uses the pattern together
 
-    std::shared_ptr<const Pattern> m__speed_pattern;
-    std::shared_ptr<const Pattern> m__energy_cost_pattern;
-    std::shared_ptr<const PumpCurve> m__pump_curve;
-    std::shared_ptr<const EfficiencyCurve> m__efficiency_curve;
+    std::shared_ptr<const Pattern> m_speed_pattern;
+    std::shared_ptr<const Pattern> m_energy_cost_pattern;
+    std::shared_ptr<const PumpCurve> m_pump_curve;
+    std::shared_ptr<const EfficiencyCurve> m_efficiency_curve;
     
     // === Results ===
-    aux::QuantitySeries<double> m__instant_energy; // Electrical power consumed at each time step
-    StatusSeries m__state;
-    EfficiencySeries m__efficiency;
+    aux::QuantitySeries<double> m_instant_energy; // Electrical power consumed at each time step
+    StatusSeries m_state;
+    EfficiencySeries m_efficiency;
 
 /*------- Member functions -------*/
 // (constructor)
@@ -82,34 +82,34 @@ public:
 
     unsigned int type_code() const override;
 
-    aux::QuantitySeries<int>& init_setting() { return m__init_setting; }
-    const aux::QuantitySeries<int>& init_setting() const { return m__init_setting; }
-    void init_setting(const int a_init_setting) { m__init_setting.value(a_init_setting); }
+    aux::QuantitySeries<int>& init_setting() { return m_init_setting; }
+    const aux::QuantitySeries<int>& init_setting() const { return m_init_setting; }
+    void init_setting(const int a_init_setting) { m_init_setting.value(a_init_setting); }
 
-    aux::QuantitySeries<double>& power_rating() { return m__power_rating; }
-    const aux::QuantitySeries<double>& power_rating() const { return m__power_rating; }
-    void power_rating(const double a_power_rating) { m__power_rating.value(a_power_rating); }
+    aux::QuantitySeries<double>& power_rating() { return m_power_rating; }
+    const aux::QuantitySeries<double>& power_rating() const { return m_power_rating; }
+    void power_rating(const double a_power_rating) { m_power_rating.value(a_power_rating); }
 
-    aux::QuantitySeries<double>& energy_cost() { return m__energy_cost; }
-    const aux::QuantitySeries<double>& energy_cost() const { return m__energy_cost; }
-    void energy_cost(const double a_energy_cost) { m__energy_cost.value(a_energy_cost); }
+    aux::QuantitySeries<double>& energy_cost() { return m_energy_cost; }
+    const aux::QuantitySeries<double>& energy_cost() const { return m_energy_cost; }
+    void energy_cost(const double a_energy_cost) { m_energy_cost.value(a_energy_cost); }
 
-    std::shared_ptr<const Pattern> speed_pattern() const { return m__speed_pattern; }
-    void speed_pattern(std::shared_ptr<const Pattern> a_speed_pattern) { m__speed_pattern = std::move(a_speed_pattern); }
+    std::shared_ptr<const Pattern> speed_pattern() const { return m_speed_pattern; }
+    void speed_pattern(std::shared_ptr<const Pattern> a_speed_pattern) { m_speed_pattern = std::move(a_speed_pattern); }
 
-    std::shared_ptr<const Pattern> energy_cost_pattern() const { return m__energy_cost_pattern; }
-    void energy_cost_pattern(std::shared_ptr<const Pattern> a_energy_cost_pattern) { m__energy_cost_pattern = std::move(a_energy_cost_pattern); }
+    std::shared_ptr<const Pattern> energy_cost_pattern() const { return m_energy_cost_pattern; }
+    void energy_cost_pattern(std::shared_ptr<const Pattern> a_energy_cost_pattern) { m_energy_cost_pattern = std::move(a_energy_cost_pattern); }
 
-    std::shared_ptr<const PumpCurve> pump_curve() const { return m__pump_curve; }
-    void pump_curve(std::shared_ptr<const PumpCurve> a_pump_curve) { m__pump_curve = std::move(a_pump_curve); }
+    std::shared_ptr<const PumpCurve> pump_curve() const { return m_pump_curve; }
+    void pump_curve(std::shared_ptr<const PumpCurve> a_pump_curve) { m_pump_curve = std::move(a_pump_curve); }
     
-    std::shared_ptr<const EfficiencyCurve> efficiency_curve() const { return m__efficiency_curve; }
-    void efficiency_curve(std::shared_ptr<const EfficiencyCurve> a_efficiency_curve) { m__efficiency_curve = std::move(a_efficiency_curve); }
+    std::shared_ptr<const EfficiencyCurve> efficiency_curve() const { return m_efficiency_curve; }
+    void efficiency_curve(std::shared_ptr<const EfficiencyCurve> a_efficiency_curve) { m_efficiency_curve = std::move(a_efficiency_curve); }
 
     // === Results ===
-    const aux::QuantitySeries<double>& instant_energy() const { return m__instant_energy; }
-    const aux::QuantitySeries<int>& state() const { return m__state; }
-    const aux::QuantitySeries<double>& efficiency() const { return m__efficiency; }
+    const aux::QuantitySeries<double>& instant_energy() const { return m_instant_energy; }
+    const aux::QuantitySeries<int>& state() const { return m_state; }
+    const aux::QuantitySeries<double>& efficiency() const { return m_efficiency; }
 
 /*------- Capacity -------*/
 public:
@@ -121,11 +121,11 @@ public:
     void retrieve_EN_properties() override;
     void retrieve_EN_results() override;
 private:
-    void __retrieve_EN_properties();
-    void __retrieve_EN_results();
+    void _retrieve_EN_properties();
+    void _retrieve_EN_results();
 
 }; // class Pump
 
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__PUMP_HPP
+#endif // BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_LINKS_PUMP_HPP

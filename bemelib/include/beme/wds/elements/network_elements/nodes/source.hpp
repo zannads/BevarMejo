@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__SOURCE_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__SOURCE_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_NODES_SOURCE_HPP
+#define BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_NODES_SOURCE_HPP
 
 #include <string>
 
@@ -42,8 +42,8 @@ protected:
     // === Properties ===
 
     // === Results ===
-    FlowSeries m__inflow;
-    ElevationSeries m__source_elevation;
+    FlowSeries m_inflow;
+    ElevationSeries m_source_elevation;
 
 /*------- Member functions -------*/
 // (constructor)
@@ -82,9 +82,9 @@ public:
 
     virtual void retrieve_EN_results() override;
 private:
-    void __retrieve_EN_results();
+    void _retrieve_EN_results();
 }; // class Source
     
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__SOURCE_HPP
+#endif // BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_NODES_SOURCE_HPP

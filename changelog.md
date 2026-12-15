@@ -1,5 +1,45 @@
 # Changelog
 
+## BèvarMéjo: Data and Software [`v26.12.2`](DOILINK)
+
+**Dependency** | Version |
+--- | ---
+| Compatible from             | `v26.12.2`        |
+`pagmo`| `2.20.0`
+`EPANET` | `2.3.5` (`beme-v26.02.19`)
+
+**Release Date:** -- December 2026
+
+Bemelib code cleanups ahead of new implementations.
+
+### What's new
+
+- **testing**
+  - `test-bemelib.py` runs simulator objects in parallel using a thread pool.
+
+### What's Changed
+
+- **bemelib**
+  - Several fixes/refactors to improve code quality, like:
+    - `#ifndef` guards and no more `#pragma once`
+    - `BEME_OUT_STYLE` flag public definition
+    - `beme_throw` and `beme_throw_if` always require `;` 
+    - Unhandeld case in Enums warns 
+    - Anytown's cost function is now external like all others functions
+    - No more protected data members (at least in problems)
+    - Renamed all variables containing double underscores (as I just discovered
+      that they are always reserved for implementation not only when leading
+      the variable name).
+  - Fixes
+    - Typos in error message of locate file
+    - `expand_if_filepath` for loading JSON object from file was not expanding
+  - Default value of velocity constraint is "infinity", meaning it is 
+    deactivated and user must specify it to activate it. Before, 
+    `anytown::{mixed,rehab}::f{4,5,6}` and `anytown::operations::f2` had default
+    value 2.0, and `anytown::systol::*` had default value 1.5.
+ 
+---
+
 ## BèvarMéjo: Data and Software [`v26.12.1`](DOILINK)
 
 **Dependency** | Version |
@@ -66,6 +106,9 @@ and dependencies upgrade.
   - Pagmo upgraded from `2.19.1` to `2.20.0`
   - EPANET upgraded from `2.3.3` to `2.3.5`.
   - Older library versions are no longer emulated.
+- **pybeme**
+  - Updated the supported Python version from 3.12 to 3.14 alongside the
+    Pagmo 2.20.0 upgrade.
 
 ---
 

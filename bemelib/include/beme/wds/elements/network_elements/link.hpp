@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__LINK_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__LINK_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_LINK_HPP
+#define BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_LINK_HPP
 
 #include <string>
 
@@ -43,12 +43,12 @@ private:
 /*------- Member objects -------*/
 protected:
     // === Properties ===
-    Node_ptr m__from_node;
-    Node_ptr m__to_node;
-    StatusSeries m__initial_status; // Constant
+    Node_ptr m_from_node;
+    Node_ptr m_to_node;
+    StatusSeries m_initial_status; // Constant
 
     // === Results ===
-    FlowSeries m__flow;
+    FlowSeries m_flow;
 
 /*------- Member functions -------*/
 // (constructor)
@@ -91,8 +91,8 @@ public:
     virtual void retrieve_EN_properties() override;
     virtual void retrieve_EN_results() override;
 private:
-    void __retrieve_EN_properties();
-    void __retrieve_EN_results();
+    void _retrieve_EN_properties();
+    void _retrieve_EN_results();
 public:
     void from_node(Node_ptr a_node);
 
@@ -104,4 +104,4 @@ public:
 
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__LINK_HPP
+#endif // BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENTS_LINK_HPP

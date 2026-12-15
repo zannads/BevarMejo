@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_UTILITY_STRING_HPP
+#define BEMELIB_UTILITY_STRING_HPP
+
 
 #include <algorithm>
 #include <array>
@@ -336,3 +338,5 @@ inline std::vector<std::string> split(StringType&& s, char delimiter)
 }
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_UTILITY_STRING_HPP

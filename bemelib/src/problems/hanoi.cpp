@@ -43,7 +43,7 @@ Problem::Problem(const Json& settings, const bemeio::Paths& lookup_paths)
     m_hanoi= std::make_shared<WDS>(inp_filename);
 
     // Load from the constexpr array the IDs of the pipes that can be changed.
-    m_hanoi->submit_id_sequence(label::__changeable_pipes, std::vector<std::string>(changeable_pipe_ids.begin(), changeable_pipe_ids.end()));
+    m_hanoi->submit_id_sequence(label::_changeable_pipes, std::vector<std::string>(changeable_pipe_ids.begin(), changeable_pipe_ids.end()));
 
     // Compute the cost of the diameters of the pipes as it is constant and the most expensive operation as it requires the std::pow
     // I do it here to avoid doing it at every fitness evaluation
@@ -51,8 +51,8 @@ Problem::Problem(const Json& settings, const bemeio::Paths& lookup_paths)
         m_diams_cost[i] = a * std::pow(available_diams_in[i], b);
     }
 
-    m__name = name;
-    m__extra_info = extra_info;
+    name(hanoi::fbiobj::name);
+    extra_info(hanoi::fbiobj::extra_info);
 }
 
 std::vector<double> Problem::fitness(const std::vector<double>& dv) const {
@@ -86,7 +86,7 @@ std::vector<double> Problem::fitness(const std::vector<double>& dv) const {
 	if (!sim::solvers::epanet::is_successful_with_warnings(results))
 	{
 		bevarmejo::io::stream_out( std::cerr, "Error in the hydraulic simulation. \n");
-		// reset_dv(m__anytown, dvs);
+		// reset_dv(m_anytown, dvs);
 		return std::vector<double>(get_nobj()+get_nec()+get_nic(), 
 					std::numeric_limits<double>::max());
 	}
@@ -117,7 +117,7 @@ double Problem::cost(const std::vector<double>& dv) const
     // C sum_{i=0}^{n_pipe} (pipe_i = a * D_i^b * L_i)
 
     double value = 0.;
-    auto pipes = m_hanoi->subnetwork_with_order<WDS::Pipe>(label::__changeable_pipes);
+    auto pipes = m_hanoi->subnetwork_with_order<WDS::Pipe>(label::_changeable_pipes);
     auto itp = pipes.begin();
     auto itd = dv.begin();
     assert(pipes.size() == dv.size());
@@ -141,7 +141,7 @@ void Problem::apply_dv(WaterDistributionSystem& a_wds, const std::vector<double>
     // from the available diameters. So between 0 and size of available diameters array.
     a_wds.cache_indices();
 
-    auto pipes = a_wds.subnetwork_with_order<WDS::Pipe>(label::__changeable_pipes);
+    auto pipes = a_wds.subnetwork_with_order<WDS::Pipe>(label::_changeable_pipes);
     auto itp = pipes.begin();
     auto itd = dv.begin();
     assert(pipes.size() == dv.size());

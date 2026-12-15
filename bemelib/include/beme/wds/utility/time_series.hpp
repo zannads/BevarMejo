@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_WDS_UTILITY_TIME_SERIES_HPP
+#define BEMELIB_WDS_UTILITY_TIME_SERIES_HPP
+
 
 #include <cassert>
 #include <cstddef>
@@ -77,8 +79,8 @@ public:
 
 /*--- Attributes ---*/
 private:
-    const GlobalTimes& m__gto; 
-    container m__time_steps; 
+    const GlobalTimes& m_gto; 
+    container m_time_steps; 
 
 /*--- Support ---*/
 private:
@@ -96,8 +98,8 @@ public:
     template <typename... Args,
         std::enable_if_t<!std::is_same_v<std::decay_t<Args>..., TimeSeries>, int> = 0>
     TimeSeries( const GlobalTimes& a_gto, Args&&... args ) : 
-        m__gto(a_gto),
-        m__time_steps(std::forward<Args>(args)...)
+        m_gto(a_gto),
+        m_time_steps(std::forward<Args>(args)...)
     {
         remove_leading_zero();
         check_valid(); 
@@ -143,20 +145,20 @@ public:
             "TimeSeries::at<T>: T must be time::RelativeTime or time::AbsoluteTime.");
 
         if constexpr (std::is_same_v<RTT, time::AbsoluteTime>) 
-            return this->at<time::RelativeTime>(pos) + m__gto.shift_start_time__s();
+            return this->at<time::RelativeTime>(pos) + m_gto.shift_start_time_s();
         
 
     // ======== Actual Implementation (hyp: RTT == time::RelativeTime)========
 
-        beme_throw_if(pos > m__time_steps.size(), std::out_of_range,
+        beme_throw_if(pos > m_time_steps.size(), std::out_of_range,
             "Impossible to access the requested time step.",
             "The index is out of range.",
-            "Index: ", pos, "Size: ", m__time_steps.size());
+            "Index: ", pos, "Size: ", m_time_steps.size());
 
         if (pos == 0)
             return value_type{0};
 
-        return m__time_steps[pos-1];
+        return m_time_steps[pos-1];
     }
 
     // No operator[] because it is not safe to use it with this setup
@@ -173,7 +175,7 @@ public:
             "TimeSeries::front<T>: T must be time::RelativeTime or time::AbsoluteTime.");
 
         if constexpr (std::is_same_v<RTT, time::AbsoluteTime>) 
-            return this->front<time::RelativeTime>() + m__gto.shift_start_time__s();
+            return this->front<time::RelativeTime>() + m_gto.shift_start_time_s();
 
     // ======== Actual Implementation (hyp: RTT == time::RelativeTime) ========
 
@@ -192,14 +194,14 @@ public:
             "TimeSeries::back<T>: T must be time::RelativeTime or time::AbsoluteTime.");
 
         if constexpr (std::is_same_v<RTT, time::AbsoluteTime>) 
-            return this->back<time::RelativeTime>() + m__gto.shift_start_time__s();
+            return this->back<time::RelativeTime>() + m_gto.shift_start_time_s();
             
         // ======== Actual Implementation (hyp: RTT == time::RelativeTime) ========
 
-        if (m__time_steps.empty())
+        if (m_time_steps.empty())
             return value_type{0};
 
-        return m__time_steps.back();
+        return m_time_steps.back();
     }
 
     // No direct access to the time series! But they can be read. I return a copy.
@@ -209,19 +211,19 @@ public:
         static_assert(std::is_same<RTT, time::RelativeTime>::value || std::is_same<RTT, time::AbsoluteTime>::value, 
             "TimeSeries::time_steps<T>: T must be time::RelativeTime or time::AbsoluteTime.");
 
-        container out_time_steps(m__time_steps.size()+1);
+        container out_time_steps(m_time_steps.size()+1);
 
         if constexpr (std::is_same_v<RTT, time::AbsoluteTime>) {
-            out_time_steps[0]= m__gto.shift_start_time__s();
+            out_time_steps[0]= m_gto.shift_start_time_s();
 
-            for (size_type i=0; i<m__time_steps.size(); ++i)
-                out_time_steps[i+1]= m__time_steps[i] + m__gto.shift_start_time__s();
+            for (size_type i=0; i<m_time_steps.size(); ++i)
+                out_time_steps[i+1]= m_time_steps[i] + m_gto.shift_start_time_s();
         }
         else {
             out_time_steps[0]= 0;
 
-            for (size_type i=0; i<m__time_steps.size(); ++i)
-                out_time_steps[i+1]= m__time_steps[i];
+            for (size_type i=0; i<m_time_steps.size(); ++i)
+                out_time_steps[i+1]= m_time_steps[i];
         }
 
         return out_time_steps;
@@ -251,37 +253,37 @@ private:
         static constexpr size_type duration_index() { return std::numeric_limits<size_type>::max(); }
         
     private:
-        TS* m__time_series;
-        size_type m__index;
-        const size_type m__end_index;
-        const time::Instant m__end_t;
+        TS* m_time_series;
+        size_type m_index;
+        const size_type m_end_index;
+        const time::Instant m_end_t;
 
     public:
         Iterator(TS* time_series, size_type index) : 
             Iterator<TS, RTT>(time_series, index, time_series->template back<RTT>()) {}
         Iterator(TS* time_series, size_type index, time::Instant a_end_t) : 
-            m__time_series(time_series), m__index(index),
-            m__end_index(time_series->template lower_bound_pos<RTT>(a_end_t)), m__end_t(a_end_t) {}
+            m_time_series(time_series), m_index(index),
+            m_end_index(time_series->template lower_bound_pos<RTT>(a_end_t)), m_end_t(a_end_t) {}
 
         value_type operator*() const {
-            if (m__index == duration_index())
-                return m__end_t; // I am assuming that it was already passed as the correct type of time.
+            if (m_index == duration_index())
+                return m_end_t; // I am assuming that it was already passed as the correct type of time.
 
-            return m__time_series->template at<RTT>(m__index); 
+            return m_time_series->template at<RTT>(m_index); 
         }
 
         pointer operator->() const = delete; // We only return by value.
         value_type operator[](difference_type n) const { return *(*this + n); }
 
         Iterator& operator++() {
-            if (m__index < m__end_index) {
-                ++m__index;
+            if (m_index < m_end_index) {
+                ++m_index;
             }
-            else if (m__index == m__end_index) {
-                m__index = duration_index();
+            else if (m_index == m_end_index) {
+                m_index = duration_index();
             }
-            else if (m__index == duration_index()) {
-                m__index = m__time_series->size();
+            else if (m_index == duration_index()) {
+                m_index = m_time_series->size();
             }
             else {
                 assert(false && "Incrementing end iterator");
@@ -292,14 +294,14 @@ private:
         Iterator operator++(int) { auto tmp= *this; ++(*this); return tmp; }
 
         Iterator& operator--() {
-            if (m__index == m__time_series->size()) {
-                m__index = duration_index();
+            if (m_index == m_time_series->size()) {
+                m_index = duration_index();
             }
-            else if (m__index == duration_index()) {
-                m__index = m__end_index;
+            else if (m_index == duration_index()) {
+                m_index = m_end_index;
             }
-            else if (m__index > 0) {
-                --m__index;
+            else if (m_index > 0) {
+                --m_index;
             }
             else {
                 assert(false && "Decrementing begin iterator");
@@ -330,14 +332,14 @@ private:
         Iterator operator+(difference_type n) const { auto tmp= *this; return tmp += n; }
         Iterator& operator-=(difference_type n) { return (*this += (-n)); }
         Iterator operator-(difference_type n) const { return (*this + (-n)); }
-        difference_type operator-(const Iterator& other) const { return m__index - other.m__index; }
+        difference_type operator-(const Iterator& other) const { return m_index - other.m_index; }
 
-        bool operator==(const Iterator& other) const { return m__index == other.m__index; }
-        bool operator!=(const Iterator& other) const { return m__index != other.m__index; }
-        bool operator<(const Iterator& other) const { return m__index < other.m__index; }
-        bool operator>(const Iterator& other) const { return m__index > other.m__index; }
-        bool operator<=(const Iterator& other) const { return m__index <= other.m__index; }
-        bool operator>=(const Iterator& other) const { return m__index >= other.m__index; }
+        bool operator==(const Iterator& other) const { return m_index == other.m_index; }
+        bool operator!=(const Iterator& other) const { return m_index != other.m_index; }
+        bool operator<(const Iterator& other) const { return m_index < other.m_index; }
+        bool operator>(const Iterator& other) const { return m_index > other.m_index; }
+        bool operator<=(const Iterator& other) const { return m_index <= other.m_index; }
+        bool operator>=(const Iterator& other) const { return m_index >= other.m_index; }
     };
     
     template <typename TS, typename RTT= DefaultTime>
@@ -352,33 +354,33 @@ private:
         static constexpr size_type duration_index() { return std::numeric_limits<size_type>::max(); }
 
     private:
-        TS* m__time_series;
-        size_type m__index;
-        const size_type m__end_index;
-        const time::Instant m__end_t;
+        TS* m_time_series;
+        size_type m_index;
+        const size_type m_end_index;
+        const time::Instant m_end_t;
 
     public:
         ReverseIterator(TS* time_series, size_type index) : 
             ReverseIterator<TS, RTT>(time_series, index, time_series->template back<RTT>()) {}
         ReverseIterator(TS* time_series, size_type index, time::Instant a_end_t) : 
-            m__time_series(time_series), m__index(index),
-            m__end_index(time_series->template lower_bound_pos<RTT>(a_end_t)+1), m__end_t(a_end_t) {}
+            m_time_series(time_series), m_index(index),
+            m_end_index(time_series->template lower_bound_pos<RTT>(a_end_t)+1), m_end_t(a_end_t) {}
 
         value_type operator*() const { 
-            if (m__index == duration_index())
-                return m__end_t; 
+            if (m_index == duration_index())
+                return m_end_t; 
 
-            return m__time_series->template at<RTT>(m__index-1);
+            return m_time_series->template at<RTT>(m_index-1);
         }
         pointer operator->() const = delete; // We only return by value.
         value_type operator[](difference_type n) const { return *(*this + n); }
 
         ReverseIterator& operator++() {
-            if (m__index == duration_index()) {
-                m__index = m__end_index;
+            if (m_index == duration_index()) {
+                m_index = m_end_index;
             }
-            else if (m__index > 0) {
-                --m__index;
+            else if (m_index > 0) {
+                --m_index;
             }
             else {
                 assert(false && "Incrementing rend iterator");
@@ -389,13 +391,13 @@ private:
         ReverseIterator operator++(int) { auto tmp= *this; ++(*this); return tmp; }
 
         ReverseIterator& operator--() {
-            if (m__index < m__end_index) {
-                ++m__index;
+            if (m_index < m_end_index) {
+                ++m_index;
             }
-            else if (m__index == m__end_index) {
-                m__index = duration_index();
+            else if (m_index == m_end_index) {
+                m_index = duration_index();
             }
-            else { // if (m__index == duration_index()) 
+            else { // if (m_index == duration_index()) 
                 assert(false && "Decrementing rbegin iterator");
             }
 
@@ -426,15 +428,15 @@ private:
         ReverseIterator& operator-=(difference_type n) { return (*this += (-n)); }
         ReverseIterator operator-(difference_type n) const { return (*this + (-n)); }
         // Reverse the logic of the comparison operators.
-        difference_type operator-(const ReverseIterator& other) const { return other.m__index - m__index; }
+        difference_type operator-(const ReverseIterator& other) const { return other.m_index - m_index; }
 
-        bool operator==(const ReverseIterator& other) const { return m__index == other.m__index; }
-        bool operator!=(const ReverseIterator& other) const { return m__index != other.m__index; }
+        bool operator==(const ReverseIterator& other) const { return m_index == other.m_index; }
+        bool operator!=(const ReverseIterator& other) const { return m_index != other.m_index; }
         // Reverse the logic of the comparison operators.
-        bool operator<(const ReverseIterator& other) const { return m__index > other.m__index; }
-        bool operator>(const ReverseIterator& other) const { return m__index < other.m__index; }
-        bool operator<=(const ReverseIterator& other) const { return m__index >= other.m__index; }
-        bool operator>=(const ReverseIterator& other) const { return m__index <= other.m__index; }
+        bool operator<(const ReverseIterator& other) const { return m_index > other.m_index; }
+        bool operator>(const ReverseIterator& other) const { return m_index < other.m_index; }
+        bool operator<=(const ReverseIterator& other) const { return m_index >= other.m_index; }
+        bool operator>=(const ReverseIterator& other) const { return m_index <= other.m_index; }
     };
 
 public:
@@ -526,9 +528,9 @@ public:
     // Insert takes care automatically of the monotonicity of the time steps. It works like a insert or assign.
     // However, you can pass a position to insert the time step to be faster :)
     template <typename RTT = DefaultTime>
-    iterator<RTT> insert( time::Instant time__s );
+    iterator<RTT> insert( time::Instant time_s );
     template <typename RTT = DefaultTime>
-    iterator<RTT> insert( const_iterator<RTT> pos, time::Instant time__s );
+    iterator<RTT> insert( const_iterator<RTT> pos, time::Instant time_s );
     template <class InputIt, typename RTT = DefaultTime>
     iterator<RTT> insert( const_iterator<RTT> pos, InputIt first, InputIt last );
     template <typename RTT = DefaultTime>
@@ -542,34 +544,34 @@ public:
     template <typename RTT = DefaultTime>
     iterator<RTT> erase( const_iterator<RTT> first, const_iterator<RTT> last );
     template <typename RTT = DefaultTime>
-    iterator<RTT> erase( time::Instant time__s );
+    iterator<RTT> erase( time::Instant time_s );
 
     // Push back has a different name more related to a time series.
     template <typename RTT = DefaultTime>
-    void commit( time::Instant time__s ) {
+    void commit( time::Instant time_s ) {
         static_assert(std::is_same<RTT, time::RelativeTime>::value || std::is_same<RTT, time::AbsoluteTime>::value, 
             "TimeSeries::commit<T>: T must be time::RelativeTime or time::AbsoluteTime.");
 
         if constexpr (std::is_same_v<RTT, time::AbsoluteTime>)
-            this->commit<time::RelativeTime>(time__s - m__gto.shift_start_time__s());
+            this->commit<time::RelativeTime>(time_s - m_gto.shift_start_time_s());
 
         // ======== Actual Implementation (hyp: RTT == time::RelativeTime) ========
 
-        beme_throw_if(time__s < 0, std::invalid_argument,
+        beme_throw_if(time_s < 0, std::invalid_argument,
             "Impossible to commit the requested time step.",
             "Time steps must be >= 0.",
-            "Time step = ", time__s);
+            "Time step = ", time_s);
             
-        if (m__time_steps.empty() && time__s == 0)
+        if (m_time_steps.empty() && time_s == 0)
             return; // No problem if you commit the zero time as the first time step. As I expect to commit the zero at the beginning of every simulation.
 
-        beme_throw_if(!m__time_steps.empty() && time__s <= m__time_steps.back(), std::invalid_argument,
+        beme_throw_if(!m_time_steps.empty() && time_s <= m_time_steps.back(), std::invalid_argument,
             "Impossible to commit the requested time step.",
             "Time steps must be monotonic.",
-            "Back of the TimeSeries = ", m__time_steps.back(), "\n",
-            "Time step = ", time__s);
+            "Back of the TimeSeries = ", m_time_steps.back(), "\n",
+            "Time step = ", time_s);
         
-        m__time_steps.push_back(time__s);
+        m_time_steps.push_back(time_s);
     }
 
     // Pop back has a different name more related to a time series.
@@ -594,35 +596,35 @@ public:
 
     // Each time should be unique or non existing. Only duration can be repeated and return 2.
     template <typename RTT = DefaultTime>
-    size_type count ( time::Instant time__s ) const;
+    size_type count ( time::Instant time_s ) const;
 
     // Find, returns an iterator to the instant that is exactly the given time
     template <typename RTT = DefaultTime>
-    iterator<RTT> find( time::Instant time__s ) { return iterator<RTT>(this, find_pos<RTT>(time__s)); }
+    iterator<RTT> find( time::Instant time_s ) { return iterator<RTT>(this, find_pos<RTT>(time_s)); }
     template <typename RTT = DefaultTime>
-    const_iterator<RTT> find( time::Instant time__s ) const { return const_iterator<RTT>(this, find_pos<RTT>(time__s)); }
+    const_iterator<RTT> find( time::Instant time_s ) const { return const_iterator<RTT>(this, find_pos<RTT>(time_s)); }
 
     // Find_pos, returns the array position to the instant that is exactly the given time
     template <typename RTT = DefaultTime>
-    size_type find_pos( time::Instant time__s ) const {
+    size_type find_pos( time::Instant time_s ) const {
 
         static_assert(std::is_same<RTT, time::RelativeTime>::value || std::is_same<RTT, time::AbsoluteTime>::value, 
             "TimeSeries::find_pos<T>: T must be time::RelativeTime or time::AbsoluteTime.");
 
         if constexpr (std::is_same_v<RTT, time::AbsoluteTime>) 
-            return this->find_pos<time::RelativeTime>(time__s - m__gto.shift_start_time__s());
+            return this->find_pos<time::RelativeTime>(time_s - m_gto.shift_start_time_s());
 
         // ======== Actual Implementation (hyp: RTT == time::RelativeTime) ========
 
-        if (time__s < 0)
+        if (time_s < 0)
             return this->size();
 
-        if (time__s == 0)
+        if (time_s == 0)
             return 0;
 
         size_type pos = 0;
-        while (pos < m__time_steps.size() ) {
-            if (m__time_steps[pos] == time__s)
+        while (pos < m_time_steps.size() ) {
+            if (m_time_steps[pos] == time_s)
                 return pos+1;
             ++pos;
         }
@@ -632,32 +634,32 @@ public:
 
     // Contains, returns true if the time is in the time series.
     template <typename RTT = DefaultTime>
-    bool contains( time::Instant time__s ) const;
+    bool contains( time::Instant time_s ) const;
 
     // Lower_bound, returns an iterator to the last time that is less than the given time.
     template <typename RTT = DefaultTime>
-    iterator<RTT> lower_bound( time::Instant time__s ) { return iterator<RTT>(this, lower_bound_pos<RTT>(time__s)); }
+    iterator<RTT> lower_bound( time::Instant time_s ) { return iterator<RTT>(this, lower_bound_pos<RTT>(time_s)); }
     template <typename RTT = DefaultTime>
-    const_iterator<RTT> lower_bound( time::Instant time__s ) const { return const_iterator<RTT>(this, lower_bound_pos<RTT>(time__s)); }
+    const_iterator<RTT> lower_bound( time::Instant time_s ) const { return const_iterator<RTT>(this, lower_bound_pos<RTT>(time_s)); }
 
     // Lower_bound_pos, returns the array position to the last time that is less than the given time
     template <typename RTT = DefaultTime>
-    size_type lower_bound_pos( time::Instant time__s ) const {
+    size_type lower_bound_pos( time::Instant time_s ) const {
 
         static_assert(std::is_same<RTT, time::RelativeTime>::value || std::is_same<RTT, time::AbsoluteTime>::value, 
             "TimeSeries::find_pos<T>: T must be time::RelativeTime or time::AbsoluteTime.");
 
         if constexpr (std::is_same_v<RTT, time::AbsoluteTime>) 
-            return this->find_pos<time::RelativeTime>(time__s - m__gto.shift_start_time__s());
+            return this->find_pos<time::RelativeTime>(time_s - m_gto.shift_start_time_s());
 
         // ======== Actual Implementation (hyp: RTT == time::RelativeTime) ========
 
-        if (time__s <= 0)
+        if (time_s <= 0)
             return this->size();
 
         size_type pos = 0;
-        while (pos < m__time_steps.size() ) {
-            if (m__time_steps[pos] >= time__s)
+        while (pos < m_time_steps.size() ) {
+            if (m_time_steps[pos] >= time_s)
                 return pos; // No plus one because I want the first time that is not less than the given time. And the previous is less one, but plus one of the zero.
             ++pos;
         }
@@ -667,13 +669,13 @@ public:
             
     // Upper_bound, returns an iterator to the first time that is greater than the given time
     template <typename RTT = DefaultTime>
-    iterator<RTT> upper_bound( time::Instant time__s );
+    iterator<RTT> upper_bound( time::Instant time_s );
     template <typename RTT = DefaultTime>
-    const_iterator<RTT> upper_bound( time::Instant time__s ) const;
+    const_iterator<RTT> upper_bound( time::Instant time_s ) const;
 
     // Upper_bound_pos, returns the array position to the first time that is greater than the given time
     template <typename RTT = DefaultTime>
-    size_type upper_bound_pos( time::Instant time__s ) const;
+    size_type upper_bound_pos( time::Instant time_s ) const;
 
 /*--- Other methods ---*/
 private:
@@ -689,3 +691,5 @@ private:
 } // namespace aux
 } // namespace wds
 } // namespace bevarmejo
+
+#endif // BEMELIB_WDS_UTILITY_TIME_SERIES_HPP

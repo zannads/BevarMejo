@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__ECONOMETRIC_FUNCTIONS_HPP
-#define BEVARMEJOLIB__ECONOMETRIC_FUNCTIONS_HPP
+#ifndef BEMELIB_ECONOMETRIC_FUNCTIONS_HPP
+#define BEMELIB_ECONOMETRIC_FUNCTIONS_HPP
 
 #include <cmath>
 #include <vector>
@@ -23,4 +23,4 @@ inline double net_present_value(const double initial_investment, const double di
 
 } /* namespace bevarmejo */
 
-#endif /* BEVARMEJOLIB__ECONOMETRIC_FUNCTIONS_HPP */
+#endif // BEMELIB_ECONOMETRIC_FUNCTIONS_HPP

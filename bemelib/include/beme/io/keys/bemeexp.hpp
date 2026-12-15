@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_IO_KEYS_BEMEEXP_HPP
+#define BEMELIB_IO_KEYS_BEMEEXP_HPP
+
 
 #include "beme/io/aliased_key.hpp"
 
@@ -24,3 +26,5 @@ static constexpr bevarmejo::io::AliasedKey dv{"Decision vector", "DV"}; // "Deci
 static constexpr bevarmejo::io::AliasedKey fv{"Fitness vector", "FV"}; // "Fitness vector", "FV"
 
 }   // namespace bevarmejo::io::key
+
+#endif // BEMELIB_IO_KEYS_BEMEEXP_HPP

@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__WDS_ELEMENTS__NETWORK_ELEMENT_HPP
-#define BEVARMEJOLIB__WDS_ELEMENTS__NETWORK_ELEMENT_HPP
+#ifndef BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENT_HPP
+#define BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENT_HPP
 
 #include <string>
 
@@ -38,7 +38,7 @@ private:
 
 /*------- Member objects -------*/
 protected:
-    ResultsMap m__ud_results; // User-defined Results of the network element.
+    ResultsMap m_ud_results; // User-defined Results of the network element.
 
 /*------- Member functions -------*/
 // (constructor)
@@ -73,4 +73,4 @@ public:
 
 } // namespace bevarmejo::wds
 
-#endif // BEVARMEJOLIB__WDS_ELEMENTS__NETWORK_ELEMENT_HPP
+#endif // BEMELIB_WDS_ELEMENTS_NETWORK_ELEMENT_HPP

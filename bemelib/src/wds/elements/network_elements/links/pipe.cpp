@@ -28,12 +28,12 @@ namespace bevarmejo::wds
 
 Pipe::Pipe(const WaterDistributionSystem& wds, const EN_Name_t& name) : 
     inherited(wds, name),
-    m__length(wds.time_series(label::__CONSTANT_TS))
+    m_length(wds.time_series(label::_CONSTANT_TS))
 { }
 
 Pipe::Pipe(const WaterDistributionSystem& wds, const EN_Name_t& name, const Pipe& other) :
     inherited(wds, name), // This should be inherited(wds, name, other) // TODO: It should call the copy properties constructor.
-    m__length(wds.time_series(label::__CONSTANT_TS), other.m__length)
+    m_length(wds.time_series(label::_CONSTANT_TS), other.m_length)
 { }
 
 // (EPANET constructor)
@@ -64,28 +64,28 @@ unsigned int Pipe::type_code() const
 /*------- Modifiers -------*/
 void Pipe::retrieve_EN_properties()
 {
-    this->__retrieve_EN_properties();
+    this->_retrieve_EN_properties();
 
     inherited::retrieve_EN_properties();
 }
 
-void Pipe::__retrieve_EN_properties()
+void Pipe::_retrieve_EN_properties()
 {   
-    assert(m__en_index > 0);
-    assert(m__wds.ph() != nullptr);
+    assert(m_en_index > 0);
+    assert(m_wds.ph() != nullptr);
 
-    auto ph = m__wds.ph();
+    auto ph = m_wds.ph();
 
     double val = 0.0;
-    int errorcode = EN_getlinkvalue(ph, m__en_index, EN_LENGTH, &val);
+    int errorcode = EN_getlinkvalue(ph, m_en_index, EN_LENGTH, &val);
     beme_throw_if_EN_error(errorcode,
         "Impossible to retrieve the properties of the pipe.",
         "Error originating from the EPANET API while retrieving value: EN_LENGTH",
-        "Pipe ID: ", m__name);
+        "Pipe ID: ", m_name);
 
     if(ph->parser.Unitsflag == US)
         val *= MperFT; // from ft to m
-    m__length = val;
+    m_length = val;
 }
 
 } // namespace bevarmejo::wds

@@ -1,5 +1,5 @@
-#ifndef BEVARMEJOLIB__UTILITY__TYPE_TRAITS_HPP
-#define BEVARMEJOLIB__UTILITY__TYPE_TRAITS_HPP
+#ifndef BEMELIB_UTILITY_TYPE_TRAITS_HPP
+#define BEMELIB_UTILITY_TYPE_TRAITS_HPP
 
 #include <memory>
 #include <tuple>
@@ -107,10 +107,10 @@ public:
 public:
     std::unique_ptr<self_type> clone() const 
     {
-        return std::unique_ptr<self_type>(this->__clone());
+        return std::unique_ptr<self_type>(this->_clone());
     }
 private:
-    virtual self_type* __clone() const = 0;
+    virtual self_type* _clone() const = 0;
 
 // Templated "is" method to check the type
 public:
@@ -118,7 +118,7 @@ public:
     bool is() const
     {
         static_assert(bevarmejo::contains_type_v<T, types>, "This type is not a valid type for this selector.");
-        return __is(bevarmejo::index_of_type_v<T, types>);
+        return _is(bevarmejo::index_of_type_v<T, types>);
     }
 
 // Pure virtual method to get the value
@@ -128,7 +128,7 @@ public:
 
 // Hidden virtual method for the "is" method
 protected:
-    virtual bool __is(std::size_t a_value) const = 0;
+    virtual bool _is(std::size_t a_value) const = 0;
 
 }; // class EnumClassEqCore
 
@@ -174,14 +174,14 @@ public:
     // No need to override the base clone method 
 
 private:
-    self_type* __clone() const override
+    self_type* _clone() const override
     {
         return new self_type(*this);
     }
 
 // Hidden virtual method for the "is" method
 protected:
-    bool __is(std::size_t a_value) const override
+    bool _is(std::size_t a_value) const override
     {
         return this->value() == a_value;
     }
@@ -208,4 +208,4 @@ TagsSelector<Tuple> make_selector()
 
 } // namespace bevarmejo
 
-#endif // BEVARMEJOLIB__UTILITY__TYPE_TRAITS_HPP
+#endif // BEMELIB_UTILITY_TYPE_TRAITS_HPP

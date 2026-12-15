@@ -15,37 +15,37 @@ namespace bevarmejo::sim::solvers::epanet
 // (constructor)
 HydSimSettings::HydSimSettings() :
     inherited(),
-    m__report_resolution__s(resolution() > horizon() ? resolution() : horizon()),
-    m__wdm(std::make_unique<DemandDrivenAnalysis>()),
-    m__demand_multiplier(1.0)
+    m_report_resolution_s(resolution() > horizon() ? resolution() : horizon()),
+    m_wdm(std::make_unique<DemandDrivenAnalysis>()),
+    m_demand_multiplier(1.0)
 { }
 
 HydSimSettings::HydSimSettings(const HydSimSettings& other) :
     inherited(other),
-    m__report_resolution__s(other.m__report_resolution__s),
-    m__wdm(other.m__wdm ? other.m__wdm->clone() : nullptr),
-    m__demand_multiplier(other.m__demand_multiplier)
+    m_report_resolution_s(other.m_report_resolution_s),
+    m_wdm(other.m_wdm ? other.m_wdm->clone() : nullptr),
+    m_demand_multiplier(other.m_demand_multiplier)
 { }
 
 HydSimSettings& HydSimSettings::operator=(const HydSimSettings& other)
 {
     if (this != &other) {
         inherited::operator=(other);
-        m__report_resolution__s = other.m__report_resolution__s;
-        m__wdm = other.m__wdm ? other.m__wdm->clone() : nullptr;
-        m__demand_multiplier = other.m__demand_multiplier;
+        m_report_resolution_s = other.m_report_resolution_s;
+        m_wdm = other.m_wdm ? other.m_wdm->clone() : nullptr;
+        m_demand_multiplier = other.m_demand_multiplier;
     }
     return *this;
 }
 
 auto HydSimSettings::report_resolution() const noexcept -> time_t
 {
-    return m__report_resolution__s;
+    return m_report_resolution_s;
 }
 
 auto HydSimSettings::demand_multiplier() const noexcept -> double
 {
-    return m__demand_multiplier;
+    return m_demand_multiplier;
 }
 
 auto HydSimSettings::report_resolution(time_t a_resolution) -> HydSimSettings&
@@ -55,27 +55,27 @@ auto HydSimSettings::report_resolution(time_t a_resolution) -> HydSimSettings&
         "The resolution must be a positive number.",
         "Resolution: ", a_resolution);
 
-    m__report_resolution__s = a_resolution;
+    m_report_resolution_s = a_resolution;
 
     return *this;
 }
 
 auto HydSimSettings::demand_driven_analysis() -> HydSimSettings&
 {
-    m__wdm = std::make_unique<DemandDrivenAnalysis>();
+    m_wdm = std::make_unique<DemandDrivenAnalysis>();
 
     return *this;
 }
 
 auto HydSimSettings::pressure_driven_analysis(
-    const double a_minimum_pressure__m,
-    const double a_required_pressure__m,
+    const double a_minimum_pressure_m,
+    const double a_required_pressure_m,
     const double a_pressure_exponent
 ) -> HydSimSettings&
 {
-    m__wdm = std::make_unique<PressureDrivenAnalysis>(
-        a_minimum_pressure__m,
-        a_required_pressure__m,
+    m_wdm = std::make_unique<PressureDrivenAnalysis>(
+        a_minimum_pressure_m,
+        a_required_pressure_m,
         a_pressure_exponent
     );
 
@@ -89,7 +89,7 @@ auto HydSimSettings::demand_multiplier(double a_multiplier) -> HydSimSettings&
         "The multiplier must be a non-negative number.",
         "Multiplier: ", a_multiplier);
 
-    m__demand_multiplier = a_multiplier;
+    m_demand_multiplier = a_multiplier;
 
     return *this;
 }
@@ -97,7 +97,7 @@ auto HydSimSettings::demand_multiplier(double a_multiplier) -> HydSimSettings&
 auto HydSimSettings::apply_water_demand_model(EN_Project a_ph) const -> void
 {
     // If uses DDA
-    if (dynamic_cast<const DemandDrivenAnalysis*>(m__wdm.get()) != nullptr)
+    if (dynamic_cast<const DemandDrivenAnalysis*>(m_wdm.get()) != nullptr)
     {
         int errorcode = EN_setdemandmodel(a_ph, EN_DDA, 0.0, 0.0, 0.0);
         assert(errorcode <= 100);
@@ -105,16 +105,16 @@ auto HydSimSettings::apply_water_demand_model(EN_Project a_ph) const -> void
     }
     
     // otherwise we are using PDA
-    assert(dynamic_cast<const PressureDrivenAnalysis*>(m__wdm.get()) != nullptr);
-    auto pda = dynamic_cast<const PressureDrivenAnalysis*>(m__wdm.get());
+    assert(dynamic_cast<const PressureDrivenAnalysis*>(m_wdm.get()) != nullptr);
+    auto pda = dynamic_cast<const PressureDrivenAnalysis*>(m_wdm.get());
 
     // If the units are US, pressures must be in PSI
     if (a_ph->parser.Unitsflag == US)
     {
         int errorcode = EN_setdemandmodel(
             a_ph, EN_PDA,
-            pda->minimum_pressure__m()/MperFT*PSIperFT,
-            pda->required_pressure__m()/MperFT*PSIperFT,
+            pda->minimum_pressure_m()/MperFT*PSIperFT,
+            pda->required_pressure_m()/MperFT*PSIperFT,
             pda->pressure_exponent()
         );
         assert(errorcode <= 100);
@@ -124,8 +124,8 @@ auto HydSimSettings::apply_water_demand_model(EN_Project a_ph) const -> void
     // otherwise it's in SI
     int errorcode = EN_setdemandmodel(
         a_ph, EN_PDA,
-        pda->minimum_pressure__m(),
-        pda->required_pressure__m(),
+        pda->minimum_pressure_m(),
+        pda->required_pressure_m(),
         pda->pressure_exponent()
     );
     assert(errorcode <= 100);

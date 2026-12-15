@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_SIMULATOR_HPP
+#define BEMELIB_SIMULATOR_HPP
+
 
 #include <chrono>
 #include <filesystem>
@@ -28,45 +30,45 @@ private:
 // (common utility objects)
 private:
     // The name used to save the objects
-    std::string m__name;
+    std::string m_name;
     // The folder where the experiment is stored or going to be saved.
-    fsys::path m__root_folder;
+    fsys::path m_root_folder;
     // The full path to the settings file
-    fsys::path m__settings_file;
+    fsys::path m_settings_file;
     // Additional lookup paths for the internal files
-    std::vector<fsys::path> m__lookup_paths;
+    std::vector<fsys::path> m_lookup_paths;
 
 // (mandatory inputs)
 private:
     // Decision variables to assign the problem (mandatory input)
-    std::vector<double> m__dvs;
+    std::vector<double> m_dvs;
     // pagmo::problem containing the UDP loaded from the settings file (mandatory input)
-    pagmo::problem m__p;
+    pagmo::problem m_p;
 
 // (optional inputs)
 private:
     // Fitness of the decision variables (optional input, defaults to nothing, used to check the results)
-    std::vector<double> m__fvs;
+    std::vector<double> m_fvs;
     // ID of the decision vector to be used (optional input, defaults to 0, used to print in stdout)
-    unsigned long long m__id;
+    unsigned long long m_id;
     // Additional print out information after the simulation (optional input, defaults to nothing)
-    std::string m__extra_message;
+    std::string m_extra_message;
     // Version requested for the simulation (optional input, defaults to last)
-    std::string m__version;
+    std::string m_version;
 
 // (outputs)
 private:
     // Fitness of the decision variables (output)
-    std::vector<double> m__res;
+    std::vector<double> m_res;
     // Starting time of the simulation
-    std::chrono::high_resolution_clock::time_point m__start_time;
+    std::chrono::high_resolution_clock::time_point m_start_time;
     // Ending time of the simulation
-    std::chrono::high_resolution_clock::time_point m__end_time;
+    std::chrono::high_resolution_clock::time_point m_end_time;
 
 // (tasks) callable methods to be added from the input parser.
 private:
-    Tasks m__pre_run_tasks;
-    Tasks m__post_run_tasks;
+    Tasks m_pre_run_tasks;
+    Tasks m_post_run_tasks;
 
 /*----------------------------------------------------------------------------*/
 /*--------------------------- Member functions -------------------------------*/
@@ -120,3 +122,5 @@ public:
 }; // struct Simulator
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_SIMULATOR_HPP

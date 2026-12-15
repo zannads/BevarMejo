@@ -1,4 +1,6 @@
-#pragma once
+#ifndef BEMELIB_PROBLEM_DECISION_VARIABLE_HPP
+#define BEMELIB_PROBLEM_DECISION_VARIABLE_HPP
+
 
 #include <iostream>
 #include <string>
@@ -19,8 +21,8 @@ private:
 
 /*---------------------------- Member objects --------------------------------*/
 private:
-    Indexes m__b2p_idxs; // Indexes for the transformation from beme to pagmo
-    Indexes m__p2b_idxs; // Indexes for the transformation from pagmo to beme
+    Indexes m_b2p_idxs; // Indexes for the transformation from beme to pagmo
+    Indexes m_p2b_idxs; // Indexes for the transformation from pagmo to beme
 
 /*--------------------------- Member functions -------------------------------*/
 // (constructor)
@@ -51,3 +53,5 @@ public:
 };
 
 } // namespace bevarmejo
+
+#endif // BEMELIB_PROBLEM_DECISION_VARIABLE_HPP
