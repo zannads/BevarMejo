@@ -608,6 +608,17 @@ std::pair<Json,std::string> static_params(const bevarmejo::anytown::Problem &pro
 Json dynamic_params(const bevarmejo::anytown::Problem &prob);
 }
 
+//=============================================================================
+// Profiling
+//==============================================================================
+enum class FitnessPhases : std::size_t {
+    ApplyDv,
+    EPS,
+    Objectives,
+    ResetDv,
+    Count_
+};
+
 //==============================================================================
 // PROBLEM
 //==============================================================================
@@ -681,6 +692,7 @@ protected:
 private:
     friend void to_json(Json &j, const Problem &prob);
     friend void from_json(const Json &j, Problem &prob);
+    friend void profiling_to_json(Json& j, const Problem &prob);
 
 //^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 // Anytown problem data members for configurations
@@ -793,6 +805,11 @@ private:
         double energy_cost_per_day;
     };
     mutable CachedMetrics m_cached_metrics;
+    
+    mutable std::array<
+        bemeio::PhaseStats,
+        static_cast<std::size_t>(FitnessPhases::Count_)
+    > m_timings;
 
 }; // class Problem
 

@@ -3057,12 +3057,23 @@ auto Problem::fitness(
     // Then, we can apply the dvs to the object.
 	const auto dvs = adapter().from_pagmo_to_beme(pagmo_dv);
 
+	{
+    bemeio::ScopedPhase _{
+        m_timings[static_cast<std::size_t>(FitnessPhases::ApplyDv)]
+    };
     apply_dv(dvs);
+	}
 
-    const auto eps_results = sim::solvers::epanet::solve_hydraulics(
-        *m_wds_base_eps,
-        m_eps_settings
-    );
+    const auto eps_results = [&] {
+		bemeio::ScopedPhase _{
+			m_timings[static_cast<std::size_t>(FitnessPhases::EPS)]
+		};
+
+		return sim::solvers::epanet::solve_hydraulics(
+			*m_wds_base_eps,
+			m_eps_settings
+		);
+	}();
 
     if (should_save_inp()) {
 		auto orig_filename_stem = fsys::path(m_wds_base_eps_filename).stem().string();
@@ -3091,10 +3102,19 @@ auto Problem::fitness(
     if (!sim::solvers::epanet::is_successful_with_warnings(eps_results))
 	{
 		bemeio::stream_out( std::cerr, "Error in the hydraulic simulation. \n");
+		{
+		bemeio::ScopedPhase _{
+			m_timings[static_cast<std::size_t>(FitnessPhases::ResetDv)]
+		};
 		reset_dv(dvs);
+		}
 		return fitv;
 	}
 
+	{
+		bemeio::ScopedPhase _{
+			m_timings[static_cast<std::size_t>(FitnessPhases::Objectives)]
+		};
     // First objective is always cost for all formulations.
 	fitv[0] = fc1::of_cost(dvs, *this);
 	
@@ -3201,8 +3221,14 @@ auto Problem::fitness(
 			);
 		}
 	}
+	}
 
+	{
+	bemeio::ScopedPhase _{
+		m_timings[static_cast<std::size_t>(FitnessPhases::ResetDv)]
+	};
 	reset_dv(dvs);
+	}
     return fitv;
 }
 
@@ -3337,6 +3363,27 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	if (prob.m_ds_unsati_sols != 0) {
 		j[io::key::ds_unsat_sols()] = prob.m_ds_unsati_sols;
 	}
+}
+
+void profiling_to_json(Json& j, const Problem &prob) {
+	j = {
+		{
+			"apply_dv",
+			prob.m_timings[static_cast<std::size_t>(FitnessPhases::ApplyDv)]
+		},
+		{
+			"eps",
+			prob.m_timings[static_cast<std::size_t>(FitnessPhases::EPS)]
+		},
+		{
+			"objectives_dv",
+			prob.m_timings[static_cast<std::size_t>(FitnessPhases::Objectives)]
+		},
+		{
+			"reset_dv",
+			prob.m_timings[static_cast<std::size_t>(FitnessPhases::ResetDv)]
+		}
+	};
 }
 
 } // namespace anytown

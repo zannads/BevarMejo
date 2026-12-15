@@ -641,6 +641,17 @@ void Experiment::finalise_isl_files() const
         }
 
         rnt_file.close();
+
+        // Append to the problem key the profiling info
+        const auto pop = isl.get_population();
+        const auto *anytown =
+            pop.get_problem().extract<bevarmejo::anytown::Problem>();
+
+        if (anytown) {
+            Json profiling;
+            profiling_to_json(profiling, *anytown);
+            jdata["problem"]["profiling"] = std::move(profiling);
+        }
         
         // Save the final file.
         std::ofstream ofs(isl_filename(i, /*runtime=*/ false));
