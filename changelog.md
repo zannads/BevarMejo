@@ -1,6 +1,6 @@
 # Changelog
 
-## BèvarMéjo: Data and Software [`v26.12.2`](DOILINK)
+## BèvarMéjo: Data and Software [`v26.12.3`](DOILINK)
 
 **Dependency** | Version |
 --- | ---
@@ -9,6 +9,22 @@
 `EPANET` | `2.3.5` (`beme-v26.02.19`)
 
 **Release Date:** -- December 2026
+
+Bemelib code new features and performance tracking.
+
+
+
+---
+
+## BèvarMéjo: Data and Software [`v26.12.2`](DOILINK)
+
+**Dependency** | Version |
+--- | ---
+| Compatible from             | `v26.12.2`        |
+`pagmo`| `2.20.0`
+`EPANET` | `2.3.5` (`beme-v26.02.19`)
+
+**Release Date:** 15 December 2026
 
 Bemelib code cleanups ahead of new implementations.
 
