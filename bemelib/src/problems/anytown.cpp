@@ -127,7 +127,7 @@ Problem::Problem(
     m_wds_base_ff(),
     m_wds_base_ff_filename(),
     m_ffs_settings(),
-    m_cached_metrics()
+    m_timings()
 {
     if (a_formulation_str == io::value::rehab_f1) {
         m_formulation = Formulation::rehab_f1;
@@ -625,7 +625,11 @@ void Problem::load_other_data(
 //==============================================================================
 // Decision variables
 //==============================================================================
-void Problem::apply_dv(const std::vector<double>& dvs) const {
+void Problem::_apply_dv(const std::vector<double>& dvs) const {
+	bemeio::ScopedPhase _{
+		m_timings[static_cast<std::size_t>(FitnessPhases::ApplyDv)]
+	};
+	
 
     for (const auto& wds : water_distribution_systems()) {
         wds->cache_indices();
@@ -853,7 +857,11 @@ if(m_formulation == Formulation::twoph_f1)
 }
 */
 
-auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
+auto Problem::_reset_dv(const std::vector<double>& dvs) const -> void {
+	bemeio::ScopedPhase _{
+		m_timings[static_cast<std::size_t>(FitnessPhases::ResetDv)]
+	};
+
     for (const auto& wds : water_distribution_systems()) {
         wds->cache_indices();
     }
@@ -981,6 +989,30 @@ auto Problem::reset_dv(const std::vector<double>& dvs) const -> void {
 	}
 } // Problem::reset_dv
 
+auto Problem::_save_inps() const -> void {
+	auto orig_filename_stem = fsys::path(m_wds_base_eps_filename).stem().string();
+		
+	auto out_file = fsys::current_path()/fsys::path(
+		inp_base_filename() +
+		bemeio::other::sep_beme_filenames +
+		orig_filename_stem +
+		bemeio::other::sep_beme_filenames +
+		"EPS" +
+		bemeio::other::sep_beme_filenames +
+		"0" +
+		bemeio::other::ext_inp
+	);
+
+	int errco = EN_saveinpfile(this->m_wds_base_eps->ph(), out_file.string().c_str());
+	assert(errco <= 100);
+
+	bevarmejo::io::stream_out(std::cout,
+		"EPANET '.inp' file saved in: ",
+		out_file.string(),
+		"\n"
+	);
+}
+
 auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
     auto mask = std::vector<bool>();
 
@@ -1074,7 +1106,8 @@ auto Problem::water_distribution_systems() const -> std::vector<std::shared_ptr<
 
 auto fc1::of_cost(
 	const std::vector<double> &dvs,
-	const Problem& prob
+	const Problem& prob,
+	CachedMetrics& cm
 ) -> double {
 
     // Start counting from the user provided capital cost
@@ -1193,10 +1226,9 @@ auto fc1::of_cost(
 		amortization_years = 1.0;
 	}
 
-	if (prob.should_save_metrics()) {
-		prob.m_cached_metrics.capital_cost = capital_cost;
-		prob.m_cached_metrics.energy_cost_per_day = energy_cost_per_day;
-	}
+	
+	cm.capital_cost = capital_cost;
+	cm.energy_cost_per_day = energy_cost_per_day;
 
 	// since this function is named "cost", I return the opposite of the money I have to pay so it is positive as the word implies
 	return -bevarmejo::net_present_value(
@@ -3052,17 +3084,13 @@ auto Problem::fitness(
         get_nobj()+get_nec()+get_nic(),
         std::numeric_limits<double>::max()
     );
+	CachedMetrics cm;
 
     // First thing first reconvert back from the pagmo ordering to the beme one.
     // Then, we can apply the dvs to the object.
 	const auto dvs = adapter().from_pagmo_to_beme(pagmo_dv);
 
-	{
-    bemeio::ScopedPhase _{
-        m_timings[static_cast<std::size_t>(FitnessPhases::ApplyDv)]
-    };
     apply_dv(dvs);
-	}
 
     const auto eps_results = [&] {
 		bemeio::ScopedPhase _{
@@ -3075,39 +3103,10 @@ auto Problem::fitness(
 		);
 	}();
 
-    if (should_save_inp()) {
-		auto orig_filename_stem = fsys::path(m_wds_base_eps_filename).stem().string();
-		
-		auto out_file = fsys::current_path()/fsys::path(
-			inp_base_filename() +
-			bemeio::other::sep_beme_filenames +
-			orig_filename_stem +
-			bemeio::other::sep_beme_filenames +
-			"EPS" +
-			bemeio::other::sep_beme_filenames +
-			"0" +
-			bemeio::other::ext_inp
-		);
-
-		int errco = EN_saveinpfile(this->m_wds_base_eps->ph(), out_file.string().c_str());
-		assert(errco <= 100);
-
-		bevarmejo::io::stream_out(std::cout,
-			"EPANET '.inp' file saved in: ",
-			out_file.string(),
-			"\n"
-		);
-	}
-
     if (!sim::solvers::epanet::is_successful_with_warnings(eps_results))
 	{
 		bemeio::stream_out( std::cerr, "Error in the hydraulic simulation. \n");
-		{
-		bemeio::ScopedPhase _{
-			m_timings[static_cast<std::size_t>(FitnessPhases::ResetDv)]
-		};
 		reset_dv(dvs);
-		}
 		return fitv;
 	}
 
@@ -3116,7 +3115,7 @@ auto Problem::fitness(
 			m_timings[static_cast<std::size_t>(FitnessPhases::Objectives)]
 		};
     // First objective is always cost for all formulations.
-	fitv[0] = fc1::of_cost(dvs, *this);
+	fitv[0] = fc1::of_cost(dvs, *this, cm);
 	
 	// Second objective is the of_reliability, based on the formulation
 	switch (m_reliability_obj_func_formulation) {
@@ -3186,49 +3185,12 @@ auto Problem::fitness(
 			);
 		}
     }
-
-    if (should_save_metrics()) {
-		auto filename = fsys::current_path()/fsys::path(
-			metrics_filename() +
-			bemeio::other::ext_beme_metrics +
-			bemeio::other::ext_json
-		);
-
-		Json jout = {
-			{"capital_cost", m_cached_metrics.capital_cost},
-			{"energy_cost_per_day", m_cached_metrics.energy_cost_per_day} 
-		};
-
-		std::ofstream out_file(filename);
-		if (!out_file.is_open()) {
-			bevarmejo::io::stream_out(std::cerr,
-				"Impossible to save the metrics to file.",
-				"Could not open the metrics file."
-				"File:", filename, "\n",
-				"\nContent:\n",
-				jout
-			);
-			
-		}
-		else {
-			out_file << jout.dump() << std::endl;
-			out_file.close();
-
-			bevarmejo::io::stream_out(std::cout,
-				"Metrics saved in file: ",
-				filename.string(),
-				"\n"
-			);
-		}
-	}
 	}
 
-	{
-	bemeio::ScopedPhase _{
-		m_timings[static_cast<std::size_t>(FitnessPhases::ResetDv)]
-	};
+	save_metrics(cm);
+
 	reset_dv(dvs);
-	}
+	
     return fitv;
 }
 

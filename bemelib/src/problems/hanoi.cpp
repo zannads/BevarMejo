@@ -58,7 +58,7 @@ Problem::Problem(const Json& settings, const bemeio::Paths& lookup_paths)
 std::vector<double> Problem::fitness(const std::vector<double>& dv) const {
 
     // Apply the dv
-    apply_dv(*m_hanoi, dv);
+    apply_dv(dv);
 
     // calculte the cost as it doesn't depend on any simulation
     double cost = this->cost(dv);
@@ -134,11 +134,12 @@ double Problem::cost(const std::vector<double>& dv) const
     return value;
 }
 
-void Problem::apply_dv(WaterDistributionSystem& a_wds, const std::vector<double>& dv) const
+void Problem::_apply_dv(const std::vector<double>& dv) const
 {
     // Apply the decision variables to the network
     // I use the integer of the decision variable to choose the index of the diam 
     // from the available diameters. So between 0 and size of available diameters array.
+    auto a_wds = *m_hanoi;
     a_wds.cache_indices();
 
     auto pipes = a_wds.subnetwork_with_order<WDS::Pipe>(label::_changeable_pipes);
@@ -156,6 +157,14 @@ void Problem::apply_dv(WaterDistributionSystem& a_wds, const std::vector<double>
         ++itp;
         ++itd;
     }
+}
+
+void Problem::_reset_dv(const std::vector<double>& dvs) const {
+    return;
+}
+
+void Problem::_save_inps() const {
+    return;
 }
     
 } // namespace fbiobj

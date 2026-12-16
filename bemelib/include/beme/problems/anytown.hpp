@@ -103,13 +103,22 @@ constexpr std::array<JunctionFireFlow, 19> fireflow_test_values{{
 //==============================================================================
 
 //------------------------------------------------------------------------------
+// Metrics computed in fitness
+struct CachedMetrics{
+    double capital_cost;
+    double energy_cost_per_day;
+};
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CachedMetrics, capital_cost, energy_cost_per_day)
+
+//------------------------------------------------------------------------------
 // 1. Net Present Cost
 //------------------------------------------------------------------------------
 
 namespace fc1 {
 auto of_cost(
     const std::vector<double>& dvs,
-    const Problem& prob    
+    const Problem& prob,
+    CachedMetrics& cm
 ) -> double;
 }
 
@@ -677,8 +686,9 @@ protected:
 
 //------------------------------------------------------------------------------
 // Decision variables
-    void apply_dv(const std::vector<double>& dvs) const;
-    void reset_dv(const std::vector<double>& dvs) const;
+    void _apply_dv(const std::vector<double>& dvs) const override;
+    void _reset_dv(const std::vector<double>& dvs) const override;
+    void _save_inps() const override;
 
     // Helper to transform the decision variables from pagmo to beme format
     std::vector<bool> get_continuous_dvs_mask() const override;
@@ -709,7 +719,8 @@ private:
 
     friend auto fc1::of_cost(
         const std::vector<double> &dvs,
-        const Problem& prob
+        const Problem& prob,
+        CachedMetrics& cm
     ) -> double;
     // Fixed additional capital cost to add to the NPC (usually for operations-only problems)
     double m_additional_capital_cost;
@@ -798,14 +809,8 @@ private:
     sim::solvers::epanet::HydSimSettings m_ffs_settings;
 
 //------------------------------------------------------------------------------
-// Support data members
+// Profiling data members
 
-    struct CachedMetrics{
-        double capital_cost;
-        double energy_cost_per_day;
-    };
-    mutable CachedMetrics m_cached_metrics;
-    
     mutable std::array<
         bemeio::PhaseStats,
         static_cast<std::size_t>(FitnessPhases::Count_)
