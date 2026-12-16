@@ -183,11 +183,12 @@ auto of_reliability(
 // `MecSurMetHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
 namespace fr3 {
 auto of_reliability(
-    WDS& anytown,
-    const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
+    const WDS& eps_wds,
+    const bevarmejo::sim::solvers::epanet::HydSimResults& eps_res,
     const double max_velocity_m_per_s,
     const std::size_t discrete_steps_failed_solutions,
     const std::size_t discrete_steps_unsati_solutions,
+    WDS& mrs_wds,
     const sim::solvers::epanet::HydSimSettings& mr_sim_settings
 ) -> double;
 } // namespace fr3 (`MecSurMetHierarchical`)
@@ -285,7 +286,6 @@ auto bounds_exis_pipes(
 ) -> std::pair<std::vector<double>, std::vector<double>>;
 void apply_dv_exis_pipes(
     WDS& anytown,
-    std::unordered_map<std::string, double> &old_HW_coeffs,
     std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
     const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts,
@@ -318,7 +318,6 @@ auto bounds_exis_pipes(
 ) -> std::pair<std::vector<double>, std::vector<double>>;
 void apply_dv_exis_pipes(
     WDS& anytown,
-    std::unordered_map<std::string, double> &old_HW_coeffs,
     std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
     const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts,
@@ -770,7 +769,8 @@ private:
 
     ExistingPipesFormulation m_exi_pipes_formulation; // Formulation for the existing pipes dec. vars
     std::vector<bevarmejo::anytown::exi_pipe_option> m_exi_pipe_options; // Custom options for the existing pipes 
-    mutable std::unordered_map<std::string, double> m_old_HW_coeffs; // Store the old HW coefficients for "cleaned" pipes
+    // EPS baseline roughness, shared by all networks and used only for resets.
+    std::unordered_map<std::string, double> m_old_HW_coeffs;
 
 //------------------------------------------------------------------------------
 // New pipes:
@@ -815,7 +815,9 @@ private:
 //------------------------------------------------------------------------------
 // Mechanical reliability simulation:
 
-    // Uses the same network as the EPS, but different hydraulic settings.
+    std::shared_ptr<bevarmejo::WaterDistributionSystem> m_wds_base_mrs;
+    // Empty when MRS uses the EPS file with fallback simulation settings.
+    std::string m_wds_base_mrs_filename;
     sim::solvers::epanet::HydSimSettings m_mrs_settings;
 
 //------------------------------------------------------------------------------

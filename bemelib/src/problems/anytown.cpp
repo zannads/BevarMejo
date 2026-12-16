@@ -38,6 +38,7 @@ namespace anytown {
 namespace io::key {
 static constexpr bemeio::AliasedKey eps_inp {"EPS inp"}; // "EPS inp"
 static constexpr bemeio::AliasedKey eps_subnets {"EPS subnetworks"}; // "EPS subnetworks"
+static constexpr bemeio::AliasedKey mrs_inp {"MRS inp"}; // "MRS inp"
 static constexpr bemeio::AliasedKey ff_inp {"Fireflow inp"}; // "Fireflow inp"
 static constexpr bemeio::AliasedKey exi_pipe_opts {"Existing pipe options"}; // "Existing pipe options"
 static constexpr bemeio::AliasedKey new_pipe_opts {"New pipe options"}; // "New pipe options"
@@ -123,6 +124,8 @@ Problem::Problem(
     m_wds_base_eps(),
     m_wds_base_eps_filename(),
     m_eps_settings(),
+	m_wds_base_mrs(),
+	m_wds_base_mrs_filename(),
     m_mrs_settings(),
     m_wds_base_ff(),
     m_wds_base_ff_filename(),
@@ -326,12 +329,12 @@ void Problem::load_networks(
     const bemeio::Paths& lookup_paths
 ) {
     assert(settings != nullptr && io::key::eps_inp.exists_in(settings));
-    const auto eps_inp_file = settings.at(io::key::eps_inp.as_in(settings)).get<fsys::path>();
+    auto a_inp_filepath = settings.at(io::key::eps_inp.as_in(settings)).get<fsys::path>();
 
     // TODO:  check if newer versions of EPANET don't have this bug anymore
     // EPANET does not load correctly the curve type, so we fix it here
     m_wds_base_eps = std::make_shared<WDS>(
-        bemeio::locate_file</*log = */true>(eps_inp_file, lookup_paths),
+        bemeio::locate_file</*log = */true>(a_inp_filepath, lookup_paths),
         [](EN_Project ph) {
             // change curve ID 2 to a pump curve
             assert(ph != nullptr);
@@ -345,7 +348,35 @@ void Problem::load_networks(
         }
     );
     // The EPANET object was correctly created so the filepath was correct
-    m_wds_base_eps_filename = eps_inp_file.string();
+    m_wds_base_eps_filename = a_inp_filepath.string();
+
+    for (const auto& [id, pipe] : m_wds_base_eps->pipes()) {
+        m_old_HW_coeffs.emplace(id, pipe.roughness().value());
+    }
+
+    const auto validate_HW_coeffs = [this](
+        const WDS& network, const std::string& filename
+    ) {
+        for (const auto& [id, pipe] : network.pipes()) {
+            const auto baseline = m_old_HW_coeffs.find(id);
+            beme_throw_if(
+                baseline == m_old_HW_coeffs.end(),
+                std::invalid_argument,
+                "Impossible to load the Anytown network.",
+                "Pipe ID is missing from the EPS network.",
+                "Input file: ", filename, ", pipe ID: ", id
+            );
+            beme_throw_if(
+                pipe.roughness().value() != baseline->second,
+                std::invalid_argument,
+                "Impossible to load the Anytown network.",
+                "Pipe HW coefficients must match the EPS baseline.",
+                "Input file: ", filename, ", pipe ID: ", id,
+                ", EPS HW coefficient: ", baseline->second,
+                ", network HW coefficient: ", pipe.roughness().value()
+            );
+        }
+    };
 
     // Some subnetworks are mandatory for the problem to work (existing pipes,
     // new pipes, etc). However, these subnetworks can be overwrite by the user 
@@ -432,13 +463,52 @@ void Problem::load_networks(
         m_formulation == Formulation::systol_mr ||
         m_formulation == Formulation::systol_ar
     ) {
-        // The mechanical reliability simulations is a instantaneous simulation
-        // with 1.3 times the average demand. The anytown file starts at 18:00
-        // with demand 1, thus we do a simulation with horizon 0.
-        m_mrs_settings.demand_multiplier(bevarmejo::anytown::peak_flow_multiplier)
-            .report_resolution(r_step)
-            .resolution(h_step)
-            .horizon(0);
+		bool use_file_time_p = false;
+		if(io::key::mrs_inp.exists_in(settings)) {
+			a_inp_filepath = settings.at(io::key::mrs_inp.as_in(settings)).get<fsys::path>();
+			m_wds_base_mrs_filename = a_inp_filepath.string();
+			use_file_time_p = true;
+		}
+
+		m_wds_base_mrs = std::make_shared<WDS>(
+			bemeio::locate_file</*log = */true>(a_inp_filepath, lookup_paths),
+			[](EN_Project ph) {
+				// change curve ID 2 to a pump curve
+				assert(ph != nullptr);
+				std::string curve_id = "2";
+				int curve_idx = 0;
+				int errorcode = EN_getcurveindex(ph, curve_id.c_str(), &curve_idx);
+				assert(errorcode <= 100);
+
+				errorcode = EN_setcurvetype(ph, curve_idx, EN_PUMP_CURVE);
+				assert(errorcode <= 100);
+			}
+		);
+
+        validate_HW_coeffs(*m_wds_base_mrs, a_inp_filepath.string());
+
+		for (const auto& [name, sequence] : m_wds_base_eps->id_sequences()) {
+			m_wds_base_mrs->submit_id_sequence(name, sequence);
+		}
+
+		// Without an explicit MRS file, simulate peak demand instantaneously.
+		double mrs_dem_mult = bevarmejo::anytown::peak_flow_multiplier;
+		horizon = 0;
+
+		if( use_file_time_p ) {
+			int errorcode = EN_gettimeparam(m_wds_base_mrs->ph(), EN_HYDSTEP, &h_step);
+			assert(errorcode < 100);
+			errorcode = EN_gettimeparam(m_wds_base_mrs->ph(), EN_DURATION, &horizon);
+			assert(errorcode < 100);
+			errorcode = EN_gettimeparam(m_wds_base_mrs->ph(), EN_REPORTSTEP, &r_step);
+			assert(errorcode < 100);
+			errorcode = EN_getoption(m_wds_base_mrs->ph(), EN_DEMANDMULT, &mrs_dem_mult);
+			assert(errorcode < 100);
+		}
+		m_mrs_settings.demand_multiplier(mrs_dem_mult)
+			.report_resolution(r_step)
+			.resolution(h_step)
+			.horizon(horizon);
     }
 
     if (
@@ -446,11 +516,11 @@ void Problem::load_networks(
         m_formulation == Formulation::systol_ar
     ) {
         // Upload the second network and do more or less the same actions
-        assert(settings != nullptr && io::key::ff_inp.exists_in(settings));
-        const auto ff_inp_file = settings.at(io::key::ff_inp.as_in(settings)).get<fsys::path>();
+        assert(io::key::ff_inp.exists_in(settings));
+        a_inp_filepath = settings.at(io::key::ff_inp.as_in(settings)).get<fsys::path>();
 
         m_wds_base_ff = std::make_shared<WDS>(
-            bemeio::locate_file</*log = */true>(ff_inp_file, lookup_paths),
+            bemeio::locate_file</*log = */true>(a_inp_filepath, lookup_paths),
             [](EN_Project ph) {
                 // change curve ID 2 to a pump curve
                 assert(ph != nullptr);
@@ -464,25 +534,12 @@ void Problem::load_networks(
             }
         );
 
-        m_wds_base_ff_filename = ff_inp_file.string();
+        m_wds_base_ff_filename = a_inp_filepath.string();
+        validate_HW_coeffs(*m_wds_base_ff, m_wds_base_ff_filename);
 
-        m_wds_base_ff->submit_id_sequence(
-            anytown::city_pipes_subnet_name,
-            anytown::city_pipes_el_names
-        );
-        m_wds_base_ff->submit_id_sequence(
-            anytown::exis_pipes_subnet_name,
-            anytown::exis_pipes_el_names
-        );
-        m_wds_base_ff->submit_id_sequence(
-            anytown::new_pipes_subnet_name,
-            anytown::new_pipes_el_names
-        );
-        m_wds_base_ff->submit_id_sequence(
-            anytown::pos_tank_loc_subnet_name,
-            anytown::pos_tank_loc_el_names
-        );
-        m_wds_base_ff->submit_id_sequence(label::_temp_elems);
+		for (const auto& [name, sequence] : m_wds_base_eps->id_sequences()) {
+			m_wds_base_ff->submit_id_sequence(name, sequence);
+		}
 
         errorcode = EN_gettimeparam(m_wds_base_ff->ph(), EN_HYDSTEP, &h_step);
         assert(errorcode < 100);
@@ -495,7 +552,11 @@ void Problem::load_networks(
         // have done that already. Otherwise, we would need to add the fireflow
         // divided by 1.3.
         m_ffs_settings.report_resolution(r_step)
-            .pressure_driven_analysis(0.0, anytown::min_pressure_fireflow_psi/PSIperFT*MperFT, 0.5)
+            .pressure_driven_analysis(
+				0.0,
+				anytown::min_pressure_fireflow_psi/PSIperFT*MperFT,
+				0.5
+			)
             .resolution(h_step)
             .horizon(horizon);
     }
@@ -564,20 +625,34 @@ void Problem::load_other_data(
 		}
 
 		// Set up the operations if it doesn't need to optimize them.
-        assert(m_wds_base_eps->n_pumps() == 3);
-        for (int i = 0; i < 3; ++i) {
-            // no need to go through the pumps, I know the pattern ID
-            int pattern_idx = 0;
-            int errorcode = EN_getpatternindex(m_wds_base_eps->ph(), std::to_string(i+2).c_str(), &pattern_idx);
-            assert(errorcode <= 100);
+		auto set_pump_group_opers = [&operations](WDS& a_wds) {
+			assert(a_wds.n_pumps() == 3);
+			for (int i = 0; i < 3; ++i) {
+				// no need to go through the pumps, I know the pattern ID
+				int pattern_idx = 0;
+				int errorcode = EN_getpatternindex(
+					a_wds.ph(),
+					std::to_string(i+2).c_str(),
+					&pattern_idx
+				);
+				assert(errorcode <= 100);
 
-            std::vector<double> temp(pgo_dv::size, 0.0);
-            for (int j = 0; j < pgo_dv::size; ++j) {
-                temp[j] = operations[j] > i ? 1.0 : 0.0;
-            }
+				std::vector<double> temp(pgo_dv::size, 0.0);
+				for (int j = 0; j < pgo_dv::size; ++j) {
+					temp[j] = operations[j] > i ? 1.0 : 0.0;
+				}
 
-            errorcode = EN_setpattern(m_wds_base_eps->ph(), pattern_idx, temp.data(), temp.size());
-            assert(errorcode <= 100);
+				errorcode = EN_setpattern(
+					a_wds.ph(),
+					pattern_idx,
+					temp.data(), temp.size()
+				);
+				assert(errorcode <= 100);
+			}
+		};
+		set_pump_group_opers(*m_wds_base_eps);
+		if (m_wds_base_mrs && m_wds_base_mrs_filename.empty()) {
+            set_pump_group_opers(*m_wds_base_mrs);
         }
     }
 
@@ -660,7 +735,6 @@ void Problem::_apply_dv(const std::vector<double>& dvs) const {
                     ) {
                         fep1::apply_dv_exis_pipes(
                             network,
-                            m_old_HW_coeffs,
                             first,
                             last,
                             m_exi_pipe_options,
@@ -677,7 +751,6 @@ void Problem::_apply_dv(const std::vector<double>& dvs) const {
                     ) {
                         fep2::apply_dv_exis_pipes(
                             network,
-                            m_old_HW_coeffs,
                             first,
                             last,
                             m_exi_pipe_options,
@@ -821,6 +894,15 @@ void Problem::_apply_dv(const std::vector<double>& dvs) const {
 
         // Operations are only applied to the EPS network!
         gene_method(*m_wds_base_eps, curr_dv, curr_dv+gene_size);
+
+		// Except when the WDS for MRS comes from the same inp...
+		if(
+			m_wds_base_mrs != nullptr && 
+			m_wds_base_mrs_filename.empty()
+		) {
+			gene_method(*m_wds_base_mrs, curr_dv, curr_dv+gene_size);
+		}
+
 		curr_dv += gene_size;
 	}
 
@@ -992,8 +1074,17 @@ auto Problem::_reset_dv(const std::vector<double>& dvs) const -> void {
             pgo_dv::reset_dv_pumps(network, first, last);
         };
 
-        // Operations are only reset on the EPS network.
+        // Operations are only reset on the EPS network! 
         gene_method(*m_wds_base_eps, curr_dv, curr_dv+gene_size);
+
+		// Except when the WDS for MRS comes from the same inp...
+		if(
+			m_wds_base_mrs != nullptr && 
+			m_wds_base_mrs_filename.empty()
+		) {
+			gene_method(*m_wds_base_mrs, curr_dv, curr_dv+gene_size);
+		}
+
 		curr_dv += gene_size;
 	}
 } // Problem::reset_dv
@@ -1099,6 +1190,9 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
 
 auto Problem::water_distribution_systems() const -> std::vector<std::shared_ptr<WDS>> {
     std::vector<std::shared_ptr<WDS>> nets{m_wds_base_eps};
+	if (m_wds_base_mrs) {
+		nets.push_back(m_wds_base_mrs);
+	}
     if (m_wds_base_ff) {
         nets.push_back(m_wds_base_ff);
     }
@@ -1492,17 +1586,17 @@ auto fr2::of_reliability(
 }
 
 auto mean_mre(
-    const WDS& anytown,
-    const sim::solvers::epanet::HydSimResults &mr_sim_res
+    const WDS& a_wds,
+    const sim::solvers::epanet::HydSimResults &a_mrs_res
 ) -> double {
 
     // If simulation failed or raised some warnings, hard pass
-    if (!sim::solvers::epanet::is_successful(mr_sim_res)) {
+    if (!sim::solvers::epanet::is_successful(a_mrs_res)) {
         return 0.0;
     }
 
     const auto mre = eval::metrics::PaezFilion::mechanical_reliability_estimator(
-        anytown
+        a_wds
     );
 
     if (mre.back().first == 0) {
@@ -1513,17 +1607,18 @@ auto mean_mre(
 }
 
 auto fr3::of_reliability(
-    WDS& anytown,
-    const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
+    const WDS& eps_wds,
+    const bevarmejo::sim::solvers::epanet::HydSimResults &eps_res,
     const double max_velocity_m_per_s,
     const std::size_t discrete_steps_failed_solutions,
     const std::size_t discrete_steps_unsati_solutions,
+	WDS& mrs_wds,
 	const sim::solvers::epanet::HydSimSettings& mr_sim_settings
 ) -> double {
     const auto value = _hierarchical(
-        eps_sim_res,
+        eps_res,
         discrete_steps_failed_solutions,
-        anytown,
+        eps_wds,
         anytown::min_pressure_psi*MperFT/PSIperFT,
         max_velocity_m_per_s,
         discrete_steps_unsati_solutions
@@ -1534,11 +1629,11 @@ auto fr3::of_reliability(
     }
 
 	const auto mr_sim_res = sim::solvers::epanet::solve_hydraulics(
-		anytown,
+		mrs_wds,
 		mr_sim_settings
 	);
 
-    return - mean_mre(anytown, mr_sim_res);
+    return - mean_mre(mrs_wds, mr_sim_res);
 }
 
 auto mean_fireflow_undelivered_demand(
@@ -1713,7 +1808,6 @@ auto fep1::bounds_exis_pipes(
 
 void fep1::apply_dv_exis_pipes(
 	WDS& anyt_wds,
-	std::unordered_map<std::string, double> &old_HW_coeffs,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
 	const std::vector<bevarmejo::anytown::exi_pipe_option> &pipes_alt_costs,
@@ -1737,10 +1831,6 @@ void fep1::apply_dv_exis_pipes(
 #ifdef DEBUGSIM
 			bemeio::stream_out(std::cout, "Cleaned pipe ", id, "\n");
 #endif
-			// retrieve and cache the old HW coefficients, then set the new ones.
-			double old_pipe_roughness = pipe.roughness().value();
-			old_HW_coeffs.insert({id, old_pipe_roughness});
-
 			int errorcode = EN_setlinkvalue(anyt_wds.ph(), pipe.EN_index(), EN_ROUGHNESS, bevarmejo::anytown::coeff_HW_cleaned);	
 			assert(errorcode <= 100);
 
@@ -1928,7 +2018,6 @@ auto fep2::bounds_exis_pipes(
 
 void fep2::apply_dv_exis_pipes(
 	WDS& anyt_wds,
-	std::unordered_map<std::string, double> &old_HW_coeffs,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
 	const std::vector<bevarmejo::anytown::exi_pipe_option> &pipes_alt_costs,
@@ -1953,10 +2042,6 @@ void fep2::apply_dv_exis_pipes(
 #ifdef DEBUGSIM
 			bemeio::stream_out(std::cout, "Cleaned pipe ", id, "\n");
 #endif
-			// retrieve and cache the old HW coefficients, then set the new ones.
-			double old_pipe_roughness = pipe.roughness().value();
-			old_HW_coeffs.insert({id, old_pipe_roughness});
-
 			int errorcode = EN_setlinkvalue(anyt_wds.ph(), pipe.EN_index(), EN_ROUGHNESS, bevarmejo::anytown::coeff_HW_cleaned);
 			assert(errorcode <= 100);
 
@@ -3166,6 +3251,7 @@ auto Problem::fitness(
             m_max_velocity_m_per_s,
             m_ds_failed_sols,
             m_ds_unsati_sols,
+			*m_wds_base_mrs,
 			m_mrs_settings
         );
         break;
@@ -3196,11 +3282,11 @@ auto Problem::fitness(
 		}
 		else {
 			const auto mrsim_results = sim::solvers::epanet::solve_hydraulics(
-				*m_wds_base_eps,
+				*m_wds_base_mrs,
 				m_mrs_settings
 			);
 			
-			fitv[2] = - mean_mre(*m_wds_base_eps, mrsim_results);
+			fitv[2] = - mean_mre(*m_wds_base_mrs, mrsim_results);
 
 			fitv[3] = - mean_fireflow_undelivered_demand(
 				*m_wds_base_ff,
@@ -3322,10 +3408,16 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	if (prob.m_wds_base_ff) {
 		j[io::key::ff_inp()] = prob.m_wds_base_ff_filename;
 	}
+	if (
+		prob.m_wds_base_mrs != nullptr &&
+		!prob.m_wds_base_mrs_filename.empty()
+	) {
+		j[io::key::mrs_inp()] = prob.m_wds_base_mrs_filename;
+	}
+
 	j[io::key::eps_subnets()] = Json{};
-	for (const auto& [seq_name, names_in_seq] : prob.m_wds_base_eps->id_sequences())
-	{
-		j[io::key::eps_subnets()][seq_name] = names_in_seq;
+	for (const auto& [name, sequence] : prob.m_wds_base_eps->id_sequences()) {
+		j[io::key::eps_subnets()][name] = sequence;
 	}
 
 	// Remove the temporary elements
