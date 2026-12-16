@@ -39,6 +39,15 @@ namespace anytown {
 // Forward definition of the Problem class.
 class Problem;
 
+// Cumulative interventions across all EPANET networks and evaluations.
+struct DVsCounters {
+    using counter = unsigned long long;
+    counter cleaned_pipes = 0;
+    counter duplicated_pipes = 0;
+    counter new_pipes = 0;
+    counter new_tanks = 0;
+};
+
 
 // Anytown problem parameters.
 static const std::string problem_name = "anytown"; // "anytown"
@@ -279,7 +288,9 @@ void apply_dv_exis_pipes(
     std::unordered_map<std::string, double> &old_HW_coeffs,
     std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts
+    const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts,
+    DVsCounters::counter& cleaned_pipes,
+    DVsCounters::counter& duplicated_pipes
 );
 auto cost_exis_pipes(
     const WDS& anytown,
@@ -310,7 +321,9 @@ void apply_dv_exis_pipes(
     std::unordered_map<std::string, double> &old_HW_coeffs,
     std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts
+    const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts,
+    DVsCounters::counter& cleaned_pipes,
+    DVsCounters::counter& duplicated_pipes
 );
 auto cost_exis_pipes(
     const WDS& anytown,
@@ -378,7 +391,8 @@ void apply_dv_new_pipes(
     WDS& anytown,
     std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &np_opts
+    const std::vector<bevarmejo::anytown::new_pipe_option> &np_opts,
+    DVsCounters::counter& new_pipes
 );
 auto cost_new_pipes(
     const WDS& anytown,
@@ -494,7 +508,8 @@ void apply_dv_tanks(
     WDS& anytown,
     std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::tank_option> &tank_options
+    const std::vector<bevarmejo::anytown::tank_option> &tank_options,
+    DVsCounters::counter& new_tanks
 );
 auto cost_tanks(
     const WDS& anytown,
@@ -533,7 +548,8 @@ void apply_dv_tanks(
     WDS& anytown,
     std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options
+    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options,
+    DVsCounters::counter& new_tanks
 );
 auto cost_tanks(
     const WDS& anytown,
@@ -569,7 +585,8 @@ void apply_dv_tanks(
     std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
     const std::vector<bevarmejo::anytown::tank_option> &tank_options,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options
+    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options,
+    DVsCounters::counter& new_tanks
 );
 auto cost_tanks(
     const WDS& anytown,
@@ -815,6 +832,7 @@ private:
         bemeio::PhaseStats,
         static_cast<std::size_t>(FitnessPhases::Count_)
     > m_timings;
+    mutable DVsCounters m_dvs_counters;
 
 }; // class Problem
 

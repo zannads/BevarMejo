@@ -127,7 +127,8 @@ Problem::Problem(
     m_wds_base_ff(),
     m_wds_base_ff_filename(),
     m_ffs_settings(),
-    m_timings()
+    m_timings(),
+	m_dvs_counters()
 {
     if (a_formulation_str == io::value::rehab_f1) {
         m_formulation = Formulation::rehab_f1;
@@ -662,7 +663,9 @@ void Problem::_apply_dv(const std::vector<double>& dvs) const {
                             m_old_HW_coeffs,
                             first,
                             last,
-                            m_exi_pipe_options
+                            m_exi_pipe_options,
+                            m_dvs_counters.cleaned_pipes,
+                            m_dvs_counters.duplicated_pipes
                         );
                     };
                     break;
@@ -677,7 +680,9 @@ void Problem::_apply_dv(const std::vector<double>& dvs) const {
                             m_old_HW_coeffs,
                             first,
                             last,
-                            m_exi_pipe_options
+                            m_exi_pipe_options,
+                            m_dvs_counters.cleaned_pipes,
+                            m_dvs_counters.duplicated_pipes
                         );
                     };
                     break;
@@ -703,7 +708,8 @@ void Problem::_apply_dv(const std::vector<double>& dvs) const {
                     network,
                     first,
                     last,
-                    m_new_pipe_options
+                    m_new_pipe_options,
+                    m_dvs_counters.new_pipes
                 );
             };
 
@@ -724,7 +730,8 @@ void Problem::_apply_dv(const std::vector<double>& dvs) const {
                             network,
                             first,
                             last,
-                            m_tank_options
+                            m_tank_options,
+                            m_dvs_counters.new_tanks
                         );
                     };
                     break;
@@ -738,7 +745,8 @@ void Problem::_apply_dv(const std::vector<double>& dvs) const {
                             network,
                             first,
                             last,
-                            m_new_pipe_options
+                            m_new_pipe_options,
+                            m_dvs_counters.new_tanks
                         );
                     };
                     break;
@@ -753,7 +761,8 @@ void Problem::_apply_dv(const std::vector<double>& dvs) const {
                             first,
                             last,
                             m_tank_options,
-                            m_new_pipe_options
+                            m_new_pipe_options,
+                            m_dvs_counters.new_tanks
                         );
                     };
                     break;
@@ -1707,7 +1716,9 @@ void fep1::apply_dv_exis_pipes(
 	std::unordered_map<std::string, double> &old_HW_coeffs,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
-	const std::vector<bevarmejo::anytown::exi_pipe_option> &pipes_alt_costs)
+	const std::vector<bevarmejo::anytown::exi_pipe_option> &pipes_alt_costs,
+	DVsCounters::counter& cleaned_pipes,
+	DVsCounters::counter& duplicated_pipes)
 {
 	auto curr_dv = start_dv;
 	for (auto&& [id, pipe] : anyt_wds.subnetwork_with_order<WDS::Pipe>(exis_pipes_subnet_name))
@@ -1734,6 +1745,7 @@ void fep1::apply_dv_exis_pipes(
 			assert(errorcode <= 100);
 
 			pipe.roughness(bevarmejo::anytown::coeff_HW_cleaned);
+			++cleaned_pipes;
 		}
 		else if (action_type == 2) // duplicate
 		{
@@ -1785,6 +1797,7 @@ void fep1::apply_dv_exis_pipes(
 
 			new_pipe.diameter(pipes_alt_costs.at(alt_option).diameter_in*MperFT/12*1000);
 			new_pipe.roughness(bevarmejo::anytown::coeff_HW_new);
+			++duplicated_pipes;
 		}
 	}
 	assert(curr_dv == end_dv);
@@ -1918,7 +1931,9 @@ void fep2::apply_dv_exis_pipes(
 	std::unordered_map<std::string, double> &old_HW_coeffs,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
-	const std::vector<bevarmejo::anytown::exi_pipe_option> &pipes_alt_costs)
+	const std::vector<bevarmejo::anytown::exi_pipe_option> &pipes_alt_costs,
+	DVsCounters::counter& cleaned_pipes,
+	DVsCounters::counter& duplicated_pipes)
 {
 	auto curr_dv = start_dv;
 
@@ -1946,6 +1961,7 @@ void fep2::apply_dv_exis_pipes(
 			assert(errorcode <= 100);
 
 			pipe.roughness(bevarmejo::anytown::coeff_HW_cleaned);
+			++cleaned_pipes;
 		}
 		else //  dv >= 2 // duplicate
 		{
@@ -1992,6 +2008,7 @@ void fep2::apply_dv_exis_pipes(
 
 			new_pipe.diameter(pipes_alt_costs.at(alt_option).diameter_in*MperFT/12*1000);
 			new_pipe.roughness(bevarmejo::anytown::coeff_HW_new);
+			++duplicated_pipes;
 		}
 	}
 	assert(curr_dv == end_dv);
@@ -2125,7 +2142,8 @@ void fnp1::apply_dv_new_pipes(
 	WDS &anyt_wds,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
-	const std::vector<bevarmejo::anytown::new_pipe_option> &pipes_alt_costs)
+	const std::vector<bevarmejo::anytown::new_pipe_option> &pipes_alt_costs,
+	DVsCounters::counter& new_pipes)
 {
     auto curr_dv = start_dv;
 
@@ -2138,6 +2156,7 @@ void fnp1::apply_dv_new_pipes(
 		assert(errorcode <= 100);
 
 		pipe.diameter(diameter_in*MperFT/12*1000); //save in mm
+		++new_pipes;
 
 #ifdef DEBUGSIM
 		std::cout << "New pipe with ID " << id << " installed with diam of " << diameter_in << " in (" <<diameter_in*MperFT/12*1000 <<" mm)\n";
@@ -2227,7 +2246,8 @@ auto fnt1::apply_dv_tanks(
 	WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
-	const std::vector<bevarmejo::anytown::tank_option> &tank_option
+	const std::vector<bevarmejo::anytown::tank_option> &tank_option,
+	DVsCounters::counter& new_tanks
 ) -> void
 {
 	// You can't store multiple tanks in the same location, so I need to keep track of the ones I have already installed.
@@ -2327,6 +2347,7 @@ auto fnt1::apply_dv_tanks(
 		anytown.id_sequence(label::_temp_elems).push_back(new_tank_id);
 		anytown.id_sequence(label::_temp_elems).push_back(riser_id);
 		already_installed_tanks.insert(new_tank_loc_shift);
+		++new_tanks;
 #ifdef DEBUGSIM
 		bemeio::stream_out(std::cout, "Installed tank at node ", junction_id, 
 		" with volume ", tank_volume_gal, " gal(", tank_volume_m3, " m^3)", 
@@ -2469,7 +2490,8 @@ auto fnt2::apply_dv_tanks(
 	WDS& anytown,
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
-	const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options
+	const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options,
+	DVsCounters::counter& new_tanks
 ) -> void
 {
 	// We are assuming a cylindrical tank
@@ -2583,6 +2605,7 @@ auto fnt2::apply_dv_tanks(
 		anytown.id_sequence(label::_temp_elems).push_back(new_tank_id);
 		anytown.id_sequence(label::_temp_elems).push_back(riser_id);
 		already_installed_tanks.insert(new_tank_loc_shift);
+		++new_tanks;
 #ifdef DEBUGSIM
 		bemeio::stream_out(std::cout, "Installed tank at node ", junction_id, 
 		" with: ",
@@ -2734,7 +2757,8 @@ auto anytown::fnt3::apply_dv_tanks(
 	std::vector<double>::const_iterator start_dv,
     std::vector<double>::const_iterator end_dv,
 	const std::vector<bevarmejo::anytown::tank_option> &tank_options,
-	const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options
+	const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options,
+	DVsCounters::counter& new_tanks
 ) -> void
 {
 	// We assume:
@@ -2888,6 +2912,7 @@ auto anytown::fnt3::apply_dv_tanks(
 		a_anytown_sys.id_sequence(label::_temp_elems).push_back(new_tank_id);
 		a_anytown_sys.id_sequence(label::_temp_elems).push_back(riser_id);
 		already_installed_tanks.insert(tank_loc_shift);
+		++new_tanks;
 #ifdef DEBUGSIM
 		bemeio::stream_out(std::cout, "Installed tank at node ", junction_id, 
 		" with volume ", tank_options.at(tank_vol_opt_idx).volume_gal, " gal(", vol_m3, " m^3)", 
@@ -3344,6 +3369,22 @@ void profiling_to_json(Json& j, const Problem &prob) {
 		{
 			"reset_dv",
 			prob.m_timings[static_cast<std::size_t>(FitnessPhases::ResetDv)]
+		},
+		{
+			"cleaned_pipes",
+			prob.m_dvs_counters.cleaned_pipes
+		},
+		{
+			"duplicated_pipes",
+			prob.m_dvs_counters.duplicated_pipes
+		},
+		{
+			"new_pipes",
+			prob.m_dvs_counters.new_pipes
+		},
+		{
+			"new_tanks",
+			prob.m_dvs_counters.new_tanks
 		}
 	};
 }

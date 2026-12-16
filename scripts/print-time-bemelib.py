@@ -38,20 +38,40 @@ def load_rows(out_dir: Path, commit: str) -> list[dict]:
             profiling = json.load(f)["problem"]["profiling"]
 
         for key, stats in profiling.items():
-            if not isinstance(stats, dict) or "total_ns" not in stats:
-                continue
-            n_calls = stats.get("n_calls", 0)
-            rows.append(
-                {
-                    "test": int(m["test"]),
-                    "iteration": m["iteration"],
-                    "seed": m["seed"],
-                    "key": key,
-                    "total_ns": stats["total_ns"],
-                    "n_calls": n_calls,
-                    "ns_per_call": stats["total_ns"] / n_calls if n_calls else float("nan"),
-                }
-            )
+
+            if isinstance(stats, int) and key in [
+                "cleaned_pipes", "duplicated_pipes", "new_pipes", "new_tanks"
+            ]:
+                n_calls = stats
+                rows.append(
+                    {
+                        "test": int(m["test"]),
+                        "iteration": m["iteration"],
+                        "seed": m["seed"],
+                        "key": key,
+                        "total_ns": float("nan"),
+                        "n_calls": n_calls,
+                        "ns_per_call": n_calls,
+                    }
+                )
+
+            elif isinstance(stats, dict) and "total_ns" in stats:
+                n_calls = stats.get("n_calls", 0)
+                rows.append(
+                    {
+                        "test": int(m["test"]),
+                        "iteration": m["iteration"],
+                        "seed": m["seed"],
+                        "key": key,
+                        "total_ns": stats["total_ns"],
+                        "n_calls": n_calls,
+                        "ns_per_call": stats["total_ns"] / n_calls if n_calls else float("nan"),
+                    }
+                )
+
+            else:
+                pass
+
     return rows
 
 
