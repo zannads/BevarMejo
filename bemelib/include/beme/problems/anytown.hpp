@@ -48,7 +48,6 @@ struct DVsCounters {
     counter new_tanks = 0;
 };
 
-
 // Anytown problem parameters.
 static const std::string problem_name = "anytown"; // "anytown"
 
@@ -110,26 +109,75 @@ constexpr std::array<JunctionFireFlow, 19> fireflow_test_values{{
 //==============================================================================
 // Objective functions
 //==============================================================================
-
 //------------------------------------------------------------------------------
-// Metrics computed in fitness
+// Metrics computed in fitness, that the objective functions can use!
+//------------------------------------------------------------------------------
 struct CachedMetrics{
-    double capital_cost;
-    double energy_cost_per_day;
+    double capex_existing_pipes = std::numeric_limits<double>::quiet_NaN();
+	double capex_new_pipes = std::numeric_limits<double>::quiet_NaN();
+	double capex_new_tanks = std::numeric_limits<double>::quiet_NaN();
+	double capex = std::numeric_limits<double>::quiet_NaN();
+    double opex_per_day = std::numeric_limits<double>::quiet_NaN();
+	double share_unsuccess_steps_eps = std::numeric_limits<double>::quiet_NaN();
+	double norm_mean_pressure_def_eps = std::numeric_limits<double>::quiet_NaN();
+	double norm_max_velocity_dev_eps = std::numeric_limits<double>::quiet_NaN();
+	double mean_tri_eps = std::numeric_limits<double>::quiet_NaN();
+	double share_unsuccess_steps_mrs = std::numeric_limits<double>::quiet_NaN();
+	double mean_mre_mrs = std::numeric_limits<double>::quiet_NaN();
+	using values_ffs = std::array<double, anytown::fireflow_test_values.size()>;
+	values_ffs share_unsuccess_steps_ffs = [] {
+		values_ffs values;
+		values.fill(std::numeric_limits<double>::quiet_NaN());
+		return values;
+	}();
+	values_ffs total_w_demand_ffs = [] {
+		values_ffs values;
+		values.fill(std::numeric_limits<double>::quiet_NaN());
+		return values;
+	}();
+	values_ffs total_w_consumption_ffs = [] {
+		values_ffs values;
+		values.fill(std::numeric_limits<double>::quiet_NaN());
+		return values;
+	}();
+	double mean_ud_d_ratio_ffs = std::numeric_limits<double>::quiet_NaN();
 };
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CachedMetrics, capital_cost, energy_cost_per_day)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(
+    CachedMetrics,
+    capex_existing_pipes,
+    capex_new_pipes,
+    capex_new_tanks,
+    capex,
+    opex_per_day,
+    share_unsuccess_steps_eps,
+    norm_mean_pressure_def_eps,
+    norm_max_velocity_dev_eps,
+    mean_tri_eps,
+    share_unsuccess_steps_mrs,
+    mean_mre_mrs,
+    share_unsuccess_steps_ffs,
+    total_w_demand_ffs,
+    total_w_consumption_ffs,
+    mean_ud_d_ratio_ffs
+)
 
 //------------------------------------------------------------------------------
 // 1. Net Present Cost
 //------------------------------------------------------------------------------
 
-namespace fc1 {
-auto of_cost(
+// namespace fc1 {
+// auto of_cost(
+//     const std::vector<double>& dvs,
+//     const Problem& prob,
+//     CachedMetrics& cm
+// ) -> double;
+// }
+
+auto compute_capex(
     const std::vector<double>& dvs,
     const Problem& prob,
     CachedMetrics& cm
 ) -> double;
-}
 
 constexpr double energy_cost_kWh = 0.12; // dollars per kWh
 constexpr double discount_rate = 0.12; // 12% per year
@@ -159,54 +207,54 @@ enum class ReliabilityObjectiveFunctionFormulation
     FireUndDemHierarchical
 }; // enum class ReliabilityObjectiveFunctionFormulation
 
-// `TodRelIdxCombined` formulation of the `ReliabilityObjectiveFunctionFormulation`:
-// Integrate the Todini reliability Index over the EPS's results and combine it
-// with the pressure constraint.
-namespace fr1 {
-auto of_reliability(const WDS& anytown) -> double;
-} // namespace fr1 (`TodRelIdxCombined`)
+// // `TodRelIdxCombined` formulation of the `ReliabilityObjectiveFunctionFormulation`:
+// // Integrate the Todini reliability Index over the EPS's results and combine it
+// // with the pressure constraint.
+// namespace fr1 {
+// auto of_reliability(const WDS& anytown) -> double;
+// } // namespace fr1 (`TodRelIdxCombined`)
 
-// `TodRelIdxHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
-// between 2 and 1 solutions that fails in the hydraulic simulations (raise EPANET warnings)
-// between 1 and 0 solutions that work, but violates the constratints (minimum pressure and max velocity)
-// Between 0 and -1 solutions that fully satisfy the constraints, uses `TodRelIdxBase`.
-namespace fr2 {
-auto of_reliability(
-    const WDS& anytown,
-    const bevarmejo::sim::solvers::epanet::HydSimResults &res,
-    double max_velocity_m_per_s,
-    std::size_t discrete_steps_failed_solutions,
-    std::size_t discrete_steps_unsati_solutions
-) -> double;
-} // namespace fr2 (`TodRelIdxHierarchical`)
+// // `TodRelIdxHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
+// // between 2 and 1 solutions that fails in the hydraulic simulations (raise EPANET warnings)
+// // between 1 and 0 solutions that work, but violates the constratints (minimum pressure and max velocity)
+// // Between 0 and -1 solutions that fully satisfy the constraints, uses `TodRelIdxBase`.
+// namespace fr2 {
+// auto _of_reliability(
+//     const WDS& anytown,
+//     const bevarmejo::sim::solvers::epanet::HydSimResults &res,
+//     double max_velocity_m_per_s,
+//     std::size_t discrete_steps_failed_solutions,
+//     std::size_t discrete_steps_unsati_solutions
+// ) -> double;
+// } // namespace fr2 (`TodRelIdxHierarchical`)
 
-// `MecSurMetHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
-namespace fr3 {
-auto of_reliability(
-    const WDS& eps_wds,
-    const bevarmejo::sim::solvers::epanet::HydSimResults& eps_res,
-    const double max_velocity_m_per_s,
-    const std::size_t discrete_steps_failed_solutions,
-    const std::size_t discrete_steps_unsati_solutions,
-    WDS& mrs_wds,
-    const sim::solvers::epanet::HydSimSettings& mr_sim_settings
-) -> double;
-} // namespace fr3 (`MecSurMetHierarchical`)
+// // `MecSurMetHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
+// namespace fr3 {
+// auto _of_reliability(
+//     const WDS& eps_wds,
+//     const bevarmejo::sim::solvers::epanet::HydSimResults& eps_res,
+//     const double max_velocity_m_per_s,
+//     const std::size_t discrete_steps_failed_solutions,
+//     const std::size_t discrete_steps_unsati_solutions,
+//     WDS& mrs_wds,
+//     const sim::solvers::epanet::HydSimSettings& mr_sim_settings
+// ) -> double;
+// } // namespace fr3 (`MecSurMetHierarchical`)
 
-// `FireUndDemHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
-namespace fr4 {
-auto of_reliability(
-    const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
-    const std::size_t discrete_steps_failed_solutions,
-    const WDS& anytown,
-    const double max_velocity_m_per_s,
-    const std::size_t discrete_steps_unsati_solutions,
-    WDS& ff_wds,
-    sim::solvers::epanet::HydSimSettings ff_sim_settings,
-    std::string ff_inp_filename,
-    std::string base_inp_filename
-) -> double;
-} // namespace fr4 (`FireUndDemHierarchical`)
+// // `FireUndDemHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
+// namespace fr4 {
+// auto _of_reliability(
+//     const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
+//     const std::size_t discrete_steps_failed_solutions,
+//     const WDS& anytown,
+//     const double max_velocity_m_per_s,
+//     const std::size_t discrete_steps_unsati_solutions,
+//     WDS& ff_wds,
+//     sim::solvers::epanet::HydSimSettings ff_sim_settings,
+//     std::string ff_inp_filename,
+//     std::string base_inp_filename
+// ) -> double;
+// } // namespace fr4 (`FireUndDemHierarchical`)
 
 //==============================================================================
 // Decision variables
@@ -658,7 +706,11 @@ private:
 //==============================================================================
 public:
     Problem() = default;
-    Problem(std::string_view a_formulation, const Json& settings, const bemeio::Paths& lookup_paths);
+    Problem(
+        std::string_view a_formulation,
+        const Json& settings,
+        const bemeio::Paths& lookup_paths
+    );
     Problem(const Problem& other) = default;
     Problem(Problem&& other) noexcept = default;
     Problem& operator=(const Problem& rhs) = default;
@@ -701,16 +753,19 @@ public:
 protected:
 
 //------------------------------------------------------------------------------
-// Decision variables
+// Called in fitness()
     void _apply_dv(const std::vector<double>& dvs) const override;
-    void _reset_dv(const std::vector<double>& dvs) const override;
     void _save_inps() const override;
+    auto _compute_metrics(const std::vector<double>& dvs) const -> CachedMetrics;
+    auto _compute_fitness(const CachedMetrics& cms) const -> std::vector<double>;
+    void _reset_dv(const std::vector<double>& dvs) const override;
 
     // Helper to transform the decision variables from pagmo to beme format
     std::vector<bool> get_continuous_dvs_mask() const override;
 
 //------------------------------------------------------------------------------
 // Helpers
+private:
     auto water_distribution_systems() const -> std::vector<std::shared_ptr<WDS>>;
 
 //==============================================================================
@@ -733,7 +788,7 @@ private:
 //------------------------------------------------------------------------------
 // 1. Net Present Cost function doesn't have alternative formulations
 
-    friend auto fc1::of_cost(
+    friend auto compute_capex(
         const std::vector<double> &dvs,
         const Problem& prob,
         CachedMetrics& cm
