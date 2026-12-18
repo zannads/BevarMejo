@@ -646,19 +646,21 @@ auto hierarchical_impl(
 	const std::size_t discrete_parts_unsati_eps
 ) -> double {
 
-	auto value = discretise(
-		share_unsuccess_steps_eps,
-		discrete_parts_unsuccess_eps
-	);
-
-	if( value > 0.0 ) {
-		return 1.0 + value;
+	if( share_unsuccess_steps_eps > 0.0 ) {
+		return 1.0 + discretise(
+			share_unsuccess_steps_eps,
+			discrete_parts_unsuccess_eps
+		);
 	}
 
-	value = discretise(
-		(norm_mean_pressure_def_eps + norm_max_velocity_dev_eps) / 2.0,
-		discrete_parts_unsati_eps
-	);
+	auto value = (norm_mean_pressure_def_eps + norm_max_velocity_dev_eps) / 2.0;
+	
+	if( value > 0.0 ) {
+		return discretise(
+			value,
+			discrete_parts_unsati_eps
+		);
+	}
 
 	return value;
 }
