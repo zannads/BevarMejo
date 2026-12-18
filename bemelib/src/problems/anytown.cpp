@@ -3328,6 +3328,9 @@ auto Problem::_compute_metrics(
 	
 	cms.share_unsuccess_steps_eps = share_unsuccessful_steps(eps_res);
 
+	if (cms.share_unsuccess_steps_eps > 0.0)
+		return cms;
+
 	cms.norm_mean_pressure_def_eps = mean_pressure_deficit(
 		*m_wds_base_eps,
 		anytown::min_pressure_psi*MperFT/PSIperFT
@@ -3344,7 +3347,6 @@ auto Problem::_compute_metrics(
 	);
 
 	if (
-		cms.share_unsuccess_steps_eps > 0.0 ||
 		cms.norm_mean_pressure_def_eps > 0.0 ||
 		cms.norm_max_velocity_dev_eps > 0.0
 	) {
