@@ -686,8 +686,8 @@ Json dynamic_params(const bevarmejo::anytown::Problem &prob);
 //==============================================================================
 enum class FitnessPhases : std::size_t {
     ApplyDv,
-    EPS,
-    Objectives,
+    ComputeMetrics,
+    ComputeFitness,
     ResetDv,
     Count_
 };

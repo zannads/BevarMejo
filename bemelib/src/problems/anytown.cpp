@@ -3310,7 +3310,7 @@ auto Problem::_compute_metrics(
 ) const -> CachedMetrics {
 	
 	bemeio::ScopedPhase _{
-		m_timings[static_cast<std::size_t>(FitnessPhases::EPS)]
+		m_timings[static_cast<std::size_t>(FitnessPhases::ComputeMetrics)]
 	};
 
 	CachedMetrics cms{};
@@ -3427,7 +3427,7 @@ auto Problem::_compute_fitness(
 	const CachedMetrics& cms
 ) const -> std::vector<double> {
 	bemeio::ScopedPhase _{
-		m_timings[static_cast<std::size_t>(FitnessPhases::Objectives)]
+		m_timings[static_cast<std::size_t>(FitnessPhases::ComputeFitness)]
 	};
 
 	std::vector<double> fv(
@@ -4015,12 +4015,12 @@ void profiling_to_json(Json& j, const Problem &prob) {
 			prob.m_timings[static_cast<std::size_t>(FitnessPhases::ApplyDv)]
 		},
 		{
-			"eps",
-			prob.m_timings[static_cast<std::size_t>(FitnessPhases::EPS)]
+			"compute_metrics",
+			prob.m_timings[static_cast<std::size_t>(FitnessPhases::ComputeMetrics)]
 		},
 		{
-			"objectives_dv",
-			prob.m_timings[static_cast<std::size_t>(FitnessPhases::Objectives)]
+			"compute_fitness",
+			prob.m_timings[static_cast<std::size_t>(FitnessPhases::ComputeFitness)]
 		},
 		{
 			"reset_dv",

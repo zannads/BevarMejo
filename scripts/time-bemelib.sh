@@ -13,6 +13,6 @@ hyperfine --metrics=default \
     --warmup 0 \
     --runs 5 \
     -L test 1,2,3,4 \
-    --export-json ./data/test/fixtures/performance/9d14abf/hyperfine-T1_T4-9d14abf.json \
-    --prepare 'cp ./data/test/fixtures/performance/bemeopt__T{test}.json ./data/test/fixtures/performance/9d14abf/bemeopt__T{test}-9d14abf-${HYPERFINE_ITERATION}.json' \
-    -S './bemelib/builds/VSCode/Release/cli/beme-opt ./data/test/fixtures/performance/9d14abf/bemeopt__T{test}-9d14abf-${HYPERFINE_ITERATION}.json'
+    --export-json ./data/test/fixtures/performance/87664c6/hyperfine-T1_T4-87664c6.json \
+    --prepare 'cp ./data/test/fixtures/performance/bemeopt__T{test}.json ./data/test/fixtures/performance/87664c6/bemeopt__T{test}-87664c6-${HYPERFINE_ITERATION}.json' \
+    -S './bemelib/builds/VSCode/Release/cli/beme-opt ./data/test/fixtures/performance/87664c6/bemeopt__T{test}-87664c6-${HYPERFINE_ITERATION}.json'

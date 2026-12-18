@@ -97,6 +97,15 @@ def main() -> None:
 
     df = pd.DataFrame(rows)
 
+    # I want the profiling keys to be printed out in a given order
+    key_order = [
+        "apply_dv", "cleaned_pipes", "duplicated_pipes", "new_pipes", "new_tanks",
+        "compute_metrics", "compute_fitness", "reset_dv"
+    ]
+    key_order += [k for k in df["key"].dropna().unique() if k not in key_order]
+
+    df["key"] = pd.Categorical(df["key"], categories=key_order, ordered=True)
+
     summary = (
         df.groupby(["test", "key"])["ns_per_call"]
         .agg(runs="count", mean="mean", std="std", min="min", max="max")
