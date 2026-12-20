@@ -18,21 +18,20 @@
 // #include <pagmo/population.hpp>
 // #include <pagmo/island.hpp>
 
+#include "beme/constants.hpp"
 #include "beme/utility/io.hpp"
 namespace bemeio = bevarmejo::io;
 
 #include "beme/wds/water_distribution_system.hpp"
 #include "beme/simulation/solvers/epanet/hydraulic.hpp"
 #include "beme/problem/wds_problem.hpp"
+
 namespace bevarmejo {
 
-namespace label {
-static const std::string _temp_elems = "TEs"; // "TEs"
-} // namespace label 
-
 // Beginning of the Anytown data and problem definition.
-// As this is a benchmark problem, i.e., fully specified, we hard-code the data.
-// We will allow to overwrite some parameters as problem arguments at construction.
+// As this is a benchmark problem, i.e., fully specified, the default data are
+// hard-coded (inline) in the `anytown/data.hpp` header file.
+// Some of these values can be override, ideally all of them.
 
 namespace anytown {
 
@@ -48,63 +47,7 @@ struct DVsCounters {
     counter new_tanks = 0;
 };
 
-// Anytown problem parameters.
-static const std::string problem_name = "anytown"; // "anytown"
-
-// We base the problem on the Anytown '.inp' file downloaded from the Centre for Water Systems.
-
-// Anytown system characteristics:
-constexpr double treatment_plant_head_ft = 10.0;
-
-// Anytown system load conditions.
-// Daily operations:
-constexpr double min_pressure_psi = 40.0;
-constexpr double average_daily_flow_multiplier = 1.0;
-constexpr double peak_flow_multiplier = 1.3;
-
-// Instantaneous peak flow:
-constexpr double instantaneous_peak_flow_multiplier = 1.8;
-
-// Maximum velocity allowed in the pipes (not in the original problem definition)
-static constexpr double suggested_max_velocity_m_per_s = 1.5;
-
-// Fire flow conditions:
-constexpr double min_pressure_fireflow_psi = 20.0;
-constexpr double fireflow_multiplier = peak_flow_multiplier;
-constexpr double fireflow_duration_s = 7200;
-// From the original work:
-// The fire flow required is 500 gpm (0.0316 m3/s) at all nodes except for:
-// (1) 2,500 gpm (0.158 m3/s) at node 90 (19 in the file);
-// (2) 1,500 gpm (0.0946 m3/s) at nodes 75, 115, and 55 (5,6,7 in the new file);
-// and (3) 1,000 gpm (0.0631 m3/s) at nodes 120 and 160 (11 and 17 in the new file).
-// Define the struct for junction fire flow data
-struct JunctionFireFlow {
-    std::string_view junction_name;
-    double flow_gpm;
-    double flow_m3ps;
-    double flow_lps;
-};
-constexpr std::array<JunctionFireFlow, 19> fireflow_test_values{{
-    { "1",  500.0, 0.0316, 31.6},
-    { "2",  500.0, 0.0316, 31.6},
-    { "3",  500.0, 0.0316, 31.6},
-    { "4",  500.0, 0.0316, 31.6},
-    { "5", 1500.0, 0.0946, 94.6}, // Node 75 (1,500 gpm)
-    { "6", 1500.0, 0.0946, 94.6}, // Node 115 (1,500 gpm)
-    { "7", 1500.0, 0.0946, 94.6}, // Node 55 (1,500 gpm)
-    { "8",  500.0, 0.0316, 31.6},
-    { "9",  500.0, 0.0316, 31.6},
-    {"10",  500.0, 0.0316, 31.6},
-    {"11", 1000.0, 0.0631, 63.1}, // Node 120 (1,000 gpm)
-    {"12",  500.0, 0.0316, 31.6},
-    {"13",  500.0, 0.0316, 31.6},
-    {"14",  500.0, 0.0316, 31.6},
-    {"15",  500.0, 0.0316, 31.6},
-    {"16",  500.0, 0.0316, 31.6},
-    {"17", 1000.0, 0.0631, 63.1}, // Node 160 (1,000 gpm)
-    {"18",  500.0, 0.0316, 31.6},
-    {"19", 2500.0, 0.158, 158.0}  // Node 90 (2,500 gpm)
-}};
+inline constexpr std::size_t n_fireflow_tests = 19;
 
 //==============================================================================
 // Objective functions
@@ -124,7 +67,7 @@ struct CachedMetrics{
 	double mean_tri_eps = std::numeric_limits<double>::quiet_NaN();
 	double share_unsuccess_steps_mrs = std::numeric_limits<double>::quiet_NaN();
 	double mean_mre_mrs = std::numeric_limits<double>::quiet_NaN();
-	using values_ffs = std::array<double, anytown::fireflow_test_values.size()>;
+	using values_ffs = std::array<double, n_fireflow_tests>;
 	values_ffs share_unsuccess_steps_ffs = [] {
 		values_ffs values;
 		values.fill(std::numeric_limits<double>::quiet_NaN());
@@ -178,10 +121,6 @@ auto compute_capex(
     const Problem& prob,
     CachedMetrics& cm
 ) -> double;
-
-constexpr double energy_cost_kWh = 0.12; // dollars per kWh
-constexpr double discount_rate = 0.12; // 12% per year
-constexpr double amortization_years = 20.0; // 20 years
 
 //------------------------------------------------------------------------------
 // 2. Reliability
@@ -276,22 +215,6 @@ enum class ReliabilityObjectiveFunctionFormulation
 // the HW coefficient of a new pipe.
 //------------------------------------------------------------------------------
 
-static const std::string exis_pipes_subnet_name = "existing_pipes"; // "existing_pipes"
-static const std::vector<std::string> exis_pipes_el_names = {
-    "1", "2", "3", "4", "5", "6", "7", "8", "9", "11", "12", "17", "18", "19",
-    "20", "21", "22", "23", "24", "26", "27", "28", "29", "30", "31", "32",
-    "33", "34", "35", "36", "37", "38", "39", "40", "41"
-};
-
-static const std::string city_pipes_subnet_name = "city_pipes"; // "city_pipes"
-static const std::vector<std::string> city_pipes_el_names = {
-    "2", "3", "4", "27", "28", "29", "30", "31", "32", "33", "34", "35", "37",
-    "38", "41"
-};
-
-constexpr double coeff_HW_cleaned = 125.0;
-constexpr double coeff_HW_new = 130.0;
-
 struct exi_pipe_option {
     double diameter_in;
     double cost_dup_city_per_ft;
@@ -300,19 +223,6 @@ struct exi_pipe_option {
     double cost_clean_resi_per_ft;        
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(exi_pipe_option, diameter_in, cost_dup_city_per_ft, cost_dup_resi_per_ft, cost_clean_city_per_ft, cost_clean_resi_per_ft)
-
-static const std::vector<bevarmejo::anytown::exi_pipe_option> exi_pipe_options {
-    {  6,  26.2,  14.2, 17.0, 12.0 },
-    {  8,  27.8,  19.8, 17.0, 12.0 },
-    { 10,  34.1,  25.1, 17.0, 12.0 },
-    { 12,  41.4,  32.4, 17.0, 13.0 },
-    { 14,  50.2,  40.2, 18.2, 14.2 },
-    { 16,  58.5,  48.5, 19.8, 15.5 },
-    { 18,  66.2,  57.2, 21.6, 17.1 },
-    { 20,  76.8,  66.8, 23.5, 20.2 },
-    { 24, 109.2,  85.5, 30.1, 1000000 },
-    { 30, 142.5, 116.1, 41.3, 1000000 }
-};
 
 // The way that this decision variable is coded can vary.
 // The "FarmaniEtAl2005" approach is the one described in the "Farmani et al., 2005" paper.
@@ -398,32 +308,11 @@ void reset_dv_exis_pipes(
 // diameter of 0.0001 ft.
 //------------------------------------------------------------------------------
 
-static const std::string new_pipes_subnet_name = "new_pipes"; // "new_pipes"
-static const std::vector<std::string> new_pipes_el_names = {
-    "110", "113", "114", "115", "116", "125"
-};
-
 struct new_pipe_option {
     double diameter_in;
     double cost_per_ft;
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(new_pipe_option, diameter_in, cost_per_ft)
-
-static const std::vector<bevarmejo::anytown::new_pipe_option> new_pipe_options {
-    { 6,  12.8},
-    { 8,  17.8},
-    {10,  22.5},
-    {12,  29.2},
-    {14,  36.2},
-    {16,  43.6},
-    {18,  51.5},
-    {20,  60.1},
-    {24,  77.0},
-    {30, 105.5}
-};
-
-// This pipes are already installed in the network with a "non-existing pipe diameter"
-constexpr double nonexisting_pipe_diam_ft = 0.0001;
 
 // NewPipesFormulation: "Default" only existing one
 namespace fnp1 {
@@ -461,17 +350,9 @@ void reset_dv_new_pipes(
 // - decide the 24-hour pattern of the pumping station with hourly resolution
 //------------------------------------------------------------------------------
 
-// My preferred default pattern for the pump group (inspired by Siew et al., 2016 and modified based on early results)
-constexpr std::array<double, bevarmejo::k_hours_per_day> pump_group_operations {
-    3, 2, 2, 2, 2, 2,
-    2, 2, 2, 2, 2, 2,
-    2, 3, 3, 3, 3, 3,
-    3, 3, 3, 3, 3, 2
-};
-
 // Pump Group Operationd Decision Variable
 namespace pgo_dv {
-constexpr std::size_t size = pump_group_operations.size();
+constexpr std::size_t size = bevarmejo::k_hours_per_day;
 constexpr std::array<bool,size> is_continous_mask{
     false, false, false, false, false, false,
     false, false, false, false, false, false,
@@ -508,32 +389,11 @@ void reset_dv_pumps(
 // this length gives you the tank bottom. However, it has not always been
 // interepreted like this.
 
-constexpr std::size_t max_n_installable_tanks = 2;
-static const std::string pos_tank_loc_subnet_name = "possible_tank_locations"; //"possible_tank_locations"
-static const std::vector<std::string> pos_tank_loc_el_names = {
-    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "15",
-    "16", "18", "19"
-};
-constexpr double riser_length_ft = 101.0;
-
 struct tank_option {
     double volume_gal;
     double cost;
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(tank_option, volume_gal, cost)
-
-static const std::vector<bevarmejo::anytown::tank_option> tank_options {
-    {  50000, 115000},
-    { 100000, 145000},
-    { 250000, 325000},
-    { 500000, 425000},
-    {1000000, 600000}
-};
-
-// the other already existing tanks are operated and have already fixed characteristics.
-constexpr double min_w_level_tank_ft = 225.0;
-constexpr double max_w_level_tank_ft = 250.0;
-constexpr double bottom_height_tank_ft = 215.0; // emergency volume between min_w_level_tank_ft and bottom_height_tank_ft
 
 // This decision variable can be coded in many ways...
 enum class NewTanksFormulation {
