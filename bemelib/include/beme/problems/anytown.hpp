@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -330,6 +331,12 @@ public:
 
 //==============================================================================
 // Anytown problem methods
+public:
+    // Effective options: user overrides when supplied, otherwise benchmark defaults.
+    auto exi_pipe_options() const -> const std::vector<exi_pipe_option>&;
+    auto new_pipe_options() const -> const std::vector<new_pipe_option>&;
+    auto tank_options() const -> const std::vector<tank_option>&;
+
 private:
 
 //------------------------------------------------------------------------------
@@ -403,7 +410,7 @@ private:
 // Existing pipes:
 
     ExistingPipesFormulation m_exi_pipes_formulation; // Formulation for the existing pipes dec. vars
-    std::vector<bevarmejo::anytown::exi_pipe_option> m_exi_pipe_options; // Custom options for the existing pipes 
+    std::optional<std::vector<exi_pipe_option>> m_exi_pipe_options; // Custom options for the existing pipes
     // EPS baseline roughness, shared by all networks and used only for resets.
     std::unordered_map<std::string, double> m_old_HW_coeffs;
 
@@ -411,13 +418,13 @@ private:
 // New pipes:
 
     // New Pipes don't have alternative formulations, but can have custom options:
-    std::vector<bevarmejo::anytown::new_pipe_option> m_new_pipe_options;
+    std::optional<std::vector<new_pipe_option>> m_new_pipe_options;
 
 //------------------------------------------------------------------------------
 // New tanks:
 
     NewTanksFormulation m_new_tanks_formulation; // Formulation for the new tanks dec. vars
-    std::vector<bevarmejo::anytown::tank_option> m_tank_options; // Custom options for the new tanks
+    std::optional<std::vector<tank_option>> m_tank_options; // Custom options for the new tanks
     
 //------------------------------------------------------------------------------
 // Operations:

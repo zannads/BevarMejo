@@ -1587,7 +1587,7 @@ auto detail::compute_capex(
 				*(prob.m_wds_base_eps),
 				curr_dv,
 				curr_dv+gene_size,
-				prob.m_exi_pipe_options
+				prob.exi_pipe_options()
 			);
 			break;
 		case ExistingPipesFormulation::Combined:
@@ -1596,7 +1596,7 @@ auto detail::compute_capex(
 				*(prob.m_wds_base_eps),
 				curr_dv,
 				curr_dv+gene_size,
-				prob.m_exi_pipe_options
+				prob.exi_pipe_options()
 			);
 			break;
 		default:
@@ -1617,7 +1617,7 @@ auto detail::compute_capex(
 		*(prob.m_wds_base_eps),
 		curr_dv,
 		curr_dv+gene_size,
-		prob.m_new_pipe_options
+		prob.new_pipe_options()
 	);
 
 	cm.capex_new_pipes = capex_comp;
@@ -1633,8 +1633,8 @@ auto detail::compute_capex(
 				*(prob.m_wds_base_eps),
 				curr_dv,
 				curr_dv+gene_size,
-				prob.m_tank_options,
-				prob.m_new_pipe_options
+				prob.tank_options(),
+				prob.new_pipe_options()
 			);
 			break;
 		case NewTanksFormulation::FarmaniEtAl2005:
@@ -1643,8 +1643,8 @@ auto detail::compute_capex(
 				*(prob.m_wds_base_eps),
 				curr_dv,
 				curr_dv+gene_size,
-				prob.m_tank_options,
-				prob.m_new_pipe_options
+				prob.tank_options(),
+				prob.new_pipe_options()
 			);
 			break;
 		case NewTanksFormulation::LocVolRisDiamH2DRatio:
@@ -1653,8 +1653,8 @@ auto detail::compute_capex(
 				*(prob.m_wds_base_eps),
 				curr_dv,
 				curr_dv+gene_size,
-				prob.m_tank_options,
-				prob.m_new_pipe_options
+				prob.tank_options(),
+				prob.new_pipe_options()
 			);
 			break;
 		default:
@@ -2109,11 +2109,11 @@ Problem::Problem(
     m_ds_unsati_sols(0),
     m_has_design(false),
     m_exi_pipes_formulation(),
-    m_exi_pipe_options(data::exi_pipe_options),
+    m_exi_pipe_options(),
     m_old_HW_coeffs(),
-    m_new_pipe_options(data::new_pipe_options),
+    m_new_pipe_options(),
     m_new_tanks_formulation(),
-    m_tank_options(data::tank_options),
+    m_tank_options(),
     m_has_operations(false),
     // m_algo(),
     // m_pop(),
@@ -2319,6 +2319,18 @@ Problem::Problem(
 	reconfigure_adapter();
 
 } // Problem::Problem
+
+auto Problem::exi_pipe_options() const -> const std::vector<exi_pipe_option>& {
+    return m_exi_pipe_options ? *m_exi_pipe_options : data::exi_pipe_options;
+}
+
+auto Problem::new_pipe_options() const -> const std::vector<new_pipe_option>& {
+    return m_new_pipe_options ? *m_new_pipe_options : data::new_pipe_options;
+}
+
+auto Problem::tank_options() const -> const std::vector<tank_option>& {
+    return m_tank_options ? *m_tank_options : data::tank_options;
+}
 
 void Problem::load_networks(
     const Json& settings, 
@@ -2563,8 +2575,7 @@ void Problem::load_other_data(
     const bemeio::Paths& lookup_paths
 ) {
 	// Optional values modifying the problem's behaviour.
-	// They are all default initialized in the Problem constructor, but can be
-    // overwritten by the settings file.
+	// Defaults are used unless overridden by the settings file.
 	
 	assert(settings != nullptr);
 
@@ -2732,7 +2743,7 @@ void Problem::apply_dv_impl(const std::vector<double>& dvs) const {
                             network,
                             first,
                             last,
-                            m_exi_pipe_options,
+                            exi_pipe_options(),
                             m_dvs_counters.cleaned_pipes,
                             m_dvs_counters.duplicated_pipes
                         );
@@ -2748,7 +2759,7 @@ void Problem::apply_dv_impl(const std::vector<double>& dvs) const {
                             network,
                             first,
                             last,
-                            m_exi_pipe_options,
+                            exi_pipe_options(),
                             m_dvs_counters.cleaned_pipes,
                             m_dvs_counters.duplicated_pipes
                         );
@@ -2776,7 +2787,7 @@ void Problem::apply_dv_impl(const std::vector<double>& dvs) const {
                     network,
                     first,
                     last,
-                    m_new_pipe_options,
+                    new_pipe_options(),
                     m_dvs_counters.new_pipes
                 );
             };
@@ -2798,7 +2809,7 @@ void Problem::apply_dv_impl(const std::vector<double>& dvs) const {
                             network,
                             first,
                             last,
-                            m_tank_options,
+                            tank_options(),
                             m_dvs_counters.new_tanks
                         );
                     };
@@ -2813,7 +2824,7 @@ void Problem::apply_dv_impl(const std::vector<double>& dvs) const {
                             network,
                             first,
                             last,
-                            m_new_pipe_options,
+                            new_pipe_options(),
                             m_dvs_counters.new_tanks
                         );
                     };
@@ -2828,8 +2839,8 @@ void Problem::apply_dv_impl(const std::vector<double>& dvs) const {
                             network,
                             first,
                             last,
-                            m_tank_options,
-                            m_new_pipe_options,
+                            tank_options(),
+                            new_pipe_options(),
                             m_dvs_counters.new_tanks
                         );
                     };
@@ -3567,13 +3578,13 @@ auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<d
         if (m_exi_pipes_formulation == ExistingPipesFormulation::FarmaniEtAl2005) {
             append_bounds(fep1::bounds_exis_pipes,
                 std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Pipe>(data::exis_pipes_subnet_name),
-                m_exi_pipe_options
+                exi_pipe_options()
             );
         }
 	    else if (m_exi_pipes_formulation == ExistingPipesFormulation::Combined) {
 		    append_bounds(fep2::bounds_exis_pipes,
                 std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Pipe>(data::exis_pipes_subnet_name),
-                m_exi_pipe_options
+                exi_pipe_options()
             );
         } else {
             beme_throw(std::logic_error, "Unhandled existing pipes formulation.",
@@ -3582,27 +3593,27 @@ auto Problem::get_bounds() const -> std::pair<std::vector<double>, std::vector<d
 	
 		append_bounds(fnp1::bounds_new_pipes,
 			std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Pipe>(data::new_pipes_subnet_name),
-			m_new_pipe_options
+			new_pipe_options()
 		);
 	
         if (m_new_tanks_formulation == NewTanksFormulation::Simple) {
             append_bounds(fnt1::bounds_tanks,
                 std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Junction>(data::pos_tank_loc_subnet_name),
-                m_tank_options
+                tank_options()
             );
         }
         else if (m_new_tanks_formulation == NewTanksFormulation::FarmaniEtAl2005) {
             append_bounds(fnt2::bounds_tanks,
                 std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Junction>(data::pos_tank_loc_subnet_name),
-                m_tank_options,
-                m_new_pipe_options
+                tank_options(),
+                new_pipe_options()
             );
 	    }
         else if (m_new_tanks_formulation == NewTanksFormulation::LocVolRisDiamH2DRatio) {
             append_bounds(fnt3::bounds_tanks,
                 std::as_const(*m_wds_base_eps).subnetwork_with_order<WDS::Junction>(data::pos_tank_loc_subnet_name),
-                m_tank_options,
-                m_new_pipe_options
+                tank_options(),
+                new_pipe_options()
             );
 	    } else {
             beme_throw(std::logic_error, "Unhandled new tanks formulation.",
@@ -3633,9 +3644,15 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	// Reset, just in case.
 	j = Json{};
 
-	j[io::key::exi_pipe_opts()] = prob.m_exi_pipe_options;
-	j[io::key::new_pipe_opts()] = prob.m_new_pipe_options;
-	j[io::key::tank_opts()] = prob.m_tank_options;
+	if (prob.m_exi_pipe_options) {
+		j[io::key::exi_pipe_opts()] = *prob.m_exi_pipe_options;
+	}
+	if (prob.m_new_pipe_options) {
+		j[io::key::new_pipe_opts()] = *prob.m_new_pipe_options;
+	}
+	if (prob.m_tank_options) {
+		j[io::key::tank_opts()] = *prob.m_tank_options;
+	}
 
 	if (!prob.m_has_operations && prob.m_formulation != Formulation::twoph_f1)
 	{
