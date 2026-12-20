@@ -65,13 +65,24 @@ public:
 public:
     auto apply_water_demand_model(EN_Project a_ph) const -> void;
 
+    auto apply_to(EN_Project a_ph) const -> void;
+
 }; // class HydSimSettings
 
 using HydSimResults = bevarmejo::wds::aux::QuantitySeries<int>;
-HydSimResults solve_hydraulics(bevarmejo::WaterDistributionSystem& a_wds, const bevarmejo::sim::solvers::epanet::HydSimSettings& a_settings);
+HydSimResults solve_hydraulics(
+    bevarmejo::WaterDistributionSystem& a_wds,
+    const bevarmejo::sim::solvers::epanet::HydSimSettings& a_settings
+);
 
 bool is_successful(const HydSimResults& a_results) noexcept;
 bool is_successful_with_warnings(const HydSimResults& a_results) noexcept;
+
+auto save_inp(
+    const WaterDistributionSystem& a_wds,
+    const sim::solvers::epanet::HydSimSettings& a_settings,
+    const fsys::path a_path
+) -> void;
 
 } // namespace bevarmejo::sim::solvers::epanet
 

@@ -94,13 +94,14 @@ auto HydSimSettings::demand_multiplier(double a_multiplier) -> HydSimSettings&
     return *this;
 }
 
-auto HydSimSettings::apply_water_demand_model(EN_Project a_ph) const -> void
-{
+auto HydSimSettings::apply_water_demand_model(EN_Project a_ph) const -> void {
     // If uses DDA
-    if (dynamic_cast<const DemandDrivenAnalysis*>(m_wdm.get()) != nullptr)
-    {
+    if (dynamic_cast<const DemandDrivenAnalysis*>(m_wdm.get()) != nullptr) {
         int errorcode = EN_setdemandmodel(a_ph, EN_DDA, 0.0, 0.0, 0.0);
-        assert(errorcode <= 100);
+        beme_throw_if_EN_error(errorcode,
+            "Impossible to apply hydraulic settings.",
+            "Failed to set the simulation to Demand Driven Analysis (DDA)."
+        );
         return;
     }
     
@@ -108,39 +109,94 @@ auto HydSimSettings::apply_water_demand_model(EN_Project a_ph) const -> void
     assert(dynamic_cast<const PressureDrivenAnalysis*>(m_wdm.get()) != nullptr);
     auto pda = dynamic_cast<const PressureDrivenAnalysis*>(m_wdm.get());
 
+    auto mp = pda->minimum_pressure_m();
+    auto rp = pda->required_pressure_m();
+    auto pe = pda->pressure_exponent();
+
     // If the units are US, pressures must be in PSI
-    if (a_ph->parser.Unitsflag == US)
-    {
-        int errorcode = EN_setdemandmodel(
-            a_ph, EN_PDA,
-            pda->minimum_pressure_m()/MperFT*PSIperFT,
-            pda->required_pressure_m()/MperFT*PSIperFT,
-            pda->pressure_exponent()
-        );
-        assert(errorcode <= 100);
-        return;
+    if (a_ph->parser.Unitsflag == US) {
+        mp = mp / MperFT * PSIperFT;
+        rp = rp / MperFT * PSIperFT;
     }
     
-    // otherwise it's in SI
     int errorcode = EN_setdemandmodel(
         a_ph, EN_PDA,
-        pda->minimum_pressure_m(),
-        pda->required_pressure_m(),
-        pda->pressure_exponent()
+        mp,
+        rp,
+        pe
     );
-    assert(errorcode <= 100);
+    beme_throw_if_EN_error(errorcode,
+        "Impossible to apply hydraulic settings.",
+        "Failed to set the simulation to Pressure Driven Analysis (PDA).",
+        "Minimum pressure: ", pda->minimum_pressure_m(), " m",
+        "Required pressure: ", pda->required_pressure_m(), " m",
+        "Exponent: ", pda->pressure_exponent(), "."
+    );
     return;
 
+}
+
+auto HydSimSettings::apply_to(EN_Project a_ph) const -> void {
+    beme_throw_if(a_ph == nullptr, std::invalid_argument,
+        "Impossible to apply hydraulic settings.",
+        "The EN Project object is not valid."
+    );
+
+    // Let's set the options...
+    int errorcode = EN_settimeparam(a_ph, EN_DURATION, horizon());
+    beme_throw_if_EN_error(errorcode,
+        "Impossible to apply hydraulic settings.",
+        "Failed to set the simulation duration.",
+        "Duration: ", horizon(), " s."
+    );
+
+    errorcode = EN_settimeparam(a_ph, EN_HYDSTEP, resolution());
+    beme_throw_if_EN_error(errorcode,
+        "Impossible to apply hydraulic settings.",
+        "Failed to set the simulation hydraulic time step.",
+        "Resolution: ", resolution(), " s."
+    );
+
+    errorcode = EN_settimeparam(a_ph, EN_STARTTIME, start_time());
+    beme_throw_if_EN_error(errorcode,
+        "Impossible to apply hydraulic settings.",
+        "Failed to set the simulation start time.",
+        "Start time: ", start_time(), " s."
+    );
+
+    errorcode = EN_settimeparam(a_ph, EN_REPORTSTEP, report_resolution());
+    beme_throw_if_EN_error(errorcode,
+        "Impossible to apply hydraulic settings.",
+        "Failed to set the reporting time step.",
+        "Report resolution: ", report_resolution(), " s."
+    );
+
+    apply_water_demand_model(a_ph);
+
+    errorcode = EN_setoption(a_ph, EN_DEMANDMULT, demand_multiplier());
+    beme_throw_if_EN_error(errorcode,
+        "Impossible to apply hydraulic settings.",
+        "Failed to set the network demand multiplier.",
+        "Demand multiplier: ", demand_multiplier(), " s."
+    );
 }
 
 // Forward declaration of the internal functions
 namespace detail
 {
-
-void prepare_internal_solver(bevarmejo::WaterDistributionSystem& a_wds, const HydSimSettings& a_settings) noexcept;
-void retrieve_results(const int errorcode, const time_t t, bevarmejo::WaterDistributionSystem& a_wds, HydSimResults& res);
-void release_internal_solver(bevarmejo::WaterDistributionSystem& a_wds) noexcept;
-
+void prepare_internal_solver(
+    bevarmejo::WaterDistributionSystem& a_wds,
+    const HydSimSettings& a_settings
+);
+void retrieve_results(
+    const int errorcode,
+    const time_t t,
+    bevarmejo::WaterDistributionSystem& a_wds,
+    HydSimResults& res
+);
+void release_internal_solver(
+    bevarmejo::WaterDistributionSystem& a_wds
+) noexcept;
 } // namespace detail
 
 auto solve_hydraulics(bevarmejo::WaterDistributionSystem& a_wds, const HydSimSettings& a_settings) -> HydSimResults
@@ -220,30 +276,38 @@ auto is_successful_with_warnings(const HydSimResults& a_result) noexcept -> bool
     return true;
 }
 
-auto detail::prepare_internal_solver(bevarmejo::WaterDistributionSystem& a_wds, const HydSimSettings& a_settings) noexcept -> void
+auto save_inp(
+    const WaterDistributionSystem& a_wds,
+    const sim::solvers::epanet::HydSimSettings& a_settings,
+    const fsys::path a_path
+) -> void {
+
+    a_settings.apply_to(a_wds.ph());
+
+    int errorcode = EN_saveinpfile(
+        a_wds.ph(),
+        a_path.string().c_str()
+    );
+	
+    beme_throw_if_EN_error(errorcode,
+        "Error while saving the water distribution system object as EPANET inp file",
+        "Unknown reason."
+    );
+
+	bevarmejo::io::stream_out(std::cout,
+		"EPANET '.inp' file saved in: ",
+		a_path.string(),
+		"\n"
+	);
+}
+
+auto detail::prepare_internal_solver(bevarmejo::WaterDistributionSystem& a_wds, const HydSimSettings& a_settings) -> void
 {
     auto ph = a_wds.ph();
-    assert(ph != nullptr);
 
-    // Let's set the options...
-    int errorcode = EN_settimeparam(ph, EN_DURATION, a_settings.horizon());
-    assert(errorcode <= 100);
-
-    errorcode = EN_settimeparam(ph, EN_HYDSTEP, a_settings.resolution());
-    assert(errorcode <= 100);
-
-    errorcode = EN_settimeparam(ph, EN_STARTTIME, a_settings.start_time());
-    assert(errorcode <= 100);
-
-    errorcode = EN_settimeparam(ph, EN_REPORTSTEP, a_settings.report_resolution());
-    assert(errorcode <= 100);
-
-    a_settings.apply_water_demand_model(ph);
-
-    errorcode = EN_setoption(ph, EN_DEMANDMULT, a_settings.demand_multiplier());
-    assert(errorcode <= 100);
+    a_settings.apply_to(ph);
     
-    errorcode = EN_openH(ph);
+    int errorcode = EN_openH(ph);
     assert(errorcode <= 100);
     
     errorcode = EN_initH(ph, 10);

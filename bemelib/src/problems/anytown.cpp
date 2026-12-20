@@ -778,6 +778,44 @@ auto of_reliability(
 }
 } // namespace fr3
 
+auto apply_fireflow_scenario(
+	WDS& a_wds,
+	const JunctionFireFlow& a_ff_test
+) -> void {
+	// Let's find where to apply it. We also assume that every Anytown node 
+	// has 1 demand only (let's check to make sure we don't mess it up).
+	// This will also help us in removing the demand after the simulation.
+	auto ph = a_wds.ph();
+	auto& junc = a_wds.junction(std::string(a_ff_test.junction_name));
+	assert(junc.demands().size() == 1);
+	assert([&]() -> bool {
+		int n_demands = 0;
+		int errorcode = EN_getnumdemands(ph, junc.EN_index(), &n_demands);
+		return errorcode == 0 && n_demands == 1;  // Success code AND exactly one demand
+	}());
+
+	int errorcode = EN_adddemand(ph, junc.EN_index(),
+		a_ff_test.flow_gpm, "", "beme_fireflow"
+	);
+}
+
+auto reset_fireflow_scenario(
+	WDS& a_wds,
+	const JunctionFireFlow& a_ff_test
+) -> void {
+
+	auto ph = a_wds.ph();
+	auto& junc = a_wds.junction(std::string(a_ff_test.junction_name));
+
+	assert([&]() -> bool {
+		int dem_idx = 0;
+		int errorcode = EN_getdemandindex(ph, junc.EN_index(), "beme_fireflow", &dem_idx);
+		return errorcode == 0 && dem_idx == 2;
+	}());
+	int errorcode = EN_deletedemand(ph, junc.EN_index(), 2);
+	assert(errorcode <= 100);
+}
+
 auto mean_cons_dem_ratio(
 	CachedMetrics::values_ffs unsuccess_shares,
 	CachedMetrics::values_ffs consumptions,
@@ -3297,14 +3335,69 @@ auto Problem::_save_inps() const -> void {
 		bemeio::other::ext_inp
 	);
 
-	int errco = EN_saveinpfile(this->m_wds_base_eps->ph(), out_file.string().c_str());
-	assert(errco <= 100);
-
-	bevarmejo::io::stream_out(std::cout,
-		"EPANET '.inp' file saved in: ",
-		out_file.string(),
-		"\n"
+	sim::solvers::epanet::save_inp(
+		*m_wds_base_eps,
+		m_eps_settings,
+		out_file
 	);
+
+	if(
+		m_formulation == Formulation::systol_mr ||
+		m_formulation == Formulation::systol_ar
+	) {
+		if( ! m_wds_base_mrs_filename.empty() ) {
+			orig_filename_stem = fsys::path(m_wds_base_mrs_filename).stem().string();
+		}
+
+		out_file = fsys::current_path()/fsys::path(
+			inp_base_filename() +
+			bemeio::other::sep_beme_filenames +
+			orig_filename_stem +
+			bemeio::other::sep_beme_filenames +
+			"MRS" +
+			bemeio::other::sep_beme_filenames +
+			"0" +
+			bemeio::other::ext_inp
+		);
+
+		sim::solvers::epanet::save_inp(
+			*m_wds_base_mrs,
+			m_mrs_settings,
+			out_file
+		);
+	}
+
+	if (
+		m_formulation == Formulation::systol_fr ||
+		m_formulation == Formulation::systol_ar
+	) {
+
+		orig_filename_stem = fsys::path(m_wds_base_ff_filename).stem().string();
+
+		for (const auto& ff_test : anytown::fireflow_test_values) {
+
+			out_file = fsys::current_path()/fsys::path(
+                inp_base_filename() + 
+                bemeio::other::sep_beme_filenames +
+                orig_filename_stem +
+                bemeio::other::sep_beme_filenames +
+                "FF-" + std::string(ff_test.junction_name) + 
+                bemeio::other::sep_beme_filenames +
+                "0" +
+                bemeio::other::ext_inp
+            );
+
+			apply_fireflow_scenario(*m_wds_base_ff, ff_test);
+
+			sim::solvers::epanet::save_inp(
+				*m_wds_base_ff,
+				m_ffs_settings,
+				out_file
+			);
+
+			reset_fireflow_scenario(*m_wds_base_ff, ff_test);
+		}
+	}
 }
 
 auto Problem::_compute_metrics(
@@ -3379,21 +3472,7 @@ auto Problem::_compute_metrics(
 			//    contribution to the reliability;
 			// 4. remove the additional demand.
 
-			// Let's find where to apply it. We also assume that every Anytown node 
-			// has 1 demand only (let's check to make sure we don't mess it up).
-			// This will also help us in removing the demand after the simulation.
-			auto ph = m_wds_base_ff->ph();
-			auto& junc = m_wds_base_ff->junction(std::string(ff_test.junction_name));
-			assert(junc.demands().size() == 1);
-			assert([&]() -> bool {
-				int n_demands = 0;
-				int errorcode = EN_getnumdemands(ph, junc.EN_index(), &n_demands);
-				return errorcode == 0 && n_demands == 1;  // Success code AND exactly one demand
-			}());
-
-			int errorcode = EN_adddemand(ph, junc.EN_index(),
-				ff_test.flow_gpm, "", "beme_fireflow"
-			);
+			apply_fireflow_scenario(*m_wds_base_ff, ff_test);
 
 			const auto ffs_res = sim::solvers::epanet::solve_hydraulics(
 				*m_wds_base_ff,
@@ -3412,13 +3491,7 @@ auto Problem::_compute_metrics(
 				*m_wds_base_ff
 			).integrate_forward();
 
-			assert([&]() -> bool {
-				int dem_idx = 0;
-				int errorcode = EN_getdemandindex(ph, junc.EN_index(), "beme_fireflow", &dem_idx);
-				return errorcode == 0 && dem_idx == 2;
-			}());
-			errorcode = EN_deletedemand(ph, junc.EN_index(), 2);
-			assert(errorcode <= 100);
+			reset_fireflow_scenario(*m_wds_base_ff, ff_test);
 
 			ff_test_idx += 1;
 		}
@@ -3453,11 +3526,6 @@ auto Problem::_compute_fitness(
 
 	// Second objective is the of_reliability, based on the formulation
 	switch (m_reliability_obj_func_formulation) {
-		// TODO: FIX THESE OF FUNCTIONS with the new args
-		// remove useless definitions
-		// save inps
-		// save metrics
-		// tests
 		case ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined:
 			fv[1] = fr1::of_reliability(
 				cms.mean_tri_eps,
