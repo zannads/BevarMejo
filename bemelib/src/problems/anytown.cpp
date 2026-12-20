@@ -2697,7 +2697,7 @@ void Problem::load_other_data(
 //==============================================================================
 // Decision variables
 //==============================================================================
-void Problem::_apply_dv(const std::vector<double>& dvs) const {
+void Problem::apply_dv_impl(const std::vector<double>& dvs) const {
 	bemeio::ScopedPhase _{
 		m_timings[static_cast<std::size_t>(FitnessPhases::ApplyDv)]
 	};
@@ -2943,7 +2943,7 @@ if(m_formulation == Formulation::twoph_f1)
 }
 */
 
-auto Problem::_save_inps() const -> void {
+auto Problem::save_inps_impl() const -> void {
 	auto orig_filename_stem = fsys::path(m_wds_base_eps_filename).stem().string();
 		
 	auto out_file = fsys::current_path()/fsys::path(
@@ -3215,7 +3215,7 @@ auto Problem::_compute_fitness(
 	return fv;
 }
 
-auto Problem::_reset_dv(const std::vector<double>& dvs) const -> void {
+auto Problem::reset_dv_impl(const std::vector<double>& dvs) const -> void {
 	bemeio::ScopedPhase _{
 		m_timings[static_cast<std::size_t>(FitnessPhases::ResetDv)]
 	};

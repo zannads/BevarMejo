@@ -134,7 +134,7 @@ double Problem::cost(const std::vector<double>& dv) const
     return value;
 }
 
-void Problem::_apply_dv(const std::vector<double>& dv) const
+void Problem::apply_dv_impl(const std::vector<double>& dv) const
 {
     // Apply the decision variables to the network
     // I use the integer of the decision variable to choose the index of the diam 
@@ -159,11 +159,11 @@ void Problem::_apply_dv(const std::vector<double>& dv) const
     }
 }
 
-void Problem::_reset_dv(const std::vector<double>& dvs) const {
+void Problem::reset_dv_impl(const std::vector<double>& dvs) const {
     return;
 }
 
-void Problem::_save_inps() const {
+void Problem::save_inps_impl() const {
     return;
 }
     

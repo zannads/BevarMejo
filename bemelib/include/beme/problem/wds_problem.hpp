@@ -137,9 +137,9 @@ protected:
 
 protected:
     // Specialisation of the method
-    virtual void _apply_dv(const std::vector<double>& dvs) const = 0;
-    virtual void _reset_dv(const std::vector<double>& dvs) const = 0;
-    virtual void _save_inps() const = 0;
+    virtual void apply_dv_impl(const std::vector<double>& dvs) const = 0;
+    virtual void reset_dv_impl(const std::vector<double>& dvs) const = 0;
+    virtual void save_inps_impl() const = 0;
     
 
 private:

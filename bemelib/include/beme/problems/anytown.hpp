@@ -276,7 +276,7 @@ enum class FitnessPhases : std::size_t {
 // PROBLEM
 //==============================================================================
 
-class Problem : public WDSProblem {
+class Problem final : public WDSProblem {
 
 private:
     using inherithed = WDSProblem;
@@ -330,15 +330,15 @@ public:
 
 //==============================================================================
 // Anytown problem methods
-protected:
+private:
 
 //------------------------------------------------------------------------------
 // Called in fitness()
-    void _apply_dv(const std::vector<double>& dvs) const override;
-    void _save_inps() const override;
+    void apply_dv_impl(const std::vector<double>& dvs) const override;
+    void save_inps_impl() const override;
     auto _compute_metrics(const std::vector<double>& dvs) const -> CachedMetrics;
     auto _compute_fitness(const CachedMetrics& cms) const -> std::vector<double>;
-    void _reset_dv(const std::vector<double>& dvs) const override;
+    void reset_dv_impl(const std::vector<double>& dvs) const override;
 
     // Helper to transform the decision variables from pagmo to beme format
     std::vector<bool> get_continuous_dvs_mask() const override;
