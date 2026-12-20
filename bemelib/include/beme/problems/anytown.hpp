@@ -108,19 +108,15 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(
 // 1. Net Present Cost
 //------------------------------------------------------------------------------
 
-// namespace fc1 {
-// auto of_cost(
-//     const std::vector<double>& dvs,
-//     const Problem& prob,
-//     CachedMetrics& cm
-// ) -> double;
-// }
-
+// Temporary definition as long as this function will not be able to access the
+// public interface.
+namespace detail {
 auto compute_capex(
     const std::vector<double>& dvs,
     const Problem& prob,
     CachedMetrics& cm
 ) -> double;
+} // namespace detail
 
 //------------------------------------------------------------------------------
 // 2. Reliability
@@ -145,55 +141,6 @@ enum class ReliabilityObjectiveFunctionFormulation
     MecSurMetHierarchical,
     FireUndDemHierarchical
 }; // enum class ReliabilityObjectiveFunctionFormulation
-
-// // `TodRelIdxCombined` formulation of the `ReliabilityObjectiveFunctionFormulation`:
-// // Integrate the Todini reliability Index over the EPS's results and combine it
-// // with the pressure constraint.
-// namespace fr1 {
-// auto of_reliability(const WDS& anytown) -> double;
-// } // namespace fr1 (`TodRelIdxCombined`)
-
-// // `TodRelIdxHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
-// // between 2 and 1 solutions that fails in the hydraulic simulations (raise EPANET warnings)
-// // between 1 and 0 solutions that work, but violates the constratints (minimum pressure and max velocity)
-// // Between 0 and -1 solutions that fully satisfy the constraints, uses `TodRelIdxBase`.
-// namespace fr2 {
-// auto _of_reliability(
-//     const WDS& anytown,
-//     const bevarmejo::sim::solvers::epanet::HydSimResults &res,
-//     double max_velocity_m_per_s,
-//     std::size_t discrete_steps_failed_solutions,
-//     std::size_t discrete_steps_unsati_solutions
-// ) -> double;
-// } // namespace fr2 (`TodRelIdxHierarchical`)
-
-// // `MecSurMetHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
-// namespace fr3 {
-// auto _of_reliability(
-//     const WDS& eps_wds,
-//     const bevarmejo::sim::solvers::epanet::HydSimResults& eps_res,
-//     const double max_velocity_m_per_s,
-//     const std::size_t discrete_steps_failed_solutions,
-//     const std::size_t discrete_steps_unsati_solutions,
-//     WDS& mrs_wds,
-//     const sim::solvers::epanet::HydSimSettings& mr_sim_settings
-// ) -> double;
-// } // namespace fr3 (`MecSurMetHierarchical`)
-
-// // `FireUndDemHierarchical` formulation of the `ReliabilityObjectiveFunctionFormulation`
-// namespace fr4 {
-// auto _of_reliability(
-//     const bevarmejo::sim::solvers::epanet::HydSimResults &eps_sim_res,
-//     const std::size_t discrete_steps_failed_solutions,
-//     const WDS& anytown,
-//     const double max_velocity_m_per_s,
-//     const std::size_t discrete_steps_unsati_solutions,
-//     WDS& ff_wds,
-//     sim::solvers::epanet::HydSimSettings ff_sim_settings,
-//     std::string ff_inp_filename,
-//     std::string base_inp_filename
-// ) -> double;
-// } // namespace fr4 (`FireUndDemHierarchical`)
 
 //==============================================================================
 // Decision variables
@@ -225,76 +172,13 @@ struct exi_pipe_option {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(exi_pipe_option, diameter_in, cost_dup_city_per_ft, cost_dup_resi_per_ft, cost_clean_city_per_ft, cost_clean_resi_per_ft)
 
 // The way that this decision variable is coded can vary.
-// The "FarmaniEtAl2005" approach is the one described in the "Farmani et al., 2005" paper.
+// The "FarmaniEtAl2005" approach is the one described in the (Farmani et al., 
+//  2005) paper.
 // The "Combined" one is how I would have define it to simplify the search space.
 enum class ExistingPipesFormulation {
     FarmaniEtAl2005,
     Combined
 }; // enum class ExistingPipesFormulation
-
-// ExistingPipesFormulation: "FarmaniEtAl2005"
-namespace fep1 {
-constexpr std::size_t dv_size = 2;
-constexpr std::array<bool,dv_size> dv_continous_mask{false, false};
-constexpr std::size_t n_dvs_disc = dv_size;
-
-auto bounds_exis_pipes(
-    InputOrderedRegistryView<WDS::Pipe> exis_pipes,
-    const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts
-) -> std::pair<std::vector<double>, std::vector<double>>;
-void apply_dv_exis_pipes(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts,
-    DVsCounters::counter& cleaned_pipes,
-    DVsCounters::counter& duplicated_pipes
-);
-auto cost_exis_pipes(
-    const WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts
-) -> double;
-void reset_dv_exis_pipes(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::unordered_map<std::string, double> &old_HW_coeffs
-);
-} // fep1
-
-// ExistingPipesFormulation: "Combined"
-namespace fep2 {
-constexpr std::size_t dv_size = 1;
-constexpr std::array<bool,dv_size> dv_continous_mask{false};
-constexpr std::size_t n_dvs_disc = dv_size;
-
-auto bounds_exis_pipes(
-    InputOrderedRegistryView<WDS::Pipe> exis_pipes,
-    const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts
-) -> std::pair<std::vector<double>, std::vector<double>>;
-void apply_dv_exis_pipes(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts,
-    DVsCounters::counter& cleaned_pipes,
-    DVsCounters::counter& duplicated_pipes
-);
-auto cost_exis_pipes(
-    const WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::exi_pipe_option> &ep_opts
-) -> double;
-void reset_dv_exis_pipes(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::unordered_map<std::string, double> &old_HW_coeffs
-);
-} // fep2
 
 //------------------------------------------------------------------------------
 // New pipes
@@ -314,69 +198,12 @@ struct new_pipe_option {
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(new_pipe_option, diameter_in, cost_per_ft)
 
-// NewPipesFormulation: "Default" only existing one
-namespace fnp1 {
-constexpr std::size_t dv_size = 1;
-constexpr std::array<bool,dv_size> dv_continous_mask{false};
-constexpr std::size_t n_dvs_disc = dv_size;
-auto bounds_new_pipes(
-    InputOrderedRegistryView<WDS::Pipe> new_pipes,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &np_opts
-) -> std::pair<std::vector<double>, std::vector<double>>;
-void apply_dv_new_pipes(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &np_opts,
-    DVsCounters::counter& new_pipes
-);
-auto cost_new_pipes(
-    const WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &np_opts
-) -> double;
-void reset_dv_new_pipes(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv
-);
-} // fnp1
-
 //------------------------------------------------------------------------------
 // Pumps
 // 
 // Possible interventions:
 // - decide the 24-hour pattern of the pumping station with hourly resolution
 //------------------------------------------------------------------------------
-
-// Pump Group Operationd Decision Variable
-namespace pgo_dv {
-constexpr std::size_t size = bevarmejo::k_hours_per_day;
-constexpr std::array<bool,size> is_continous_mask{
-    false, false, false, false, false, false,
-    false, false, false, false, false, false,
-    false, false, false, false, false, false,
-    false, false, false, false, false, false
-};
-constexpr std::size_t n_discrete_dv = size;
-auto bounds_pumps(
-    InputExcludingRegistryView<WDS::Pump> pumps
-) -> std::pair<std::vector<double>, std::vector<double>>;
-void apply_dv_pumps(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv
-);
-auto cost_energy_per_day(
-    const WDS& anytown
-) -> double;
-void reset_dv_pumps(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv
-);
-} // pgo_dv
 
 //------------------------------------------------------------------------------
 // New tanks
@@ -401,113 +228,6 @@ enum class NewTanksFormulation {
     FarmaniEtAl2005,
     LocVolRisDiamH2DRatio // Location, Volume, Riser diameter, Height-to-Diameter Ratio
 }; // enum class NewTanksFormulation
-
-// NewTanksFormulation: "Simple"
-namespace fnt1 {
-constexpr std::size_t dv_size = 2;
-constexpr std::array<bool,dv_size> dv_continous_mask{false, false};
-constexpr std::size_t n_dvs_disc = dv_size;
-auto bounds_tanks(
-    InputOrderedRegistryView<WDS::Junction> tank_locs,
-    const std::vector<bevarmejo::anytown::tank_option> &tank_options
-) -> std::pair<std::vector<double>, std::vector<double>>;
-void apply_dv_tanks(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::tank_option> &tank_options,
-    DVsCounters::counter& new_tanks
-);
-auto cost_tanks(
-    const WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::tank_option> &tank_options,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options
-) -> double;
-void reset_dv_tanks(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv
-);
-} // fnt1
-
-// FarmaniEtAl2005
-namespace fnt2 {
-constexpr std::size_t dv_size = 6;
-constexpr std::array<bool,dv_size> dv_continous_mask{false, false, true, true, true, true};
-constexpr std::size_t n_dvs_disc = 2;
-constexpr double tank_hmax_ub_m = 250*MperFT; // new tank maximum hydraulic head level upper boundary for optimisation
-constexpr double tank_hmax_lb_m = 200*MperFT; // same but lower boundary
-constexpr double tank_hmin_ub_m = 240*MperFT;
-constexpr double tank_hmin_lb_m = 180*MperFT;
-constexpr double tank_diam_ub_m = 100*MperFT; // new tank's diameter upper boundary for optimization
-constexpr double tank_diam_lb_m = 25*MperFT; // new tank's diameter lower boundary for optimization
-constexpr double tank_safetyl_ub_m = 25*MperFT; // new tank's safety level upper boundary for optimization
-constexpr double tank_safetyl_lb_m = 0*MperFT; // new tank's safety level lower boundary for optimization
-
-auto bounds_tanks(
-    InputOrderedRegistryView<WDS::Junction> tank_locs,
-    const std::vector<bevarmejo::anytown::tank_option> &tank_options,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipe_options
-) -> std::pair<std::vector<double>, std::vector<double>>;
-void apply_dv_tanks(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options,
-    DVsCounters::counter& new_tanks
-);
-auto cost_tanks(
-    const WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::tank_option> &tank_options,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options
-) -> double;
-void reset_dv_tanks(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv
-);
-} // fnt2
-
-// LocVolRisDiamH2DRatio
-namespace fnt3 {
-constexpr std::size_t dv_size = 4;
-constexpr std::array<bool,dv_size> dv_continous_mask{false, false, false, false};
-constexpr std::size_t n_dvs_disc = dv_size;
-constexpr double h2d_ratio_min = 0.9;
-constexpr double h2d_ratio_max = 1.5;
-constexpr double hd2_ratio_step = 0.1;
-constexpr int h2d_ratio_steps = (h2d_ratio_max-h2d_ratio_min)/hd2_ratio_step;
-
-auto bounds_tanks(
-    InputOrderedRegistryView<WDS::Junction> tank_locs,
-    const std::vector<bevarmejo::anytown::tank_option> &tank_options,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipe_options
-) -> std::pair<std::vector<double>, std::vector<double>>;
-void apply_dv_tanks(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::tank_option> &tank_options,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options,
-    DVsCounters::counter& new_tanks
-);
-auto cost_tanks(
-    const WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv,
-    const std::vector<bevarmejo::anytown::tank_option> &tank_options,
-    const std::vector<bevarmejo::anytown::new_pipe_option> &new_pipes_options
-) -> double;
-void reset_dv_tanks(
-    WDS& anytown,
-    std::vector<double>::const_iterator start_dv,
-    std::vector<double>::const_iterator end_dv
-);
-}
 
 // Definition of all possible problem formulations, based on the individual parts formulations.
 enum class Formulation {
@@ -648,7 +368,7 @@ private:
 //------------------------------------------------------------------------------
 // 1. Net Present Cost function doesn't have alternative formulations
 
-    friend auto compute_capex(
+    friend auto detail::compute_capex(
         const std::vector<double> &dvs,
         const Problem& prob,
         CachedMetrics& cm
