@@ -26,6 +26,7 @@ namespace bemeio = bevarmejo::io;
 #include "beme/wds/water_distribution_system.hpp"
 #include "beme/simulation/solvers/epanet/hydraulic.hpp"
 #include "beme/problem/wds_problem.hpp"
+#include "beme/problem/objective_function.hpp"
 
 namespace bevarmejo {
 
@@ -105,10 +106,6 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(
     mean_ud_d_ratio_ffs
 )
 
-//------------------------------------------------------------------------------
-// 1. Net Present Cost
-//------------------------------------------------------------------------------
-
 // Temporary definition as long as this function will not be able to access the
 // public interface.
 namespace detail {
@@ -118,30 +115,6 @@ auto compute_capex(
     CachedMetrics& cm
 ) -> double;
 } // namespace detail
-
-//------------------------------------------------------------------------------
-// 2. Reliability
-// 
-// Originally not defined, most Anytown papers used a second constrasting 
-// objective. The most common is "Todini's reliability index" which measures 
-// power surplus available at the demand nodes. As this problem has an Extended 
-// Period Simulation, we integrate this metric throughout the day.
-// 
-// Since we will optimise this problem with nsga2, which allows only constraints
-// that are linear with the decision variables, we combine the constraints
-// inside the second objective function.
-// We can combine the constraints and objectives into a new metric in many ways,
-// each of these "formulations" creates a different objective space to navigate.
-//------------------------------------------------------------------------------
-
-// The enum class switches this behaviour.
-enum class ReliabilityObjectiveFunctionFormulation
-{
-    TodRelIdxCombined,
-    TodRelIdxHierarchical,
-    MecSurMetHierarchical,
-    FireUndDemHierarchical
-}; // enum class ReliabilityObjectiveFunctionFormulation
 
 //==============================================================================
 // Decision variables
@@ -371,9 +344,11 @@ private:
 //==============================================================================
 // Objective functions
 //==============================================================================
+private:
+    std::vector<std::shared_ptr<
+        const ObjectiveFunction<CachedMetrics>>> m_objectives;
 
-//------------------------------------------------------------------------------
-// 1. Net Present Cost function doesn't have alternative formulations
+// Stuff that controls the metrics calculations:
 
     friend auto detail::compute_capex(
         const std::vector<double> &dvs,
@@ -383,18 +358,8 @@ private:
     // Fixed additional capital cost to add to the NPC (usually for operations-only problems)
     double m_additional_capital_cost;
 
-//------------------------------------------------------------------------------
-// 2. Reliability function
-    ReliabilityObjectiveFunctionFormulation m_reliability_obj_func_formulation;
     // Value for the max pipe velocity constraint
     double m_max_velocity_m_per_s;
-    // Controls in how many discrete steps is the objecive space of the 
-    // Reliability function's formulation 2 divided for the failed solutions (2->1)
-    std::size_t m_ds_failed_sols;
-    // Controls in how many discrete steps is the objecive space of the 
-    // Reliability function's formulation 2 divided for unsatisfied-constraints
-    // solutions (1->0)
-    std::size_t m_ds_unsati_sols;
 
 //==============================================================================
 // Decision variables

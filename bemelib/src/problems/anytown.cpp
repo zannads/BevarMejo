@@ -53,8 +53,6 @@ static constexpr bemeio::AliasedKey tank_opts {"Tank options"}; // "Tank options
 static constexpr bemeio::AliasedKey opers {"Pump group operations"}; // "Pump group operations"
 static constexpr bemeio::AliasedKey max_vel{"Pipe max velocity"}; // "Pipe max velocity"
 static constexpr bemeio::AliasedKey cap_cost{"Additional capital cost"}; // "Additional capital cost"
-static constexpr bemeio::AliasedKey ds_fail_sols{"N ds failed sols"}; // "N ds failed sols"
-static constexpr bemeio::AliasedKey ds_unsat_sols{"N ds unsati sols"}; // "N ds unsati sols" 
 } // namespace key
 // Values for the allowed formulations in the json file.
 namespace io::value {
@@ -1670,13 +1668,119 @@ auto detail::compute_capex(
 	return capital_cost;
 } // detail::compute_capex
 
+class DailyOpex final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str = "anytown_daily_opex";
+	
+	std::string_view type() const noexcept override {
+		return type_str;
+	}
+
+public:
+	DailyOpex() = default;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		return cms.opex_per_day;
+	}
+
+	Json params_to_json() const override {
+		return Json(*this); // calls the free to_json below
+	}
+
+	friend void to_json(Json& j, const DailyOpex&) {
+		j = Json::object();
+	}
+
+	friend void from_json(const Json& j, DailyOpex&) {
+		beme_throw_if(! (j.is_object() && j.empty()), std::invalid_argument,
+			"Cannot construct 'DailyOpex'.",
+			"This objective function does not accept additional parameters.");
+	}
+};
+
+class NetPresentCost final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str = "anytown_net_present_cost";
+	
+	std::string_view type() const noexcept override {
+		return type_str;
+	}
+
+private:
+	static constexpr auto key_discount_rate = bemeio::AliasedKey{"Discount rate"}; // "Discount rate"
+	static constexpr double default_discount_rate = data::discount_rate;
+	static constexpr auto key_amortization_years = bemeio::AliasedKey{"Amortization years"}; // "Amortization years"
+	static constexpr int default_amortization_years = data::amortization_years;
+
+private:
+	double m_discount_rate;
+	int m_amortization_years;
+
+public:
+	NetPresentCost()
+		: NetPresentCost(default_discount_rate, default_amortization_years) { }
+
+	NetPresentCost(
+		const double a_discount_rate,
+		const int a_amortization_years
+	) :
+		m_discount_rate(a_discount_rate),
+		m_amortization_years(a_amortization_years) {
+			beme_throw_if(
+				!std::isfinite(a_discount_rate) || a_discount_rate <= -1.0,
+				std::invalid_argument,
+				"Cannot construct 'NetPresentCost'.",
+				"The discount rate must be finite and greater than -1.",
+				"Discount rate: ", a_discount_rate);
+
+			beme_throw_if( a_amortization_years <= 0, std::invalid_argument,
+				"Cannot construct 'NetPresentCost'.",
+				"The amortization period must be positive.",
+				"Amortization years: ", a_amortization_years);
+			}
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		return -bevarmejo::net_present_value(
+			cms.capex,
+			m_discount_rate,
+			- cms.opex_per_day * k_days_ina_year,
+			m_amortization_years
+		);
+	}
+
+	Json params_to_json() const override {
+		return Json(*this); // calls the free to_json below
+	}
+
+	friend void to_json(Json& j, const NetPresentCost& obj) {
+		j = {{NetPresentCost::key_discount_rate(), obj.m_discount_rate},
+			 {NetPresentCost::key_amortization_years(), obj.m_amortization_years}};
+	}
+
+	friend void from_json(const Json& j, NetPresentCost& obj) {
+		beme_throw_if(! j.is_object(), std::invalid_argument,
+			"Cannot construct 'NetPresentCost'.",
+			"The parameters are not a JSON object.");
+
+		const auto discount_rate = j.value(
+			key_discount_rate.as_in(j),
+			default_discount_rate
+		);
+
+		const auto amortization_years = j.value(
+			key_amortization_years.as_in(j),
+			default_amortization_years
+		);
+
+		obj = NetPresentCost(discount_rate, amortization_years);
+	}
+};
+
 //------------------------------------------------------------------------------
 // 2. Reliability
 //------------------------------------------------------------------------------
-
-//••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
-// ReliabilityObjectiveFunctionFormulation: "TodRelIdxBase"
-//••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 
 auto mean_todini_resilience_index(
     const WDS& anytown,
@@ -1709,69 +1813,96 @@ auto mean_pressure_deficit(
 	return pressure_violation;
 }
 
-namespace fr1 {
-auto of_reliability(
-	const double mean_tod_rel_idx_eps,
-	const double norm_mean_pressure_def_eps
-) -> double {
-
-	// I want to maximize the resilience index
-	double value = - mean_tod_rel_idx_eps;
-
-	// ---------------------------------------------------
-	// Constraints 
-	// Ir goes from 0 to -1, and the algo tries to minimize going towards -1.
-	// The constraint are here to reduce this effect. However, if reliability is 0, it means that the pressure constraint
-	// is not satisfied and I still want to pass this info to the opt algo in some way. So if the reliability is 0, I 
-	// pass the absolute value of the pressure deficit, which is positve, so the worse is the pressure deficit, the worse 
-	// the objective. I don't even add the tanks because it is the least of my problems.
-	// When there is a little bit of reliability, the pressure constraint can be normalized so I get a value from 0 to inf
-	// and that is 1 when the pressure at the node is exactly zero. So if I multiply the reliability by 1 minus the 
-	// normalized pressure deficit, I get a value that is the reliability when I satisfy the constraint, reduced by 
-	// a little bit when some nodes have a pressurede deficit, and it even changes sign when the pressure deficit is
-	// large (pdef > 1 i.e. p < 0). However, if the reliability is bigger than zero, i.e., the solution run correctly
-	// also the mean_norm_daily_deficit is between 0 and 1 and it works perfectly as a weight.
-
-	if (value >= 0.0) { // I consider invalid solutions (0.0) and solutions with negative reliability ???
-		// reset reliability, forget about this
-		// value = 0.0;
-		// const auto normdeficit_daily = pressure_deficiency(anytown, data::min_pressure_psi*MperFT/PSIperFT, /*relative=*/ true);
-		// // just accumulate through the day, no need to average it out
-		// for (const auto& [t, deficit] : normdeficit_daily) {
-		// 	value += deficit;
-		// }
-		value = norm_mean_pressure_def_eps * (24 * 60 * 60 );
-	}
-	else {
-		// const auto normdeficit_daily = pressure_deficiency(anytown, data::min_pressure_psi*MperFT/PSIperFT, /*relative=*/ true);
-		// t_prec = 0;
-		// double pdef_prec = 0.0;
-		// double mean_norm_daily_deficit = 0.0;
-		// for (const auto& [t, deficit] : normdeficit_daily) {
-		// 	mean_norm_daily_deficit += pdef_prec*(t - t_prec); // same as energy I need a "forward" weighted sum
-		// 	t_prec = t;
-		// 	pdef_prec = deficit;
-		// }
-		// t_total = t_prec; 
-		// mean_norm_daily_deficit /= t_total;
-		// // cum daily deficit is positive when the pressure is below the minimum, so minimize it means getting it to zero 
-		// value *= (1-mean_norm_daily_deficit); // Ideally this is 0.0 when I satisfy the minimum pressure constraint
-
-		/*if (mean_norm_daily_deficit < 1.0 ) {
-			// Tanks constraint
-			double tank_cnstr = tanks_operational_levels_use(m_anytown->tanks());
-			fitv[1] *= (1-tank_cnstr); // tank constraint is 0.0 when I satisfy the tank constraints, and since it is between 0 and 1 I can use it as a weight.
-		}*/
-
-		value *= ( 1 - norm_mean_pressure_def_eps );
+class TodResIdxPressureAdjusted final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str = "anytown_todini_res_idx_pressure_adj";
+	
+	std::string_view type() const noexcept override {
+		return type_str;
 	}
 
-	return value;
-}
-} // namespace fr1
+private:
+	// No defaults or keys
+private:
+	// No data members
+
+public:
+	TodResIdxPressureAdjusted() = default;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+
+		// I want to maximize the resilience index
+		double value = - cms.mean_tri_eps;
+
+		// ---------------------------------------------------
+		// Constraints 
+		// Ir goes from 0 to -1, and the algo tries to minimize going towards -1.
+		// The constraint are here to reduce this effect. However, if reliability is 0, it means that the pressure constraint
+		// is not satisfied and I still want to pass this info to the opt algo in some way. So if the reliability is 0, I 
+		// pass the absolute value of the pressure deficit, which is positve, so the worse is the pressure deficit, the worse 
+		// the objective. I don't even add the tanks because it is the least of my problems.
+		// When there is a little bit of reliability, the pressure constraint can be normalized so I get a value from 0 to inf
+		// and that is 1 when the pressure at the node is exactly zero. So if I multiply the reliability by 1 minus the 
+		// normalized pressure deficit, I get a value that is the reliability when I satisfy the constraint, reduced by 
+		// a little bit when some nodes have a pressurede deficit, and it even changes sign when the pressure deficit is
+		// large (pdef > 1 i.e. p < 0). However, if the reliability is bigger than zero, i.e., the solution run correctly
+		// also the mean_norm_daily_deficit is between 0 and 1 and it works perfectly as a weight.
+
+		if (value >= 0.0) { // I consider invalid solutions (0.0) and solutions with negative reliability ???
+			// reset reliability, forget about this
+			// value = 0.0;
+			// const auto normdeficit_daily = pressure_deficiency(anytown, data::min_pressure_psi*MperFT/PSIperFT, /*relative=*/ true);
+			// // just accumulate through the day, no need to average it out
+			// for (const auto& [t, deficit] : normdeficit_daily) {
+			// 	value += deficit;
+			// }
+			value = cms.norm_mean_pressure_def_eps * (24 * 60 * 60 );
+		}
+		else {
+			// const auto normdeficit_daily = pressure_deficiency(anytown, data::min_pressure_psi*MperFT/PSIperFT, /*relative=*/ true);
+			// t_prec = 0;
+			// double pdef_prec = 0.0;
+			// double mean_norm_daily_deficit = 0.0;
+			// for (const auto& [t, deficit] : normdeficit_daily) {
+			// 	mean_norm_daily_deficit += pdef_prec*(t - t_prec); // same as energy I need a "forward" weighted sum
+			// 	t_prec = t;
+			// 	pdef_prec = deficit;
+			// }
+			// t_total = t_prec; 
+			// mean_norm_daily_deficit /= t_total;
+			// // cum daily deficit is positive when the pressure is below the minimum, so minimize it means getting it to zero 
+			// value *= (1-mean_norm_daily_deficit); // Ideally this is 0.0 when I satisfy the minimum pressure constraint
+
+			/*if (mean_norm_daily_deficit < 1.0 ) {
+				// Tanks constraint
+				double tank_cnstr = tanks_operational_levels_use(m_anytown->tanks());
+				fitv[1] *= (1-tank_cnstr); // tank constraint is 0.0 when I satisfy the tank constraints, and since it is between 0 and 1 I can use it as a weight.
+			}*/
+
+			value *= ( 1 - cms.norm_mean_pressure_def_eps );
+		}
+
+		return value;
+	}
+
+	Json params_to_json() const override {
+		return Json(*this); // calls the free to_json below
+	}
+
+	friend void to_json(Json& j, const TodResIdxPressureAdjusted&) {
+		j = Json::object();
+	}
+
+	friend void from_json(const Json& j, TodResIdxPressureAdjusted&) {
+		beme_throw_if(! (j.is_object() && j.empty()), std::invalid_argument,
+			"Cannot construct 'TodResIdxPressureAdjusted'.",
+			"This objective function does not accept additional parameters.");
+	}
+};
 
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
-// ReliabilityObjectiveFunctionFormulation: "TodRelIdxCombined"
+// ReliabilityObjectiveFunctionFormulation: "TodResIdxCombined"
 //••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
 
 auto share_unsuccessful_steps(
@@ -1839,75 +1970,176 @@ auto max_velocity_violation(
 	return velocity_violation;
 }
 
-auto hierarchical_impl(
-	const double share_unsuccess_steps_eps,
-	const std::size_t discrete_parts_unsuccess_eps,
-	const double norm_mean_pressure_def_eps,
-	const double norm_max_velocity_dev_eps,
-	const std::size_t discrete_parts_unsati_eps
-) -> double {
+class TieredConstraints final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str = "anytown_tiered_constraints";
 
-	if( share_unsuccess_steps_eps > 0.0 ) {
-		return 1.0 + discretise(
-			share_unsuccess_steps_eps,
-			discrete_parts_unsuccess_eps
-		);
+	std::string_view type() const noexcept override {
+		return type_str;
 	}
 
-	auto value = (norm_mean_pressure_def_eps + norm_max_velocity_dev_eps) / 2.0;
-	
-	if( value > 0.0 ) {
-		return discretise(
-			value,
-			discrete_parts_unsati_eps
-		);
-	}
+private:
+	static constexpr auto key_ds_fail_sols = bemeio::AliasedKey{"N ds failed sols"}; // "N ds failed sols"
+	static constexpr std::size_t default_ds_fail_sols = 0;
+	static constexpr auto key_ds_unsat_sols = bemeio::AliasedKey{"N ds unsati sols"}; // "N ds unsati sols" 
+	static constexpr std::size_t default_ds_unsat_sols = 0;
 
-	return value;
-}
+private:
+	std::size_t m_ds_fail_sols;
+	std::size_t m_ds_unsat_sols;
 
-namespace fr2 {
-//••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
-// ReliabilityObjectiveFunctionFormulation: `TodRelIdxHierarchical`
-//
-// It is divided in 3 parts:
-//  - A : [2 -> 1]
-//    Unfeasible solutions in the EPS: share of unfeasible timesteps.
-//       `discrete_parts_failed_solutions` controls the discretisation of the
-//       objective space (0 turns it off).
-// - B: [1 -> 0]
-//    Feasible solutions in the EPS: EPS constraint violations:
-//      - total normalized pressure deficit
-//      - max velocity normalized deviation
-//       `discrete_parts_unsati_solutions` controls the discretisation of the
-//       objective space (0 turns it off).
-//  - C: [0 -> -1]
-//    Opposite of Mean Todini Reliability index of the EPS.
-//••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
-auto of_reliability(
-	const double share_unsuccess_steps_eps,
-	const std::size_t discrete_parts_unsuccess_eps,
-	const double norm_mean_pressure_def_eps,
-	const double norm_max_velocity_dev_eps,
-	const std::size_t discrete_parts_unsati_eps,
-	const double mean_tod_rel_idx_eps
-) -> double {
+public:
+	TieredConstraints()
+		: TieredConstraints(default_ds_fail_sols, default_ds_unsat_sols) { }
 
-	auto value = hierarchical_impl(
-		share_unsuccess_steps_eps,
-		discrete_parts_unsuccess_eps,
-		norm_mean_pressure_def_eps,
-		norm_max_velocity_dev_eps,
-		discrete_parts_unsati_eps
-	);
+	TieredConstraints(
+		const std::size_t a_ds_failed_sols,
+		const std::size_t a_ds_unsat_sols
+	) :
+		m_ds_fail_sols(a_ds_failed_sols),
+		m_ds_unsat_sols(a_ds_unsat_sols) { } 
+	// As long as they are unsigned int, for now I don't see problems...
+	// maybe with huge numbers but irrelevant for now.
 
-	if( value > 0.0 ) {
+public:
+	double compute(const CachedMetrics& cms) const override {
+		if( cms.share_unsuccess_steps_eps > 0.0 ) {
+			return 1.0 + discretise(
+				cms.share_unsuccess_steps_eps,
+				m_ds_fail_sols
+			);
+		}
+
+		auto value = (cms.norm_mean_pressure_def_eps + 
+			cms.norm_max_velocity_dev_eps) / 2.0;
+		
+		if( value > 0.0 ) {
+			return discretise(
+				value,
+				m_ds_unsat_sols
+			);
+		}
+
 		return value;
 	}
 
-	return - mean_tod_rel_idx_eps;
-}
-} // namespace fr2
+	Json params_to_json() const override {
+		return Json(*this); // calls the free to_json below
+	}
+
+	friend void to_json(Json& j, const TieredConstraints& obj) {
+		j = {{TieredConstraints::key_ds_fail_sols(), obj.m_ds_fail_sols},
+			 {TieredConstraints::key_ds_unsat_sols(), obj.m_ds_unsat_sols}};
+	}
+
+	friend void from_json(const Json& j, TieredConstraints& obj) {
+		beme_throw_if(!j.is_object() && !j.is_null(), std::invalid_argument,
+			"Cannot construct 'TieredConstraints'.",
+			"The parameters are not a JSON object.");
+
+		const auto read = [&j](const auto& key, const auto& default_v
+		) -> std::size_t {
+            if (!key.exists_in(j)) {
+                return default_v;
+            }
+            const auto& v = j.at(key.as_in(j));
+            return v.template get<std::size_t>();
+        };
+
+        obj.m_ds_fail_sols = j.value(
+			TieredConstraints::key_ds_fail_sols.as_in(j),
+			TieredConstraints::default_ds_fail_sols);
+        obj.m_ds_unsat_sols = j.value(
+			TieredConstraints::key_ds_unsat_sols.as_in(j),
+			TieredConstraints::default_ds_unsat_sols);
+	}
+};
+
+// Returns the opposite of the mean Todini Resilience Index on the EPS.
+class TodResIdx final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str = "todini_resilience_index";
+	
+	std::string_view type() const noexcept override {
+		return type_str;
+	}
+
+private:
+	// No defaults or keys
+private:
+	// No data members
+
+public:
+	TodResIdx() = default;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		return - cms.mean_tri_eps;
+	}
+
+	Json params_to_json() const override {return Json(*this);}
+
+	friend void to_json(Json& j, const TodResIdx&) {j = Json::object();}
+
+	friend void from_json(const Json& j, TodResIdx&) {
+		beme_throw_if(! (j.is_object() && j.empty()), std::invalid_argument,
+			"Cannot construct 'TodResIdx'.",
+			"This objective function does not accept additional parameters.");
+	}
+};
+
+// Combines `TieredConstraints` and `TodResIdx`
+class TieredTodResIdx final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str = "anytown_tiered_todini_res_idx";
+	
+	std::string_view type() const noexcept override {
+		return type_str;
+	}
+
+private:
+	// No defaults or keys
+private:
+	TieredConstraints m_constraints;
+	TodResIdx m_tri;
+
+public:
+	TieredTodResIdx() = default;
+	explicit TieredTodResIdx(
+		TieredConstraints constraints,
+		TodResIdx a_tri
+	) :
+		m_constraints(std::move(constraints)),
+		m_tri(std::move(a_tri)) { }
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+	
+		const auto value = m_constraints(cms);
+
+		return value > 0.0 ? value : m_tri(cms);
+	}
+		
+	Json params_to_json() const override {return Json(*this);}
+
+	friend void to_json(Json& j, const TieredTodResIdx& obj) {
+		j = {{TieredConstraints::type_str, obj.m_constraints},
+			 {TodResIdx::type_str, obj.m_tri}};
+	}
+
+	friend void from_json(const Json& j, TieredTodResIdx& obj) {
+		beme_throw_if(!j.is_object(), std::invalid_argument,
+			"Cannot construct 'TieredTodResIdx'.",
+            "The parameters must be an object.");
+
+		auto constraints = j.value(TieredConstraints::type_str, Json::object())
+			.get<TieredConstraints>();
+		auto tri = j.value(TodResIdx::type_str, Json::object())
+			.get<TodResIdx>();
+
+		obj = TieredTodResIdx(std::move(constraints), std::move(tri));
+	}
+};
 
 auto mean_mre(
     const WDS& a_wds,
@@ -1930,54 +2162,92 @@ auto mean_mre(
     return mre.integrate_forward() / mre.back().first;
 }
 
-namespace fr3 {
-//••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
-// ReliabilityObjectiveFunctionFormulation: `MecSurMetHierarchical`
-//
-// It is divided in 3 parts:
-//  - A : [2 -> 1]
-//    Unfeasible solutions in the EPS: share of unfeasible timesteps.
-//       `discrete_parts_failed_solutions` controls the discretisation of the
-//       objective space (0 turns it off).
-// - B: [1 -> 0]
-//    Feasible solutions in the EPS: EPS constraint violations:
-//      - total normalized pressure deficit
-//      - max velocity normalized deviation
-//       `discrete_parts_unsati_solutions` controls the discretisation of the
-//       objective space (0 turns it off).
-//  - C: [0 -> -1]
-//    Opposite of Mean Mechanical Reliability Estimator (MRE) of the Mechanical 
-//    Reliability Simulation (MRS).
-//••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
-auto of_reliability(
-	const double share_unsuccess_steps_eps,
-	const std::size_t discrete_parts_unsuccess_eps,
-	const double norm_mean_pressure_def_eps,
-	const double norm_max_velocity_dev_eps,
-	const std::size_t discrete_parts_unsati_eps,
-	const double share_unsuccess_steps_mrs,
-	const double mean_mre_mrs
-) -> double {
-
-	auto value = hierarchical_impl(
-		share_unsuccess_steps_eps,
-		discrete_parts_unsuccess_eps,
-		norm_mean_pressure_def_eps,
-		norm_max_velocity_dev_eps,
-		discrete_parts_unsati_eps
-	);
-
-	if( value > 0.0 ) {
-		return value;
+// Returns the opposite of the mean Mechanical Reliability Estimator 
+// (Paex and Filiion YYYY) on the MRS.
+class MecRelEst final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str = "mechanical_reliability_estimator";
+	
+	std::string_view type() const noexcept override {
+		return type_str;
 	}
 
-	if( share_unsuccess_steps_mrs > 0.0 ) {
-		return 0.0;
+private:
+	// No defaults or keys
+private:
+	// No data members
+
+public:
+	MecRelEst() = default;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		return - cms.mean_mre_mrs;
 	}
 
-	return - mean_mre_mrs;
-}
-} // namespace fr3
+	Json params_to_json() const override {return Json(*this);}
+
+	friend void to_json(Json& j, const MecRelEst&) {j = Json::object();}
+
+	friend void from_json(const Json& j, MecRelEst&) {
+		beme_throw_if(! (j.is_object() && j.empty()), std::invalid_argument,
+			"Cannot construct 'MecRelEst'.",
+			"This objective function does not accept additional parameters.");
+	}
+};
+
+// Combines `TieredConstraints` and `MecRelEst`.
+class TieredMecRelEst final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str = "anytown_tiered_mechanical_reliability_estimator";
+	
+	std::string_view type() const noexcept override {
+		return type_str;
+	}
+
+private:
+	// No defaults or keys
+private:
+	TieredConstraints m_constraints;
+	MecRelEst m_mre;
+
+public:
+	TieredMecRelEst() = default;
+	TieredMecRelEst(
+		TieredConstraints constraints,
+		MecRelEst a_mre
+	) :
+		m_constraints(std::move(constraints)),
+		m_mre(std::move(a_mre)) { }
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+
+		const auto value = m_constraints(cms);
+
+		return value > 0.0 ? value : m_mre(cms);
+	}
+
+	Json params_to_json() const override {return Json(*this);}
+
+	friend void to_json(Json& j, const TieredMecRelEst& obj) {
+		j = {{TieredConstraints::type_str, obj.m_constraints},
+			 {MecRelEst::type_str, obj.m_mre}};
+	}
+
+	friend void from_json(const Json& j, TieredMecRelEst& obj) {
+		beme_throw_if(!j.is_object(), std::invalid_argument,
+			"Cannot construct 'TieredMecRelEst'.",
+            "The parameters must be an object.");
+
+		auto constraints = j.value(TieredConstraints::type_str, Json::object())
+			.get<TieredConstraints>();
+		auto mre = j.value(MecRelEst::type_str, Json::object())
+			.get<MecRelEst>();
+
+		obj = TieredMecRelEst(std::move(constraints), std::move(mre));
+	}
+};
 
 auto apply_fireflow_scenario(
 	WDS& a_wds,
@@ -2017,79 +2287,105 @@ auto reset_fireflow_scenario(
 	assert(errorcode <= 100);
 }
 
-auto mean_cons_dem_ratio(
-	CachedMetrics::values_ffs unsuccess_shares,
-	CachedMetrics::values_ffs consumptions,
-	CachedMetrics::values_ffs demands
-) -> double {
-	double value = 0.0;
-
-	// We are assuming equal probability for each scenario as Anytown doesn't 
-    // provide this data.
-    constexpr double pi = 1.0/data::fireflow_test_values.size();
-
-	for (auto i = 0; i < data::fireflow_test_values.size(); ++i) {
-		if( unsuccess_shares[i] > 0.0)
-			continue;
-
-		value += pi * consumptions[i] / demands[i];
-	}
-
-	return value;
-}
-
-namespace fr4 {
-//••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
-// ReliabilityObjectiveFunctionFormulation: `FireUndDemHierarchical`
-//
-// It is divided in 3 parts:
-//  - A : [2 -> 1]
-//    Unfeasible solutions in the EPS: share of unfeasible timesteps.
-//       `discrete_parts_failed_solutions` controls the discretisation of the
-//       objective space (0 turns it off).
-// - B: [1 -> 0]
-//    Feasible solutions in the EPS: EPS constraint violations:
-//      - total normalized pressure deficit
-//      - max velocity normalized deviation
-//       `discrete_parts_unsati_solutions` controls the discretisation of the
-//       objective space (0 turns it off).
-//  - C: [0 -> -1]
-//    Opposite of the Mean of ratio between the network's total Delivered Demand
-//    (Sum of user's consumptions) and the network's total Demand.
-//••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
-auto of_reliability(
-	const double share_unsuccess_steps_eps,
-	const std::size_t discrete_parts_unsuccess_eps,
-	const double norm_mean_pressure_def_eps,
-	const double norm_max_velocity_dev_eps,
-	const std::size_t discrete_parts_unsati_eps,
-	const CachedMetrics::values_ffs& share_unsuccess_steps_ffs,
-	const CachedMetrics::values_ffs& total_w_consumption_ffs,
-	const CachedMetrics::values_ffs& total_w_demand_ffs
-) -> double {
-
-	auto value = hierarchical_impl(
-		share_unsuccess_steps_eps,
-		discrete_parts_unsuccess_eps,
-		norm_mean_pressure_def_eps,
-		norm_max_velocity_dev_eps,
-		discrete_parts_unsati_eps
-	);
-
-	if( value > 0.0 ) {
-		return value;
-	}
-
-	value = mean_cons_dem_ratio(
-		share_unsuccess_steps_ffs,
-		total_w_consumption_ffs,
-		total_w_demand_ffs
-	);
+// Simply return the opposite of the mean between undelivered demand and 
+// delivered demand (normalised).
+class FireUndDem final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str = "anytown_fire_undelivered_demand";
 	
-	return - value;
-}
-} // namespace fr4
+	std::string_view type() const noexcept override {
+		return type_str;
+	}
 
+private:
+	// No defaults or keys
+private:
+	// No data members
+
+public:
+	FireUndDem() = default;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		double value = 0.0;
+
+		// We are assuming equal probability for each scenario as Anytown
+		// doesn't provide this data.
+		constexpr double pi = 1.0/data::fireflow_test_values.size();
+
+		for (auto i = 0; i < data::fireflow_test_values.size(); ++i) {
+			if( cms.share_unsuccess_steps_ffs[i] > 0.0)
+				continue;
+
+			value += pi * cms.total_w_consumption_ffs[i] / cms.total_w_demand_ffs[i];
+		}
+
+		return -value;
+	}
+
+	Json params_to_json() const override {return Json(*this);}
+
+	friend void to_json(Json& j, const FireUndDem&) {j = Json::object();}
+
+	friend void from_json(const Json& j, FireUndDem&) {
+		beme_throw_if(! (j.is_object() && j.empty()), std::invalid_argument,
+			"Cannot construct 'FireUndDem'.",
+			"This objective function does not accept additional parameters.");
+	}
+};
+
+// Combines `TieredConstraints` and `FireUndDem`
+class TieredFireUndDem final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str = "anytown_tiered_fire_undelivered_demand";
+	
+	std::string_view type() const noexcept override {
+		return type_str;
+	}
+
+private:
+	// No defaults or keys
+private:
+	TieredConstraints m_constraints;
+	FireUndDem m_fire_ud;
+
+public:
+	TieredFireUndDem() = default;
+	TieredFireUndDem(
+		TieredConstraints constraints,
+		FireUndDem a_fire_ud
+	) :
+		m_constraints(std::move(constraints)),
+		m_fire_ud(std::move(a_fire_ud)) { }
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+
+		const auto value = m_constraints(cms);
+
+		return value > 0.0 ? value : m_fire_ud(cms);
+	}
+
+	Json params_to_json() const override {return Json(*this);}
+
+	friend void to_json(Json& j, const TieredFireUndDem& obj) {
+		j = {{TieredConstraints::type_str, obj.m_constraints},
+			 {FireUndDem::type_str, obj.m_fire_ud}};
+	}
+
+	friend void from_json(const Json& j, TieredFireUndDem& obj) {
+		beme_throw_if(!j.is_object(), std::invalid_argument,
+			"Cannot construct 'TieredFireUndDem'.",
+            "The parameters must be an object.");
+
+		auto constraints = j.value(TieredConstraints::type_str, Json::object())
+			.get<TieredConstraints>();
+		auto fire_ud = j.value(FireUndDem::type_str, Json::object())
+			.get<FireUndDem>();
+
+		obj = TieredFireUndDem(std::move(constraints), std::move(fire_ud));
+	}
+};
 
 //==============================================================================
 // Constructors, special member functions, and construction helpers
@@ -2102,11 +2398,9 @@ Problem::Problem(
 ) :
     inherithed(),
     m_formulation(),
+	m_objectives(),
     m_additional_capital_cost(0.0),
-    m_reliability_obj_func_formulation(),
     m_max_velocity_m_per_s(std::numeric_limits<double>::infinity()),
-    m_ds_failed_sols(0),
-    m_ds_unsati_sols(0),
     m_has_design(false),
     m_exi_pipes_formulation(),
     m_exi_pipe_options(),
@@ -2131,7 +2425,6 @@ Problem::Problem(
 {
     if (a_formulation_str == io::value::rehab_f1) {
         m_formulation = Formulation::rehab_f1;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
         m_new_tanks_formulation = NewTanksFormulation::Simple;
@@ -2140,7 +2433,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::mixed_f1) {
         m_formulation = Formulation::mixed_f1;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
         m_new_tanks_formulation = NewTanksFormulation::Simple;
@@ -2149,14 +2441,12 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::opertns_f1) {
         m_formulation = Formulation::opertns_f1;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
         m_has_design = false;
         m_has_operations = true;
         extra_info(io::other::opertns_f1_exinfo);
     }
     else if (a_formulation_str == io::value::twoph_f1) {
         m_formulation = Formulation::twoph_f1;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::FarmaniEtAl2005;
         m_new_tanks_formulation = NewTanksFormulation::Simple;
@@ -2167,7 +2457,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::rehab_f2) {
         m_formulation = Formulation::rehab_f2;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::Simple;
@@ -2176,7 +2465,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::mixed_f2) {
         m_formulation = Formulation::mixed_f2;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::Simple;
@@ -2185,7 +2473,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::rehab_f3) {
         m_formulation = Formulation::rehab_f3;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::Simple;
@@ -2194,7 +2481,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::mixed_f3) {
         m_formulation = Formulation::mixed_f3;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::Simple;
@@ -2203,7 +2489,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::rehab_f4) {
         m_formulation = Formulation::rehab_f4;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::Simple;
@@ -2212,7 +2497,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::mixed_f4) {
         m_formulation = Formulation::mixed_f4;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::Simple;
@@ -2221,7 +2505,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::rehab_f5) {
         m_formulation = Formulation::rehab_f5;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
@@ -2230,7 +2513,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::mixed_f5) {
         m_formulation = Formulation::mixed_f5;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
@@ -2239,7 +2521,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::rehab_f6) {
         m_formulation = Formulation::rehab_f6;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -2248,7 +2529,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::mixed_f6) {
         m_formulation = Formulation::mixed_f6;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -2257,14 +2537,12 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::opertns_f2) {
         m_formulation = Formulation::opertns_f2;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = false;
         m_has_operations = true;
         extra_info(io::other::opertns_f2_exinfo);
     }
     else if (a_formulation_str == io::value::systol_hr) {
         m_formulation = Formulation::systol_hr;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -2273,7 +2551,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::systol_mr) {
         m_formulation = Formulation::systol_mr;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -2282,7 +2559,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::systol_fr) {
         m_formulation = Formulation::systol_fr;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::FireUndDemHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -2291,7 +2567,6 @@ Problem::Problem(
     }
     else if (a_formulation_str == io::value::systol_ar) {
         m_formulation = Formulation::systol_ar;
-        m_reliability_obj_func_formulation = ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical;
         m_has_design = true;
         m_exi_pipes_formulation = ExistingPipesFormulation::Combined;
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
@@ -2318,6 +2593,47 @@ Problem::Problem(
 	// We have "configured" the formulations for the various parts, we can pass this info to the adapter
 	reconfigure_adapter();
 
+	if (m_formulation == Formulation::opertns_f1)
+		m_objectives.push_back(std::make_shared<DailyOpex>());
+	else
+		m_objectives.push_back(std::make_shared<NetPresentCost>());
+
+	if (m_formulation == Formulation::mixed_f1 ||
+		m_formulation == Formulation::rehab_f1 ||
+		m_formulation == Formulation::opertns_f1 ||
+		m_formulation == Formulation::mixed_f2 ||
+		m_formulation == Formulation::rehab_f2
+	) {
+		m_objectives.push_back(std::make_shared<TodResIdxPressureAdjusted>()); 
+	}
+	else if (m_formulation == Formulation::mixed_f3 ||
+		m_formulation == Formulation::rehab_f3 || 
+		m_formulation == Formulation::mixed_f4 ||
+		m_formulation == Formulation::rehab_f4 ||
+		m_formulation == Formulation::mixed_f5 ||
+		m_formulation == Formulation::rehab_f5 || 
+		m_formulation == Formulation::mixed_f6 ||
+		m_formulation == Formulation::rehab_f6 ||
+		m_formulation == Formulation::opertns_f2 ||
+		m_formulation == Formulation::systol_hr
+	) {
+		m_objectives.push_back(std::make_shared<TieredTodResIdx>());
+	}
+	else if (m_formulation == Formulation::systol_mr) {
+		m_objectives.push_back(std::make_shared<TieredMecRelEst>());
+	}
+	else if (m_formulation == Formulation::systol_fr) {
+		m_objectives.push_back(std::make_shared<TieredFireUndDem>());
+	}
+	else if (m_formulation == Formulation::systol_ar) {
+		m_objectives.push_back(std::make_shared<TieredTodResIdx>());
+		m_objectives.push_back(std::make_shared<MecRelEst>());
+		m_objectives.push_back(std::make_shared<FireUndDem>());
+	}
+	else {
+		beme_throw(std::invalid_argument, "Impossible to construct the anytown Problem.",
+            "The provided Anytown formulation is not yet implemented.");
+	}
 } // Problem::Problem
 
 auto Problem::exi_pipe_options() const -> const std::vector<exi_pipe_option>& {
@@ -2671,13 +2987,13 @@ void Problem::load_other_data(
 		m_additional_capital_cost = settings[io::key::cap_cost.as_in(settings)];
 	}
 
-	if (io::key::ds_fail_sols.exists_in(settings)) {
-		m_ds_failed_sols = settings[io::key::ds_fail_sols.as_in(settings)];
-	}
+	// if (io::key::ds_fail_sols.exists_in(settings)) {
+	// 	m_ds_failed_sols = settings[io::key::ds_fail_sols.as_in(settings)];
+	// }
 
-	if (io::key::ds_unsat_sols.exists_in(settings)) {
-		m_ds_unsati_sols = settings[io::key::ds_unsat_sols.as_in(settings)];
-	}
+	// if (io::key::ds_unsat_sols.exists_in(settings)) {
+	// 	m_ds_unsati_sols = settings[io::key::ds_unsat_sols.as_in(settings)];
+	// }
 
 	if (m_formulation == Formulation::twoph_f1) {
 		/*
@@ -3130,86 +3446,16 @@ auto Problem::_compute_fitness(
 		m_timings[static_cast<std::size_t>(FitnessPhases::ComputeFitness)]
 	};
 
-	std::vector<double> fv(
-        get_nobj()+get_nec()+get_nic(),
-        std::numeric_limits<double>::max()
-    );
+	std::vector<double> fv(get_nobj()+get_nec()+get_nic(),
+        std::numeric_limits<double>::max());
 
-	if( m_formulation == Formulation::opertns_f1 ) {
-		fv[0] = cms.opex_per_day;
-	}
-	else {
-		fv[0] = -bevarmejo::net_present_value(
-			cms.capex,
-			data::discount_rate,
-			- cms.opex_per_day * k_days_ina_year,
-			data::amortization_years
-		);
-	}
+	for (size_t i = 0; i < m_objectives.size(); ++i)
+    	fv[i] = m_objectives[i]->compute(cms);
 
-	// Second objective is the of_reliability, based on the formulation
-	switch (m_reliability_obj_func_formulation) {
-		case ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined:
-			fv[1] = fr1::of_reliability(
-				cms.mean_tri_eps,
-				cms.norm_mean_pressure_def_eps
-			);
-			break;
-
-		case ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical:
-			fv[1] = fr2::of_reliability(
-				cms.share_unsuccess_steps_eps,
-				m_ds_failed_sols,
-				cms.norm_mean_pressure_def_eps,
-				cms.norm_max_velocity_dev_eps,
-				m_ds_unsati_sols,
-				cms.mean_tri_eps
-			);
-			break;
-
-		case ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical: 
-			fv[1] = fr3::of_reliability(
-				cms.share_unsuccess_steps_eps,
-				m_ds_failed_sols,
-				cms.norm_mean_pressure_def_eps,
-				cms.norm_max_velocity_dev_eps,
-				m_ds_unsati_sols,
-				cms.share_unsuccess_steps_mrs,
-				cms.mean_mre_mrs
-			);
-			break;
-		
-		case ReliabilityObjectiveFunctionFormulation::FireUndDemHierarchical:
-			fv[1] = fr4::of_reliability(
-				cms.share_unsuccess_steps_eps,
-				m_ds_failed_sols,
-				cms.norm_mean_pressure_def_eps,
-				cms.norm_max_velocity_dev_eps,
-				m_ds_unsati_sols,
-				cms.share_unsuccess_steps_ffs,
-				cms.total_w_consumption_ffs,
-				cms.total_w_demand_ffs
-			);
-			break;
-		
-		default:
-			beme_throw(std::logic_error, "Unhandled reliability objective function formulation.",
-				"Implement the missing case.");
-	} // switch second objective
-
-	if( m_formulation == Formulation::systol_ar ) {
-		if( fv[1] > 0.0 ) {
+	if (m_formulation == Formulation::systol_ar) {
+		if (fv[1] > 0.0) {
 			fv[2] = 0.0;
 			fv[3] = 0.0;
-		}
-		else {
-			fv[2] = - cms.mean_mre_mrs;
-
-			fv[3] = - mean_cons_dem_ratio(
-				cms.share_unsuccess_steps_ffs,
-				cms.total_w_consumption_ffs,
-				cms.total_w_demand_ffs
-			);
 		}
 	}
 
@@ -3452,11 +3698,7 @@ auto Problem::water_distribution_systems() const -> std::vector<std::shared_ptr<
 //------------------------------------------------------------------------------
 
 auto Problem::get_nobj() const -> std::vector<double>::size_type {
-    if (m_formulation == Formulation::systol_ar) {
-        return 4ul;
-    }
-
-    return 2ul;
+	return m_objectives.size();
 }
 
 auto Problem::get_nec() const -> std::vector<double>::size_type {
@@ -3482,80 +3724,6 @@ auto Problem::fitness(
 	const auto cm = _compute_metrics(dvs);
 
 	const auto fv = _compute_fitness(cm);
-
-    // // First objective is always cost for all formulations.
-	// fitv[0] = fc1::of_cost(dvs, *this, cm);
-	
-	// // Second objective is the of_reliability, based on the formulation
-	// switch (m_reliability_obj_func_formulation) {
-
-    // case ReliabilityObjectiveFunctionFormulation::TodRelIdxCombined:
-    //     fitv[1] = fr1::of_reliability(*m_wds_base_eps);
-    //     break;
-
-    // case ReliabilityObjectiveFunctionFormulation::TodRelIdxHierarchical:
-    //     fitv[1] = fr2::of_reliability(
-    //         *m_wds_base_eps,
-    //         eps_results,
-    //         m_max_velocity_m_per_s,
-    //         m_ds_failed_sols,
-    //         m_ds_unsati_sols
-    //     );
-    //     break;
-
-    // case ReliabilityObjectiveFunctionFormulation::MecSurMetHierarchical: 
-    //     fitv[1] = fr3::of_reliability(
-    //         *m_wds_base_eps,
-    //         eps_results,
-    //         m_max_velocity_m_per_s,
-    //         m_ds_failed_sols,
-    //         m_ds_unsati_sols,
-	// 		*m_wds_base_mrs,
-	// 		m_mrs_settings
-    //     );
-    //     break;
-    
-    // case ReliabilityObjectiveFunctionFormulation::FireUndDemHierarchical: {
-    //     fitv[1] = fr4::of_reliability(
-    //         eps_results,
-    //         m_ds_failed_sols,
-    //         *m_wds_base_eps,
-    //         m_max_velocity_m_per_s,
-    //         m_ds_unsati_sols,
-    //         *m_wds_base_ff,
-    //         m_ffs_settings,
-    //         m_wds_base_ff_filename,
-    //         inp_base_filename()
-    //     );
-    //     break;
-    // }
-    // default:
-    //     beme_throw(std::logic_error, "Unhandled reliability objective function formulation.",
-    //         "Implement the missing case.");
-    // }
-
-    // if (m_formulation == Formulation::systol_ar) {
-	// 	if (fitv[1] > 0.0) {
-	// 		fitv[2] = 0.0;
-	// 		fitv[3] = 0.0;
-	// 	}
-	// 	else {
-	// 		const auto mrsim_results = sim::solvers::epanet::solve_hydraulics(
-	// 			*m_wds_base_mrs,
-	// 			m_mrs_settings
-	// 		);
-			
-	// 		fitv[2] = - mean_mre(*m_wds_base_mrs, mrsim_results);
-
-	// 		fitv[3] = - mean_fireflow_undelivered_demand(
-	// 			*m_wds_base_ff,
-	// 			m_ffs_settings,
-	// 			m_wds_base_ff_filename,
-	// 			inp_base_filename()
-	// 		);
-	// 	}
-    // }
-	// }
 
 	save_metrics(cm);
 
@@ -3700,13 +3868,13 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 		j[io::key::cap_cost()] = prob.m_additional_capital_cost;
 	}
 
-	if (prob.m_ds_failed_sols != 0) {
-		j[io::key::ds_fail_sols()] = prob.m_ds_failed_sols;
-	}
+	// if (prob.m_ds_failed_sols != 0) {
+	// 	j[io::key::ds_fail_sols()] = prob.m_ds_failed_sols;
+	// }
 
-	if (prob.m_ds_unsati_sols != 0) {
-		j[io::key::ds_unsat_sols()] = prob.m_ds_unsati_sols;
-	}
+	// if (prob.m_ds_unsati_sols != 0) {
+	// 	j[io::key::ds_unsat_sols()] = prob.m_ds_unsati_sols;
+	// }
 }
 
 void profiling_to_json(Json& j, const Problem &prob) {
