@@ -25,6 +25,9 @@ objectives.
 - **bemelib**
   - Objective functions are now classes and the `anytown::Problem` keeps a vector of pointers to them, so that they can be built programmatically.
   - The keys "n_ds_failed_sol" and "n_ds_unsati_sols" are ignored when defined in the anytown parameters, as they now are parameters of the "Tiered" objective functions.
+  - Anytown experiments with objective function `Todini Resilience Index Pressure Adjusted` return a different metric when the Todini Ir is equal to `0.0`.
+  Before we were summing the total pressure deficit, without taking the duration of such deficit into account.
+  Now, we use the normalized mean pressure deficit and the mean operator, does account for the duration of the deficit.
 ---
 
 ## BèvarMéjo: Data and Software [`v26.12.2`](DOILINK)
