@@ -7,7 +7,7 @@ from packaging.version import Version
 
 from . import (
     v240401, v240601, v241100, v241200, v250200, v251200, v261200, v261201,
-    v261202
+    v261202, v261203
 )
 from .migration import Migration
 
@@ -24,6 +24,7 @@ MIGRATIONS = (
     Migration.from_module(v261200),
     Migration.from_module(v261201),
     Migration.from_module(v261202),
+    Migration.from_module(v261203),
 )
 
 # Extreme version boundaries
