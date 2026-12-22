@@ -10,10 +10,21 @@
 
 **Release Date:** -- December 2026
 
-Bemelib code new features and performance tracking.
+Bemelib code performance tracking and refactoring for more extensibility of 
+objectives.
 
+### What's New
 
+- **bemelib**
+  - Profiling of anytown problem but also example command for use with hyperfine.
+  - Allow custom EPANET mechanical reliability .inp file or defaults to the EPS.
+  - Fully reproducible runs controllable with the previously missing `population seed`.
 
+### What's Changed
+
+- **bemelib**
+  - Objective functions are now classes and the `anytown::Problem` keeps a vector of pointers to them, so that they can be built programmatically.
+  - The keys "n_ds_failed_sol" and "n_ds_unsati_sols" are ignored when defined in the anytown parameters, as they now are parameters of the "Tiered" objective functions.
 ---
 
 ## BèvarMéjo: Data and Software [`v26.12.2`](DOILINK)
