@@ -16,6 +16,8 @@ namespace bemeio = bevarmejo::io;
 namespace bevarmejo {
 
 class WDSProblem {
+protected:
+    static constexpr auto key_objectives = bemeio::AliasedKey{"Objectives"}; // "Objectives"
 
 public:
     WDSProblem();

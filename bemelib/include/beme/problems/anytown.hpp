@@ -218,7 +218,7 @@ enum class Formulation {
     rehab_f5,
     mixed_f5,
     rehab_f6,
-    mixed_f6, // same as anytown_systol25::hyd_rel (except order of dvs)
+    mixed_f6, // same as anytown_systol25::hyd_rel
     opertns_f2,
     systol_hr, // SysTol's problem formulation with hydraulic reliability
     systol_mr, // SysTol's problem formulation with mechanical reliability
@@ -272,6 +272,8 @@ public:
     ~Problem() = default;
 
 private:
+    // Anytown's factory for objectives
+    void load_objectives(const Json& j, const bemeio::Paths& lookup_paths);
     void load_networks(const Json& settings, const bemeio::Paths& lookup_paths);
     void load_other_data(const Json& settings, const bemeio::Paths& lookup_paths);
 

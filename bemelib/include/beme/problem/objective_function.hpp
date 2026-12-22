@@ -3,6 +3,7 @@
 
 #include "beme/io/json.hpp"
 
+#include <memory>
 #include <string_view>
 
 namespace bevarmejo {
@@ -22,6 +23,12 @@ public:
     virtual double compute(const Metrics& cms) const = 0;
     virtual Json params_to_json() const = 0;
 };
+
+template <typename Objective, typename Metrics>
+auto make_objective(const Json& params)
+    -> std::shared_ptr<const ObjectiveFunction<Metrics>> {
+    return std::make_shared<Objective>(params.get<Objective>());
+}
 
 } // namespace bevarmejo
 
