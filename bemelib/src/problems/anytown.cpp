@@ -2017,8 +2017,15 @@ public:
 			);
 		}
 
-		auto value = (cms.norm_mean_pressure_def_eps + 
-			cms.norm_max_velocity_dev_eps) / 2.0;
+		double value = cms.norm_mean_pressure_def_eps;
+		std::size_t n_active_constraints = 1;
+		
+		if (!std::isnan(cms.norm_max_velocity_dev_eps)) {
+			value += cms.norm_max_velocity_dev_eps;
+			n_active_constraints += 1;			
+		}
+
+		value /= n_active_constraints;
 		
 		if( value > 0.0 ) {
 			return discretise(
@@ -2407,7 +2414,7 @@ Problem::Problem(
     m_formulation(),
 	m_objectives(),
     m_additional_capital_cost(0.0),
-    m_max_velocity_m_per_s(std::numeric_limits<double>::infinity()),
+    m_max_velocity_m_per_s(),
     m_has_design(false),
     m_exi_pipes_formulation(),
     m_exi_pipe_options(),
@@ -3055,7 +3062,8 @@ void Problem::load_other_data(
     }
 
 	if (io::key::max_vel.exists_in(settings)) {
-		m_max_velocity_m_per_s = settings[io::key::max_vel.as_in(settings)];
+		m_max_velocity_m_per_s = settings.at(io::key::max_vel.as_in(settings)
+			).get<double>();
 	}
 
 	if (io::key::cap_cost.exists_in(settings)) {
@@ -3462,10 +3470,12 @@ auto Problem::_compute_metrics(
 		data::min_pressure_psi*MperFT/PSIperFT
 	);
 
-	cms.norm_max_velocity_dev_eps = max_velocity_violation(
-		*m_wds_base_eps,
-		m_max_velocity_m_per_s
-	);
+	if (m_max_velocity_m_per_s) {
+		cms.norm_max_velocity_dev_eps = max_velocity_violation(
+			*m_wds_base_eps,
+			m_max_velocity_m_per_s.value()
+		);
+	}
 
 	cms.mean_tri_eps = mean_todini_resilience_index(
 		*m_wds_base_eps,
@@ -3945,10 +3955,8 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 
 	j["extra_info"] = prob.get_extra_info();
 
-	if (
-		prob.m_max_velocity_m_per_s != std::numeric_limits<double>::infinity()
-	) {
-		j[io::key::max_vel()] = prob.m_max_velocity_m_per_s;
+	if (prob.m_max_velocity_m_per_s) {
+		j[io::key::max_vel()] = prob.m_max_velocity_m_per_s.value();
 	}
 
 	if (prob.m_additional_capital_cost != 0.0) {

@@ -361,7 +361,7 @@ private:
     double m_additional_capital_cost;
 
     // Value for the max pipe velocity constraint
-    double m_max_velocity_m_per_s;
+    std::optional<double> m_max_velocity_m_per_s;
 
 //==============================================================================
 // Decision variables
