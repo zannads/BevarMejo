@@ -1,5 +1,43 @@
 # Changelog
 
+## BèvarMéjo: Data and Software [`v26.12.4`](DOILINK)
+
+**Dependency** | Version |
+--- | ---
+| Compatible from             | `v26.12.2`        |
+`pagmo`| `2.20.0`
+`EPANET` | `2.3.5` (`beme-v26.02.19`)
+
+**Release Date:** ?? December 2026
+
+short desc
+
+### What's New
+
+- **repository**
+  - feat 1
+  - feat 2
+- **bemelib**
+  - feat 1
+  - feat 2
+- **pybeme**
+  - feat 1
+  - feat 2
+
+### What's Changed
+
+- **repository**
+  - change 1
+  - change 2
+- **bemelib**
+  - change 1
+  - change 2
+- **pybeme**
+  - change 1
+  - change 2
+
+---
+
 ## BèvarMéjo: Data and Software [`v26.12.3`](DOILINK)
 
 **Dependency** | Version |
