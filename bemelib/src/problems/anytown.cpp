@@ -48,6 +48,7 @@ static constexpr bemeio::AliasedKey eps_inp {"EPS inp"}; // "EPS inp"
 static constexpr bemeio::AliasedKey eps_subnets {"EPS subnetworks"}; // "EPS subnetworks"
 static constexpr bemeio::AliasedKey mrs_inp {"MRS inp"}; // "MRS inp"
 static constexpr bemeio::AliasedKey ff_inp {"Fireflow inp"}; // "Fireflow inp"
+static constexpr auto pcs_inp = bemeio::AliasedKey{"PCS inp"}; // "PCS inp"
 static constexpr bemeio::AliasedKey exi_pipe_opts {"Existing pipe options"}; // "Existing pipe options"
 static constexpr bemeio::AliasedKey new_pipe_opts {"New pipe options"}; // "New pipe options"
 static constexpr bemeio::AliasedKey tank_opts {"Tank options"}; // "Tank options"
@@ -1684,6 +1685,13 @@ public:
 	}
 
 public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */true,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */false};
+
+public:
 	DailyOpex() = default;
 
 public:
@@ -1713,6 +1721,13 @@ public:
 	std::string_view type() const noexcept override {
 		return type_str;
 	}
+
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */true,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */false};
 
 private:
 	static constexpr auto key_discount_rate = bemeio::AliasedKey{"Discount rate"}; // "Discount rate"
@@ -1827,6 +1842,13 @@ public:
 	std::string_view type() const noexcept override {
 		return type_str;
 	}
+
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */true,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */false};
 
 private:
 	// No defaults or keys
@@ -1985,6 +2007,13 @@ public:
 		return type_str;
 	}
 
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */true,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */false};
+
 private:
 	static constexpr auto key_ds_fail_sols = bemeio::AliasedKey{"N ds failed sols"}; // "N ds failed sols"
 	static constexpr std::size_t default_ds_fail_sols = 0;
@@ -2078,6 +2107,13 @@ public:
 		return type_str;
 	}
 
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */true,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */false};
+
 private:
 	// No defaults or keys
 private:
@@ -2110,6 +2146,10 @@ public:
 	std::string_view type() const noexcept override {
 		return type_str;
 	}
+
+public:
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations | TodResIdx::required_simulations;
 
 private:
 	// No defaults or keys
@@ -2186,6 +2226,13 @@ public:
 		return type_str;
 	}
 
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */false,
+		/*mrs = */true,
+		/*ffs = */false,
+		/*pcs = */false};
+
 private:
 	// No defaults or keys
 private:
@@ -2218,6 +2265,10 @@ public:
 	std::string_view type() const noexcept override {
 		return type_str;
 	}
+
+public:
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations | MecRelEst::required_simulations;
 
 private:
 	// No defaults or keys
@@ -2311,6 +2362,13 @@ public:
 		return type_str;
 	}
 
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */false,
+		/*mrs = */false,
+		/*ffs = */true,
+		/*pcs = */false};
+
 private:
 	// No defaults or keys
 private:
@@ -2356,6 +2414,10 @@ public:
 	std::string_view type() const noexcept override {
 		return type_str;
 	}
+
+public:
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations | FireUndDem::required_simulations;
 
 private:
 	// No defaults or keys
@@ -2434,6 +2496,9 @@ Problem::Problem(
     m_wds_base_ff(),
     m_wds_base_ff_filename(),
     m_ffs_settings(),
+	m_wds_base_pcs(),
+	m_wds_base_pcs_filename(),
+	m_pcs_settings(),
     m_timings(),
 	m_dvs_counters()
 {
@@ -2645,9 +2710,9 @@ Problem::Problem(
 		WDSProblem::key_objectives.as_in(settings),
 		default_objectives);
 
-	load_objectives(objectives, lookup_paths);
+	auto needed_networks = load_objectives(objectives, lookup_paths);
 
-    load_networks(settings, lookup_paths);
+    load_networks(settings, lookup_paths, needed_networks);
 
 	load_other_data(settings, lookup_paths);
 	
@@ -2655,10 +2720,10 @@ Problem::Problem(
 	reconfigure_adapter();
 } // Problem::Problem
 
-void Problem::load_objectives(
+auto Problem::load_objectives(
 	const Json& objectives,
 	const bemeio::Paths& lookup_paths
-) {
+) -> Problem::SimulationRequirements {
     beme_throw_if(!objectives.is_array() || objectives.empty(),
         std::invalid_argument,
         "Cannot construct the Anytown problem.",
@@ -2668,20 +2733,33 @@ void Problem::load_objectives(
     using Factory = std::shared_ptr<const ObjectiveFunction<CachedMetrics>> (*)(
         const Json&
     );
+	using Info = std::pair<Factory, Problem::SimulationRequirements>;
 
-    static const std::unordered_map<std::string_view, Factory> factories{
-        {DailyOpex::type_str, &make_anytown_objective<DailyOpex>},
-        {NetPresentCost::type_str, &make_anytown_objective<NetPresentCost>},
-        {TodResIdxPressureAdjusted::type_str,
-            &make_anytown_objective<TodResIdxPressureAdjusted>},
-        {TieredConstraints::type_str, &make_anytown_objective<TieredConstraints>},
-        {TodResIdx::type_str, &make_anytown_objective<TodResIdx>},
-        {TieredTodResIdx::type_str, &make_anytown_objective<TieredTodResIdx>},
-        {MecRelEst::type_str, &make_anytown_objective<MecRelEst>},
-        {TieredMecRelEst::type_str, &make_anytown_objective<TieredMecRelEst>},
-        {FireUndDem::type_str, &make_anytown_objective<FireUndDem>},
-        {TieredFireUndDem::type_str, &make_anytown_objective<TieredFireUndDem>}
+    static const std::unordered_map<std::string_view, Info> factories{
+        {DailyOpex::type_str, {
+            &make_anytown_objective<DailyOpex>, DailyOpex::required_simulations}},
+        {NetPresentCost::type_str, {
+            &make_anytown_objective<NetPresentCost>, NetPresentCost::required_simulations}},
+        {TodResIdxPressureAdjusted::type_str, {
+            &make_anytown_objective<TodResIdxPressureAdjusted>,
+            TodResIdxPressureAdjusted::required_simulations}},
+        {TieredConstraints::type_str, {
+            &make_anytown_objective<TieredConstraints>, TieredConstraints::required_simulations}},
+        {TodResIdx::type_str, {
+            &make_anytown_objective<TodResIdx>, TodResIdx::required_simulations}},
+        {TieredTodResIdx::type_str, {
+            &make_anytown_objective<TieredTodResIdx>, TieredTodResIdx::required_simulations}},
+        {MecRelEst::type_str, {
+            &make_anytown_objective<MecRelEst>, MecRelEst::required_simulations}},
+        {TieredMecRelEst::type_str, {
+            &make_anytown_objective<TieredMecRelEst>, TieredMecRelEst::required_simulations}},
+        {FireUndDem::type_str, {
+            &make_anytown_objective<FireUndDem>, FireUndDem::required_simulations}},
+        {TieredFireUndDem::type_str, {
+            &make_anytown_objective<TieredFireUndDem>, TieredFireUndDem::required_simulations}}
     };
+
+    SimulationRequirements required_simulations{};
 
     for (const auto& entry : objectives) {
         beme_throw_if(!entry.is_string() && !entry.is_object(),
@@ -2726,15 +2804,21 @@ void Problem::load_objectives(
             "Cannot load Anytown objective.",
             "Unknown objective type: ", type);
 
-        m_objectives.push_back(factory->second(params));
+        const auto& [make, requirements] = factory->second;
+        m_objectives.push_back(make(params));
+        required_simulations = required_simulations | requirements;
     }
+
+    return required_simulations;
 } // Problem::load_objectives
 
 void Problem::load_networks(
     const Json& settings, 
-    const bemeio::Paths& lookup_paths
+    const bemeio::Paths& lookup_paths,
+	const SimulationRequirements& needs_network
 ) {
     assert(settings != nullptr && io::key::eps_inp.exists_in(settings));
+	assert(needs_network.eps && "For some reason the EPS network is flagged as not required");
     auto a_inp_filepath = settings.at(io::key::eps_inp.as_in(settings)).get<fsys::path>();
 
     // TODO:  check if newer versions of EPANET don't have this bug anymore
@@ -2865,10 +2949,7 @@ void Problem::load_networks(
 
     m_eps_settings.report_resolution(r_step);
 
-    if (
-        m_formulation == Formulation::systol_mr ||
-        m_formulation == Formulation::systol_ar
-    ) {
+    if (needs_network.mrs) {
 		bool use_file_time_p = false;
 		if(io::key::mrs_inp.exists_in(settings)) {
 			a_inp_filepath = settings.at(io::key::mrs_inp.as_in(settings)).get<fsys::path>();
@@ -2917,10 +2998,7 @@ void Problem::load_networks(
 			.horizon(horizon);
     }
 
-    if (
-        m_formulation == Formulation::systol_fr ||
-        m_formulation == Formulation::systol_ar
-    ) {
+    if (needs_network.ffs) {
         // Upload the second network and do more or less the same actions
         assert(io::key::ff_inp.exists_in(settings));
         a_inp_filepath = settings.at(io::key::ff_inp.as_in(settings)).get<fsys::path>();
@@ -2966,6 +3044,10 @@ void Problem::load_networks(
             .resolution(h_step)
             .horizon(horizon);
     }
+
+	if(needs_network.pcs) {
+		beme_throw(std::logic_error, "Cannot load the Anytown network.", "Network not yet implemented");
+	}
 } // Problem::load_networks
 
 void Problem::load_other_data(
@@ -3069,14 +3151,6 @@ void Problem::load_other_data(
 	if (io::key::cap_cost.exists_in(settings)) {
 		m_additional_capital_cost = settings[io::key::cap_cost.as_in(settings)];
 	}
-
-	// if (io::key::ds_fail_sols.exists_in(settings)) {
-	// 	m_ds_failed_sols = settings[io::key::ds_fail_sols.as_in(settings)];
-	// }
-
-	// if (io::key::ds_unsat_sols.exists_in(settings)) {
-	// 	m_ds_unsati_sols = settings[io::key::ds_unsat_sols.as_in(settings)];
-	// }
 
 	if (m_formulation == Formulation::twoph_f1) {
 		/*
@@ -3385,10 +3459,7 @@ auto Problem::save_inps_impl() const -> void {
 		out_file
 	);
 
-	if(
-		m_formulation == Formulation::systol_mr ||
-		m_formulation == Formulation::systol_ar
-	) {
+	if(m_wds_base_mrs) {
 		if( ! m_wds_base_mrs_filename.empty() ) {
 			orig_filename_stem = fsys::path(m_wds_base_mrs_filename).stem().string();
 		}
@@ -3411,10 +3482,7 @@ auto Problem::save_inps_impl() const -> void {
 		);
 	}
 
-	if (
-		m_formulation == Formulation::systol_fr ||
-		m_formulation == Formulation::systol_ar
-	) {
+	if (m_wds_base_ff) {
 
 		orig_filename_stem = fsys::path(m_wds_base_ff_filename).stem().string();
 
@@ -3441,6 +3509,10 @@ auto Problem::save_inps_impl() const -> void {
 
 			reset_fireflow_scenario(*m_wds_base_ff, ff_test);
 		}
+	}
+
+	if (m_wds_base_pcs) {
+		beme_throw(std::logic_error, "Cannot save INP file.", "Network not yet implemented");
 	}
 }
 
@@ -3482,10 +3554,7 @@ auto Problem::_compute_metrics(
 		data::min_pressure_psi*MperFT/PSIperFT
 	);
 
-	if (
-		m_formulation == Formulation::systol_mr ||
-		m_formulation == Formulation::systol_ar
-	) {
+	if (m_wds_base_mrs) {
 		const auto mrs_res = sim::solvers::epanet::solve_hydraulics(
 			*m_wds_base_mrs,
 			m_mrs_settings
@@ -3496,10 +3565,7 @@ auto Problem::_compute_metrics(
 		cms.mean_mre_mrs = mean_mre(*m_wds_base_mrs, mrs_res);
 	}
 
-	if (
-		m_formulation == Formulation::systol_fr ||
-		m_formulation == Formulation::systol_ar
-	) {
+	if (m_wds_base_ff) {
 		unsigned int ff_test_idx = 0;
 		for (const auto& ff_test : data::fireflow_test_values) {
 			// 1. Apply the additional demand;
@@ -3531,6 +3597,10 @@ auto Problem::_compute_metrics(
 
 			ff_test_idx += 1;
 		}
+	}
+
+	if (m_wds_base_pcs) {
+		beme_throw(std::logic_error, "Cannot compute metrics", "Network not yet implemented");
 	}
 
 	return cms;
@@ -3777,12 +3847,15 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
 
 auto Problem::water_distribution_systems() const -> std::vector<std::shared_ptr<WDS>> {
     std::vector<std::shared_ptr<WDS>> nets{m_wds_base_eps};
-	if (m_wds_base_mrs) {
+	if (m_wds_base_mrs)
 		nets.push_back(m_wds_base_mrs);
-	}
-    if (m_wds_base_ff) {
+
+    if (m_wds_base_ff)
         nets.push_back(m_wds_base_ff);
-    }
+
+	if (m_wds_base_pcs)
+		nets.push_back(m_wds_base_pcs);
+	
     return nets;
 }
 
@@ -3798,13 +3871,9 @@ auto Problem::get_nobj() const -> std::vector<double>::size_type {
 	return m_objectives.size();
 }
 
-auto Problem::get_nec() const -> std::vector<double>::size_type {
-	return 0ul;
-}
+auto Problem::get_nec() const -> std::vector<double>::size_type { return 0ul; }
 
-auto Problem::get_nic() const -> std::vector<double>::size_type {
-	return 0ul;
-}
+auto Problem::get_nic() const -> std::vector<double>::size_type { return 0ul; }
 
 //------------------------------------------------------------------------------
 // Mandatory
@@ -3944,6 +4013,8 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	) {
 		j[io::key::mrs_inp()] = prob.m_wds_base_mrs_filename;
 	}
+	if (prob.m_wds_base_pcs)
+		j[io::key::pcs_inp()] = prob.m_wds_base_pcs_filename;
 
 	j[io::key::eps_subnets()] = Json{};
 	for (const auto& [name, sequence] : prob.m_wds_base_eps->id_sequences()) {
@@ -3962,14 +4033,6 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	if (prob.m_additional_capital_cost != 0.0) {
 		j[io::key::cap_cost()] = prob.m_additional_capital_cost;
 	}
-
-	// if (prob.m_ds_failed_sols != 0) {
-	// 	j[io::key::ds_fail_sols()] = prob.m_ds_failed_sols;
-	// }
-
-	// if (prob.m_ds_unsati_sols != 0) {
-	// 	j[io::key::ds_unsat_sols()] = prob.m_ds_unsati_sols;
-	// }
 }
 
 void profiling_to_json(Json& j, const Problem &prob) {

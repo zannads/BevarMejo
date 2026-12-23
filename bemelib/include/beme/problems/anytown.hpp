@@ -85,7 +85,9 @@ struct CachedMetrics{
 		values.fill(std::numeric_limits<double>::quiet_NaN());
 		return values;
 	}();
-	double mean_ud_d_ratio_ffs = std::numeric_limits<double>::quiet_NaN();
+	std::vector<double> share_unsuccess_steps_pcs;
+    std::vector<double> total_w_demand_pcs;
+    std::vector<double> total_w_consumption_pcs;
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(
     CachedMetrics,
@@ -103,7 +105,9 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(
     share_unsuccess_steps_ffs,
     total_w_demand_ffs,
     total_w_consumption_ffs,
-    mean_ud_d_ratio_ffs
+    share_unsuccess_steps_pcs,
+    total_w_demand_pcs,
+    total_w_consumption_pcs
 )
 
 // Temporary definition as long as this function will not be able to access the
@@ -271,11 +275,43 @@ public:
     Problem& operator=(Problem&& rhs) noexcept = default;
     ~Problem() = default;
 
+public:
+    // Temp struct handling which networks need to be uploaded.
+    struct SimulationRequirements {
+        bool eps = false;
+        bool mrs = false;
+        bool ffs = false;
+        bool pcs = false;
+
+        friend constexpr SimulationRequirements operator|(
+            SimulationRequirements a,
+            SimulationRequirements b
+        ) {
+            return {
+                a.eps || b.eps,
+                a.mrs || b.mrs,
+                a.ffs || b.ffs,
+                a.pcs || b.pcs
+            };
+        }
+    };
+
 private:
     // Anytown's factory for objectives
-    void load_objectives(const Json& j, const bemeio::Paths& lookup_paths);
-    void load_networks(const Json& settings, const bemeio::Paths& lookup_paths);
-    void load_other_data(const Json& settings, const bemeio::Paths& lookup_paths);
+    auto load_objectives(
+        const Json& j,
+        const bemeio::Paths& lookup_paths) -> SimulationRequirements;
+
+    // Anytown's loader of networks
+    void load_networks(
+        const Json& settings,
+        const bemeio::Paths& lookup_paths,
+        const SimulationRequirements& needs_network);
+
+    // Anytown custom data, which could influence, metrics, objectives and EPS.
+    void load_other_data(
+        const Json& settings,
+        const bemeio::Paths& lookup_paths);
 
 //==============================================================================
 // Pagmo problem interface
@@ -435,6 +471,13 @@ private:
     std::shared_ptr<bevarmejo::WaterDistributionSystem> m_wds_base_ff;
     std::string m_wds_base_ff_filename;
     sim::solvers::epanet::HydSimSettings m_ffs_settings;
+
+//------------------------------------------------------------------------------
+// Pipes closure simulations:
+
+    std::shared_ptr<bevarmejo::WaterDistributionSystem> m_wds_base_pcs;
+    std::string m_wds_base_pcs_filename;
+    sim::solvers::epanet::HydSimSettings m_pcs_settings;
 
 //------------------------------------------------------------------------------
 // Profiling data members
