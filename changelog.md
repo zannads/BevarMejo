@@ -10,7 +10,7 @@
 
 **Release Date:** ?? December 2026
 
-short desc
+Anytown requires an explicit objective configuration and problem formulations don't influence objectives anymore.
 
 ### What's New
 
@@ -30,8 +30,9 @@ short desc
   - change 1
   - change 2
 - **bemelib**
-  - change 1
-  - change 2
+  - Anytown configurations must provide a non-empty `objectives` array with at least one objective requiring EPS.
+  Entries accept a type string or an object with `type` and `parameters`.
+  Old experiments are reproduce by the migration file adding the explicit objective configuration at this version.
 - **pybeme**
   - change 1
   - change 2

@@ -2314,6 +2314,42 @@ public:
 	}
 };
 
+class SystolMultiMecRelEst final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str =
+		"anytown_systol_multi_mechanical_reliability_estimator";
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations | MecRelEst::required_simulations;
+
+	std::string_view type() const noexcept override { return type_str; }
+
+private:
+	TieredConstraints m_constraints;
+	MecRelEst m_mre;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		return m_constraints(cms) > 0.0 ? 0.0 : m_mre(cms);
+	}
+
+	Json params_to_json() const override { return Json(*this); }
+
+	friend void to_json(Json& j, const SystolMultiMecRelEst& obj) {
+		j = {{TieredConstraints::type_str, obj.m_constraints},
+			 {MecRelEst::type_str, obj.m_mre}};
+	}
+
+	friend void from_json(const Json& j, SystolMultiMecRelEst& obj) {
+		beme_throw_if(!j.is_object(), std::invalid_argument,
+			"Cannot construct 'SystolMultiMecRelEst'.",
+			"The parameters must be an object.");
+		obj.m_constraints = j.value(TieredConstraints::type_str, Json::object())
+			.get<TieredConstraints>();
+		obj.m_mre = j.value(MecRelEst::type_str, Json::object())
+			.get<MecRelEst>();
+	}
+};
+
 auto apply_fireflow_scenario(
 	WDS& a_wds,
 	const data::JunctionFireFlow& a_ff_test
@@ -2463,6 +2499,42 @@ public:
 	}
 };
 
+class SystolMultiFireUndDem final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str =
+		"anytown_systol_multi_fire_undelivered_demand";
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations | FireUndDem::required_simulations;
+
+	std::string_view type() const noexcept override { return type_str; }
+
+private:
+	TieredConstraints m_constraints;
+	FireUndDem m_fire_ud;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		return m_constraints(cms) > 0.0 ? 0.0 : m_fire_ud(cms);
+	}
+
+	Json params_to_json() const override { return Json(*this); }
+
+	friend void to_json(Json& j, const SystolMultiFireUndDem& obj) {
+		j = {{TieredConstraints::type_str, obj.m_constraints},
+			 {FireUndDem::type_str, obj.m_fire_ud}};
+	}
+
+	friend void from_json(const Json& j, SystolMultiFireUndDem& obj) {
+		beme_throw_if(!j.is_object(), std::invalid_argument,
+			"Cannot construct 'SystolMultiFireUndDem'.",
+			"The parameters must be an object.");
+		obj.m_constraints = j.value(TieredConstraints::type_str, Json::object())
+			.get<TieredConstraints>();
+		obj.m_fire_ud = j.value(FireUndDem::type_str, Json::object())
+			.get<FireUndDem>();
+	}
+};
+
 //==============================================================================
 // Constructors, special member functions, and construction helpers
 //==============================================================================
@@ -2502,7 +2574,6 @@ Problem::Problem(
     m_timings(),
 	m_dvs_counters()
 {
-	Json default_objectives = Json::array();
     if (a_formulation_str == io::value::rehab_f1) {
         m_formulation = Formulation::rehab_f1;
         m_has_design = true;
@@ -2510,8 +2581,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = false;
         extra_info(io::other::rehab_f1_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f1) {
         m_formulation = Formulation::mixed_f1;
@@ -2520,16 +2589,12 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = true;
         extra_info(io::other::mixed_f1_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
     }
     else if (a_formulation_str == io::value::opertns_f1) {
         m_formulation = Formulation::opertns_f1;
         m_has_design = false;
         m_has_operations = true;
         extra_info(io::other::opertns_f1_exinfo);
-		default_objectives.push_back(DailyOpex::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
     }
     else if (a_formulation_str == io::value::twoph_f1) {
         m_formulation = Formulation::twoph_f1;
@@ -2538,8 +2603,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = false;
         extra_info(io::other::twoph_f1_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
         beme_throw(std::invalid_argument, "Impossible to construct the anytown Problem.",
             "Formulation 1 of two-phase problem is not supported anymore.");
     }
@@ -2550,8 +2613,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = false;
         extra_info(io::other::rehab_f2_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f2) {
         m_formulation = Formulation::mixed_f2;
@@ -2560,8 +2621,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = true;
         extra_info(io::other::mixed_f2_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
     }
     else if (a_formulation_str == io::value::rehab_f3) {
         m_formulation = Formulation::rehab_f3;
@@ -2570,8 +2629,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = false;
         extra_info(io::other::rehab_f3_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f3) {
         m_formulation = Formulation::mixed_f3;
@@ -2580,8 +2637,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = true;
         extra_info(io::other::mixed_f3_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::rehab_f4) {
         m_formulation = Formulation::rehab_f4;
@@ -2590,8 +2645,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = false;
         extra_info(io::other::rehab_f4_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f4) {
         m_formulation = Formulation::mixed_f4;
@@ -2600,8 +2653,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = true;
         extra_info(io::other::mixed_f4_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::rehab_f5) {
         m_formulation = Formulation::rehab_f5;
@@ -2610,8 +2661,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
         m_has_operations = false;
         extra_info(io::other::rehab_f5_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f5) {
         m_formulation = Formulation::mixed_f5;
@@ -2620,8 +2669,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
         m_has_operations = true;
         extra_info(io::other::mixed_f5_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::rehab_f6) {
         m_formulation = Formulation::rehab_f6;
@@ -2630,8 +2677,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = false;
         extra_info(io::other::rehab_f6_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f6) {
         m_formulation = Formulation::mixed_f6;
@@ -2640,16 +2685,12 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = true;
         extra_info(io::other::mixed_f6_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::opertns_f2) {
         m_formulation = Formulation::opertns_f2;
         m_has_design = false;
         m_has_operations = true;
         extra_info(io::other::opertns_f2_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::systol_hr) {
         m_formulation = Formulation::systol_hr;
@@ -2658,8 +2699,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = true;
         extra_info(io::other::systol_hr_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::systol_mr) {
         m_formulation = Formulation::systol_mr;
@@ -2668,8 +2707,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = false;
         extra_info(io::other::systol_mr_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredMecRelEst::type_str);
     }
     else if (a_formulation_str == io::value::systol_fr) {
         m_formulation = Formulation::systol_fr;
@@ -2678,8 +2715,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = false;
         extra_info(io::other::systol_fr_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredFireUndDem::type_str);
     }
     else if (a_formulation_str == io::value::systol_ar) {
         m_formulation = Formulation::systol_ar;
@@ -2688,10 +2723,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = true;
         extra_info(io::other::systol_ar_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
-		default_objectives.push_back(MecRelEst::type_str);
-		default_objectives.push_back(FireUndDem::type_str);
     }
     else {
         beme_throw(std::invalid_argument, "Impossible to construct the anytown Problem.",
@@ -2706,9 +2737,9 @@ Problem::Problem(
         std::string(a_formulation_str)
     );
 
-	const auto objectives = settings.value(
-		WDSProblem::key_objectives.as_in(settings),
-		default_objectives);
+	check_mandatory_field(WDSProblem::key_objectives, settings);
+	const auto& objectives = settings.at(
+		WDSProblem::key_objectives.as_in(settings));
 
 	auto needed_networks = load_objectives(objectives, lookup_paths);
 
@@ -2753,10 +2784,16 @@ auto Problem::load_objectives(
             &make_anytown_objective<MecRelEst>, MecRelEst::required_simulations}},
         {TieredMecRelEst::type_str, {
             &make_anytown_objective<TieredMecRelEst>, TieredMecRelEst::required_simulations}},
+        {SystolMultiMecRelEst::type_str, {
+            &make_anytown_objective<SystolMultiMecRelEst>,
+            SystolMultiMecRelEst::required_simulations}},
         {FireUndDem::type_str, {
             &make_anytown_objective<FireUndDem>, FireUndDem::required_simulations}},
         {TieredFireUndDem::type_str, {
-            &make_anytown_objective<TieredFireUndDem>, TieredFireUndDem::required_simulations}}
+            &make_anytown_objective<TieredFireUndDem>, TieredFireUndDem::required_simulations}},
+        {SystolMultiFireUndDem::type_str, {
+            &make_anytown_objective<SystolMultiFireUndDem>,
+            SystolMultiFireUndDem::required_simulations}}
     };
 
     SimulationRequirements required_simulations{};
@@ -3618,13 +3655,6 @@ auto Problem::_compute_fitness(
 
 	for (size_t i = 0; i < m_objectives.size(); ++i)
     	fv[i] = m_objectives[i]->compute(cms);
-
-	if (m_formulation == Formulation::systol_ar) {
-		if (fv[1] > 0.0) {
-			fv[2] = 0.0;
-			fv[3] = 0.0;
-		}
-	}
 
 	return fv;
 }
