@@ -8,26 +8,28 @@
 `pagmo`| `2.20.0`
 `EPANET` | `2.3.5` (`beme-v26.02.19`)
 
-**Release Date:** -- December 2026
+**Release Date:** 23 December 2026
 
-Bemelib code performance tracking and refactoring for more extensibility of 
+Bemelib code performance tracking and refactoring for greater extensibility of 
 objectives.
 
 ### What's New
 
 - **bemelib**
-  - Profiling of anytown problem but also example command for use with hyperfine.
-  - Allow custom EPANET mechanical reliability .inp file or defaults to the EPS.
-  - Fully reproducible runs controllable with the previously missing `population seed`.
+  - Added `anytown` problem profiling and an example command to use `beme-opt` with `hyperfine`.
+  - Allow for custom EPANET mechanical reliability `.inp` file.
+  If not specified, the problem defaults to the EPS `.inp` file.
+  - Fully reproducible runs controllable with the previously ignored key `seed` in `population` of `bemeopt__` configuration files.
 
 ### What's Changed
 
 - **bemelib**
   - Objective functions are now classes and the `anytown::Problem` keeps a vector of pointers to them, so that they can be built programmatically.
-  - The keys "n_ds_failed_sol" and "n_ds_unsati_sols" are ignored when defined in the anytown parameters, as they now are parameters of the "Tiered" objective functions.
+  - The keys `"n_ds_failed_sol"` and `"n_ds_unsati_sols"` are ignored when defined in the anytown parameters, as they now are parameters of the "Tiered objective functions".
   - Anytown experiments with objective function `Todini Resilience Index Pressure Adjusted` return a different metric when the Todini Ir is equal to `0.0`.
-  Before we were summing the total pressure deficit, without taking the duration of such deficit into account.
-  Now, we use the normalized mean pressure deficit and the mean operator, does account for the duration of the deficit.
+  Before, the objective returned the sum of all pressure deficits, ignoring the duration of such deficits (unit `m`).
+  Now, the objective does account for duration, thus the unit is `m s` (meter-seconds).
+
 ---
 
 ## BèvarMéjo: Data and Software [`v26.12.2`](DOILINK)
@@ -42,7 +44,7 @@ objectives.
 
 Bemelib code cleanups ahead of new implementations.
 
-### What's new
+### What's New
 
 - **testing**
   - `test-bemelib.py` runs simulator objects in parallel using a thread pool.
@@ -83,7 +85,7 @@ Bemelib code cleanups ahead of new implementations.
 Merged `anytown_systol` problem formulation in `anytown` and support version
 conversions.
 
-### What's new
+### What's New
 
 - **pybeme**
   - Supports conversion of saved experiments between the old and new Anytown 
@@ -158,7 +160,7 @@ and dependencies upgrade.
 Freeze of the latest release tagged as supporting emulation of older library 
 versions and some more build reorganisation.
 
-### What's new
+### What's New
 
 - **repository**
   - Created releases artifacts: `beme-sim` and `beme-opt` in `bin` and 
@@ -227,7 +229,7 @@ New formulation for the anytown-systol problem with all reliability perspective
 in a many-objective setup and python library can load from incomplete 
 experiments.
 
-### What's new
+### What's New
 
 - **bemelib**
   - Added formulation `all_rel` to the `anytown_systol` problem.  
@@ -253,7 +255,7 @@ Many-objective problem with cost and all three reliability perspectives.
 New formulation for the anytown problem with operations and other features and 
 fixes.
 
-### What's new
+### What's New
 
 - **bemelib**
   - Added formulation `operations::f2` to the `anytown` problem.  
@@ -277,7 +279,7 @@ function.
 New formulation for tanks in Anytown problem which results in new Anytown 
 problem formulation, too.
 
-### What's new
+### What's New
 
 - **bemelib**
   - Added formulation `LocVolRisDiamH2DRatio` for `anytown` problem.  
@@ -297,7 +299,7 @@ problem formulation, too.
 
 New anytown systol problem with three formulations.
 
-### What's new
+### What's New
 
 - **bemelib**
   - Added problem `anytown_systol` problem.  
@@ -321,7 +323,7 @@ Specialisation of problem `anytown` testing three different reliabilities.
 Fixes serialisation out of experiments files. Results have been adjusted 
 manually.
 
-### What's new
+### What's New
 
 - **bemelib**
   - Fixed serialisation of problem `anytown`: missing `pump_group_operations` 
@@ -342,7 +344,7 @@ manually.
 New formulation for tanks in Anytown problem which results in new Anytown 
 problem formulation, too.
 
-### What's new
+### What's New
 
 - **bemelib**
   - Added formulation `FarmaniEtAl2005` for tank decision variables of `anytown`
@@ -478,7 +480,7 @@ Demand Driven Analysis (DDA) mode.
 New formulation for existing pipes in Anytown problem which results in a new 
 Anytown problem formulation, too.
 
-### What's new
+### What's New
 
 - **bemelib**
   - Added formulation `ExistingPipesFormulation::Combined` in `anytown` problem.  
