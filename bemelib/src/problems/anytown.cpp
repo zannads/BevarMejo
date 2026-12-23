@@ -2743,6 +2743,10 @@ Problem::Problem(
 
 	auto needed_networks = load_objectives(objectives, lookup_paths);
 
+	beme_throw_if(!needed_networks.eps, std::invalid_argument,
+		"Cannot construct the Anytown problem.",
+		"At least one objective must require the EPS network.");
+
     load_networks(settings, lookup_paths, needed_networks);
 
 	load_other_data(settings, lookup_paths);
