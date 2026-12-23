@@ -8,5 +8,6 @@
 #include "beme/io/aliased_key.hpp"
 #include "beme/io/labels.hpp"
 #include "beme/io/streams.hpp"
+#include "beme/io/timing.hpp"
 
 #endif // BEMELIB_UTILITY_IO_HPP

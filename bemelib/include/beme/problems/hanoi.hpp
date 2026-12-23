@@ -97,7 +97,9 @@ public:
 
     double cost(const std::vector<double>& dv) const;
 
-    void apply_dv(WaterDistributionSystem& a_wds, const std::vector<double>& dv) const;
+    void apply_dv_impl(const std::vector<double>& dvs) const;
+    void reset_dv_impl(const std::vector<double>& dvs) const;
+    void save_inps_impl() const;
 
     // No need to use reset as at every run the same design variables are for sure overwritten.
 

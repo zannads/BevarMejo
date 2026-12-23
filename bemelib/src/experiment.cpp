@@ -256,7 +256,15 @@ void Experiment::build_island(const Json &config)
     
     // Now that I have everything I can build the population and then the island
     check_mandatory_field(io::key::size, jpop);
-    pagmo::population pop{ std::move(p), jpop.at(io::key::size.as_in(jpop)).get<unsigned int>() };
+    unsigned int pop_seed = jpop.value(
+        io::key::seed.as_in(jpop),
+        pagmo::random_device::next()
+    );
+    pagmo::population pop{ 
+        std::move(p),
+        jpop.at(io::key::size.as_in(jpop)).get<unsigned int>(),
+        pop_seed
+    };
 
     // I may have extra individuals in the population objective because I want to seed my population
     if (io::key::individuals.exists_in(jpop)) {
@@ -333,20 +341,29 @@ void Experiment::build_islands(const Json &typconfig, const Json &specs, const s
     // If it is null or an object, I only have one specialisation (default typeconfig)
     std::size_t n_specs = (specs.empty() || specs.is_object()) ? 1 : specs.size();
 
-    for (std::size_t i = 0; i < n_specs; ++i)
-    {
+    for (std::size_t i = 0; i < n_specs; ++i) {
         Json config = typconfig;
 
-        if (!specs.empty())
-        {
+        if (!specs.empty()) {
             if (specs.is_object())
                 config.update(specs, /*merge_objects=*/ true);
             else
                 config.update(specs[i], /*merge_objects=*/ true);
         }
         
-        for (std::size_t j = 0; j < rand_starts; ++j)
+        // at least one island has to be built for this configuration, so we 
+        // build it, then if it has worked, it means the config is properly 
+        // specified and we can check for ['population']['seed'], because if
+        // this parameter is there, than we ignore random_starts for this.
+        build_island(config);
+        const auto& jpop = config.at(io::key::population.as_in(config));
+        for (
+            std::size_t j = 1;
+            (! io::key::seed.exists_in(jpop)) && j < rand_starts;
+            ++j
+        ) {
             build_island(config);
+        }
     }
 }
 
@@ -641,6 +658,17 @@ void Experiment::finalise_isl_files() const
         }
 
         rnt_file.close();
+
+        // Append to the problem key the profiling info
+        const auto pop = isl.get_population();
+        const auto *anytown =
+            pop.get_problem().extract<bevarmejo::anytown::Problem>();
+
+        if (anytown) {
+            Json profiling;
+            profiling_to_json(profiling, *anytown);
+            jdata["problem"]["profiling"] = std::move(profiling);
+        }
         
         // Save the final file.
         std::ofstream ofs(isl_filename(i, /*runtime=*/ false));

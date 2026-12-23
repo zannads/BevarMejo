@@ -1,14 +1,23 @@
 #ifndef BEMELIB_PROBLEM_WDS_PROBLEM_HPP
 #define BEMELIB_PROBLEM_WDS_PROBLEM_HPP
 
-
+#include <fstream>
+#include <iostream>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "beme/utility/io.hpp"
+namespace bemeio = bevarmejo::io;
 
 #include "beme/problem/decision_variable.hpp"
 
 namespace bevarmejo {
 
 class WDSProblem {
+protected:
+    static constexpr auto key_objectives = bemeio::AliasedKey{"Objectives"}; // "Objectives"
 
 public:
     WDSProblem();
@@ -83,6 +92,57 @@ public:
     
     // Reconfigure the adapter and return *this for chaining.
     auto reconfigure_adapter() -> WDSProblem&;
+
+protected:
+    // Internal methods (will become private, once fitness is centralised)
+    void apply_dv(const std::vector<double>& dvs) const;
+    void reset_dv(const std::vector<double>& dvs) const;
+    void save_inps() const;
+    
+    template<typename T>
+    void save_metrics(const T& metrics) const {
+
+        if( ! should_save_metrics() ) {
+            return;
+        }
+
+        auto filename = fsys::current_path()/fsys::path(
+            metrics_filename() +
+            bemeio::other::ext_beme_metrics +
+            bemeio::other::ext_json
+        );
+
+        Json jout = metrics;
+
+        std::ofstream out_file(filename);
+        if (!out_file.is_open()) {
+            bevarmejo::io::stream_out(std::cerr,
+                "Impossible to save the metrics to file.",
+                "Could not open the metrics file."
+                "File:", filename, "\n",
+                "\nContent:\n",
+                jout
+            );
+            
+        }
+        else {
+            out_file << jout.dump() << std::endl;
+            out_file.close();
+
+            bevarmejo::io::stream_out(std::cout,
+                "Metrics saved in file: ",
+                filename.string(),
+                "\n"
+            );
+        }
+    }
+
+protected:
+    // Specialisation of the method
+    virtual void apply_dv_impl(const std::vector<double>& dvs) const = 0;
+    virtual void reset_dv_impl(const std::vector<double>& dvs) const = 0;
+    virtual void save_inps_impl() const = 0;
+    
 
 private:
     std::string m_name;

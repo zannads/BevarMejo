@@ -127,4 +127,19 @@ auto WDSProblem::reconfigure_adapter() -> WDSProblem& {
     return *this;
 }
 
+void WDSProblem::apply_dv(const std::vector<double>& dvs) const {
+    this->apply_dv_impl(dvs);
+}
+
+void WDSProblem::reset_dv(const std::vector<double>& dvs) const {
+    this->reset_dv_impl(dvs);
+}
+
+void WDSProblem::save_inps() const {
+    if( ! should_save_inp() )
+        return;
+        
+    this->save_inps_impl();
+}
+
 } // namespace bevarmejo

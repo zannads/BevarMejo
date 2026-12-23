@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "bemelib",
-  "version": "26.12.2",
+  "version": "26.12.3",
   "description": "Water Distribution Systems optimisation in C++17 via Pagmo and EPANET.",
   "license": "EUPL-1.2",
   "builtin-baseline": "9eec002df1cd109f8f104cd966a763daf9751489",
