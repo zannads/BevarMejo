@@ -3978,6 +3978,21 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	// Reset, just in case.
 	j = Json{};
 
+	auto objectives = Json::array();
+
+	for (const auto& objective : prob.m_objectives) {
+		beme_throw_if(!objective, std::logic_error,
+			"Cannot serialize Anytown objective.",
+			"Objective pointer is null.");
+
+		Json entry = Json::object();
+		entry[bemeio::key::type()] = std::string(objective->type());
+		entry[bemeio::key::params()] = objective->params_to_json();
+		objectives.push_back(std::move(entry));
+	}
+
+	j[Problem::key_objectives()] = std::move(objectives);
+
 	if (prob.m_exi_pipe_options) {
 		j[io::key::exi_pipe_opts()] = *prob.m_exi_pipe_options;
 	}
