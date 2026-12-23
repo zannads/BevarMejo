@@ -286,7 +286,7 @@ def print_summary(
     print("Detailed logs:")
     print(f"  file: {log_test_file}")
     print(f"  experiments: {log_test_file.with_suffix('.d')}")
-    for experiment_name, counts in summary.items():
+    for experiment_name, counts in sorted(summary.items()):
         print_exp(experiment_name, counts, "    ")
 
 import argparse
