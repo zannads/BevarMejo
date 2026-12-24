@@ -301,7 +301,7 @@ def main() -> int:
     parser.add_argument(
         "--experiments-dir",
         type=Path,
-        default=Path(__file__).parent / ".." / "data" / "test_fixtures"
+        default=Path(__file__).parent / ".." / "data" / "test"/ "fixtures" / "latest"
     ) 
     parser.add_argument(
         "--coverage-pct",
