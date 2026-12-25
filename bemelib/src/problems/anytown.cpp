@@ -2535,6 +2535,96 @@ public:
 	}
 };
 
+class PipeClUndDem final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str =
+		"anytown_pipe_closure_undelivered_demand";
+
+	std::string_view type() const noexcept override { return type_str; }
+
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */false,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */true};
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		const auto n_scenarios = cms.share_unsuccess_steps_pcs.size();
+		double mean_unsuccessful_steps = 0.0;
+		for (const auto unsuccessful_steps : cms.share_unsuccess_steps_pcs) {
+			mean_unsuccessful_steps += unsuccessful_steps;
+		}
+		mean_unsuccessful_steps /= n_scenarios;
+
+		if (mean_unsuccessful_steps > 0.0) {
+			return mean_unsuccessful_steps;
+		}
+
+		double mean_delivered_demand = 0.0;
+		for (std::size_t i = 0; i < n_scenarios; ++i) {
+			mean_delivered_demand +=
+				cms.total_w_consumption_pcs[i] / cms.total_w_demand_pcs[i];
+		}
+
+		return -mean_delivered_demand / n_scenarios;
+	}
+
+	Json params_to_json() const override { return Json(*this); }
+
+	friend void to_json(Json& j, const PipeClUndDem&) {
+		j = Json::object();
+	}
+
+	friend void from_json(const Json& j, PipeClUndDem&) {
+		beme_throw_if(! (j.is_object() && j.empty()), std::invalid_argument,
+			"Cannot construct 'PipeClUndDem'.",
+			"This objective function does not accept additional parameters.");
+	}
+};
+
+class TieredPipeClUndDem final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str =
+		"anytown_tiered_pipe_closure_undelivered_demand";
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations |
+		PipeClUndDem::required_simulations;
+
+	std::string_view type() const noexcept override { return type_str; }
+
+private:
+	TieredConstraints m_constraints;
+	PipeClUndDem m_pipe_cl_ud;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		auto value = m_constraints(cms);
+		if (value > 0.0) return value;
+
+		value = m_pipe_cl_ud(cms);
+		return value > 0.0 ? 0.0 : value;
+	}
+
+	Json params_to_json() const override { return Json(*this); }
+
+	friend void to_json(Json& j, const TieredPipeClUndDem& obj) {
+		j = {{TieredConstraints::type_str, obj.m_constraints},
+			 {PipeClUndDem::type_str, obj.m_pipe_cl_ud}};
+	}
+
+	friend void from_json(const Json& j, TieredPipeClUndDem& obj) {
+		beme_throw_if(!j.is_object(), std::invalid_argument,
+			"Cannot construct 'TieredPipeClUndDem'.",
+			"The parameters must be an object.");
+		obj.m_constraints = j.value(TieredConstraints::type_str, Json::object())
+			.get<TieredConstraints>();
+		obj.m_pipe_cl_ud = j.value(PipeClUndDem::type_str, Json::object())
+			.get<PipeClUndDem>();
+	}
+};
+
 //==============================================================================
 // Constructors, special member functions, and construction helpers
 //==============================================================================
@@ -2797,7 +2887,13 @@ auto Problem::load_objectives(
             &make_anytown_objective<TieredFireUndDem>, TieredFireUndDem::required_simulations}},
         {SystolMultiFireUndDem::type_str, {
             &make_anytown_objective<SystolMultiFireUndDem>,
-            SystolMultiFireUndDem::required_simulations}}
+            SystolMultiFireUndDem::required_simulations}},
+        {PipeClUndDem::type_str, {
+            &make_anytown_objective<PipeClUndDem>,
+            PipeClUndDem::required_simulations}},
+        {TieredPipeClUndDem::type_str, {
+            &make_anytown_objective<TieredPipeClUndDem>,
+            TieredPipeClUndDem::required_simulations}}
     };
 
     SimulationRequirements required_simulations{};
