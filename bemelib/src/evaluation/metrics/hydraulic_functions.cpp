@@ -93,8 +93,7 @@ auto PaezFilion::mechanical_reliability_estimator(const WDS &a_wds) -> wds::aux:
 
     // The flows change at each time step, but the number of pipes is constant
     // so we pre allocate
-    auto flows = std::vector<double>();
-    flows.reserve(n_pipes);
+    auto flows = std::vector<double>(n_pipes);
 
     for (const auto t : a_wds.result_time_series())
     {
