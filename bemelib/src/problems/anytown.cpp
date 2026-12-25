@@ -3087,7 +3087,53 @@ void Problem::load_networks(
     }
 
 	if(needs_network.pcs) {
-		beme_throw(std::logic_error, "Cannot load the Anytown network.", "Network not yet implemented");
+		check_mandatory_field(io::key::pcs_inp, settings);
+		a_inp_filepath = settings.at(
+			io::key::pcs_inp.as_in(settings)
+		).get<fsys::path>();
+		m_wds_base_pcs_filename = a_inp_filepath.string();
+
+		m_wds_base_pcs = std::make_shared<WDS>(
+			bemeio::locate_file</*log = */true>(a_inp_filepath, lookup_paths),
+			[](EN_Project ph) {
+				// change curve ID 2 to a pump curve
+				assert(ph != nullptr);
+				std::string curve_id = "2";
+				int curve_idx = 0;
+				int errorcode = EN_getcurveindex(ph, curve_id.c_str(), &curve_idx);
+				assert(errorcode <= 100);
+
+				errorcode = EN_setcurvetype(ph, curve_idx, EN_PUMP_CURVE);
+				assert(errorcode <= 100);
+			}
+		);
+
+        validate_HW_coeffs(*m_wds_base_pcs, a_inp_filepath.string());
+
+		for (const auto& [_, pipe] : m_wds_base_pcs->pipes())
+			assert(pipe.initial_status().value() == WDS::Pipe::Status::Open);
+
+		for (const auto& [name, sequence] : m_wds_base_eps->id_sequences())
+			m_wds_base_pcs->submit_id_sequence(name, sequence);
+
+		errorcode = EN_gettimeparam(m_wds_base_pcs->ph(), EN_HYDSTEP, &h_step);
+		assert(errorcode < 100);
+		errorcode = EN_gettimeparam(m_wds_base_pcs->ph(), EN_DURATION, &horizon);
+		assert(errorcode < 100);
+		errorcode = EN_gettimeparam(m_wds_base_pcs->ph(), EN_REPORTSTEP, &r_step);
+		assert(errorcode < 100);
+		double pcs_dem_mult = 0.0;
+		errorcode = EN_getoption(m_wds_base_pcs->ph(), EN_DEMANDMULT, &pcs_dem_mult);
+		assert(errorcode < 100);
+		m_pcs_settings.demand_multiplier(pcs_dem_mult)
+			.pressure_driven_analysis(
+				0.0,
+				data::min_pressure_fireflow_psi/PSIperFT*MperFT,
+				0.5
+			)
+			.report_resolution(r_step)
+			.resolution(h_step)
+			.horizon(horizon);
 	}
 } // Problem::load_networks
 
@@ -3553,7 +3599,29 @@ auto Problem::save_inps_impl() const -> void {
 	}
 
 	if (m_wds_base_pcs) {
-		beme_throw(std::logic_error, "Cannot save INP file.", "Network not yet implemented");
+		orig_filename_stem = fsys::path(m_wds_base_pcs_filename).stem().string();
+
+		for (auto&& [pipe_id, pipe] : m_wds_base_pcs->pipes()) {
+
+			out_file = fsys::current_path()/fsys::path(
+				inp_base_filename() +
+				bemeio::other::sep_beme_filenames +
+				orig_filename_stem +
+				bemeio::other::sep_beme_filenames +
+				"PCS-" + pipe_id +
+				bemeio::other::sep_beme_filenames +
+				"0" +
+				bemeio::other::ext_inp
+			);
+
+			pipe.initial_status(WDS::Pipe::Status::Closed);
+			sim::solvers::epanet::save_inp(
+				*m_wds_base_pcs,
+				m_pcs_settings,
+				out_file
+			);
+			pipe.initial_status(WDS::Pipe::Status::Open);
+		}
 	}
 }
 
@@ -3641,7 +3709,37 @@ auto Problem::_compute_metrics(
 	}
 
 	if (m_wds_base_pcs) {
-		beme_throw(std::logic_error, "Cannot compute metrics", "Network not yet implemented");
+
+		// Allocate the space for the results.
+		auto n_pipes = m_wds_base_pcs->n_pipes();
+
+		cms.share_unsuccess_steps_pcs.reserve(n_pipes);
+		cms.total_w_demand_pcs.reserve(n_pipes);
+		cms.total_w_consumption_pcs.reserve(n_pipes);
+
+		for (auto&& [_, pipe] : m_wds_base_pcs->pipes()) {
+
+			pipe.initial_status(WDS::Pipe::Status::Closed);
+
+			const auto pcs_res = sim::solvers::epanet::solve_hydraulics(
+				*m_wds_base_pcs,
+				m_pcs_settings
+			);
+
+			cms.share_unsuccess_steps_pcs.push_back(share_unsuccessful_steps(
+				pcs_res
+			));
+
+			cms.total_w_demand_pcs.push_back(eval::metrics::total_water_demand(
+				*m_wds_base_pcs
+			).integrate_forward());
+
+			cms.total_w_consumption_pcs.push_back(eval::metrics::total_water_consumption(
+				*m_wds_base_pcs
+			).integrate_forward());
+
+			pipe.initial_status(WDS::Pipe::Status::Open);
+		}
 	}
 
 	return cms;
