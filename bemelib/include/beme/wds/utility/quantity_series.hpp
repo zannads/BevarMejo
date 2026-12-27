@@ -698,18 +698,31 @@ public:
     // Upper_bound_pos, returns the array position to the first time that is greater than the given time
     size_type upper_bound_pos( time_t time_s ) const { return m_time_series.upper_bound_pos(time_s); }
 
+    time_t duration() const { return back().first - front().first; }
 
 /*--- Operations ---*/
 public:
     // Forward integration of the values
-    T integrate_forward(T init = T()) const
-    {
+    T integrate_forward(T init = T()) const {
         T result= std::move(init);
         for (auto curr= begin(), next = begin()+1; next != end(); ++curr, ++next)
-        {
             result += (*curr).second * ((*next).first - (*curr).first);
-        }
         return result;
+    }
+
+    double mean() const {
+        auto dur = duration();
+        if (dur > 0) return (double)integrate_forward()/(double)dur;
+
+        return value();
+    }
+
+    T min() const {
+        auto min = begin();
+        for (auto curr = begin()+1; curr != end(); ++curr) {
+            if ((*curr).second < (*min).second) min = curr;
+        }
+        return (*min).second;
     }
 };
 
