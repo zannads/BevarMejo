@@ -346,10 +346,9 @@ private:
     private:
         TS* m_qs;
         size_type m_index;
-        mutable value_type _temp_; // Just for the operator->
 
     public:
-        Iterator(TS* qs, size_type index) : m_qs(qs), m_index(index), _temp_({0l, T()}) { }
+        Iterator(TS* qs, size_type index) : m_qs(qs), m_index(index) { }
 
         value_type operator*() const {
             assert(m_index < m_qs->size() && "Dereferencing the end iterator.");
@@ -359,7 +358,7 @@ private:
 
             return {m_qs->time_series().at(m_index), m_qs->values()[m_index]};
         }
-        // pointer operator->() const { _temp_= **this; return &_temp_; }
+        
         value_type operator[](difference_type n) const { return *(*this + n); }
 
         Iterator& operator++() { 
@@ -434,7 +433,6 @@ private:
     private:
         TS* m_qs;
         size_type m_index;
-        mutable value_type _temp_; // Just for the operator->
 
     public:
         ReverseIterator(TS* qs, size_type index) : m_qs(qs), m_index(index) { }
@@ -447,7 +445,7 @@ private:
 
             return {m_qs->time_steps().at(m_index - 1), m_qs->values()[m_index - 1]};
         }
-        pointer operator->() const { _temp_= **this; return &_temp_; }
+
         value_type operator[](difference_type n) const { return *(*this + n); }
 
         ReverseIterator& operator++() { 
