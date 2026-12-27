@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "beme/io/json.hpp"
 #include "beme/io/streams.hpp"
 
 #include "beme/utility/epanet/time.hpp"
@@ -727,6 +728,24 @@ QuantitySeries<T>& extract_quantity_series(QuantitiesMap& quantities, const std:
         "Key: ", key);
 
     return dynamic_cast<QuantitySeries<T>&>(*it->second);
+}
+
+template <typename T>
+inline void to_json(Json& j, const QuantitySeries<T>& obj) {
+    j = Json::array();
+
+    for (auto&& [time, value] : obj) {
+        Json entry = Json::object();
+        entry[std::to_string(time)] = value;
+        j.push_back(std::move(entry));
+    }
+}
+
+template <typename T>
+inline void from_json(const Json& j, QuantitySeries<T>& reduction) {
+    beme_throw(std::logic_error,
+        "Cannot deserialise `QuantitySeries`, yet.",
+        "Operator not implemented.");
 }
 
 } // namespace aux
