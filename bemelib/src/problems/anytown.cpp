@@ -1804,22 +1804,6 @@ public:
 // 2. Reliability
 //------------------------------------------------------------------------------
 
-auto mean_todini_resilience_index(
-    const WDS& anytown,
-    const double min_pressure_m
-) -> double {
-    const auto ir_daily = resilience_index_from_min_pressure(
-        anytown,
-        min_pressure_m
-    );
-
-	if (ir_daily.back().first == 0) {
-        return ir_daily.value();
-    }
-    
-    return  ir_daily.integrate_forward() / ir_daily.back().first;
-}
-
 auto mean_pressure_deficit(
 	const WDS& a_wds,
     const double min_pressure_m
@@ -1862,7 +1846,7 @@ public:
 	double compute(const CachedMetrics& cms) const override {
 
 		// I want to maximize the resilience index
-		double value = - cms.mean_tri_eps;
+		double value = - cms.tri_eps->mean();
 
 		// ---------------------------------------------------
 		// Constraints 
@@ -2115,26 +2099,39 @@ public:
 		/*pcs = */false};
 
 private:
-	// No defaults or keys
+	// No defaults or keys (some available in parent class)
 private:
-	// No data members
+	std::string m_time_reduction_operator;
 
 public:
 	TodResIdx() = default;
 
 public:
 	double compute(const CachedMetrics& cms) const override {
-		return - cms.mean_tri_eps;
+		if (m_time_reduction_operator == default_time_reduction)
+			return - cms.tri_eps->mean();
+
+		if (m_time_reduction_operator == "min")
+			return - cms.tri_eps->min();
+		
+		beme_throw(std::logic_error,
+			"Cannot compute `Todini Resilience Index` objective function.",
+			"Operator not implemented.");
 	}
 
 	Json params_to_json() const override {return Json(*this);}
 
-	friend void to_json(Json& j, const TodResIdx&) {j = Json::object();}
+	friend void to_json(Json& j, const TodResIdx& obj) {
+		j = {{obj.key_time_reduction(), obj.m_time_reduction_operator}};
+	}
 
-	friend void from_json(const Json& j, TodResIdx&) {
-		beme_throw_if(! (j.is_object() && j.empty()), std::invalid_argument,
+	friend void from_json(const Json& j, TodResIdx& obj) {
+		beme_throw_if(! j.is_object(), std::invalid_argument,
 			"Cannot construct 'TodResIdx'.",
-			"This objective function does not accept additional parameters.");
+			"The parameters are not a JSON object.");
+
+		obj.m_time_reduction_operator = j.value(obj.key_time_reduction.as_in(j),
+			obj.default_time_reduction);
 	}
 };
 
@@ -3754,7 +3751,7 @@ auto Problem::_compute_metrics(
 		);
 	}
 
-	cms.mean_tri_eps = mean_todini_resilience_index(
+	cms.tri_eps = resilience_index_from_min_pressure(
 		*m_wds_base_eps,
 		data::min_pressure_psi*MperFT/PSIperFT
 	);

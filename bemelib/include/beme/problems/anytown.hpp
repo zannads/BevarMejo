@@ -22,6 +22,7 @@
 #include "beme/constants.hpp"
 #include "beme/utility/io.hpp"
 namespace bemeio = bevarmejo::io;
+#include "beme/wds/utility/quantity_series.hpp"
 
 #include "beme/wds/water_distribution_system.hpp"
 #include "beme/simulation/solvers/epanet/hydraulic.hpp"
@@ -66,7 +67,7 @@ struct CachedMetrics{
 	double share_unsuccess_steps_eps = std::numeric_limits<double>::quiet_NaN();
 	double norm_mean_pressure_def_eps = std::numeric_limits<double>::quiet_NaN();
 	double norm_max_velocity_dev_eps = std::numeric_limits<double>::quiet_NaN();
-	double mean_tri_eps = std::numeric_limits<double>::quiet_NaN();
+	std::optional<wds::aux::QuantitySeries<double>> tri_eps;
 	double share_unsuccess_steps_mrs = std::numeric_limits<double>::quiet_NaN();
 	double mean_mre_mrs = std::numeric_limits<double>::quiet_NaN();
 	using values_ffs = std::array<double, n_fireflow_tests>;
@@ -99,7 +100,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(
     share_unsuccess_steps_eps,
     norm_mean_pressure_def_eps,
     norm_max_velocity_dev_eps,
-    mean_tri_eps,
+    tri_eps,
     share_unsuccess_steps_mrs,
     mean_mre_mrs,
     share_unsuccess_steps_ffs,

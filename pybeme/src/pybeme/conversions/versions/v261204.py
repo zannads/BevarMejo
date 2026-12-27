@@ -61,6 +61,10 @@ _ALIASES = {
         "n_ds_unsati_sols", "N ds unsati sols", "nDsUnsatiSols",
         "NDsUnsatiSols", "n-ds-unsati-sols",
     ),
+    "time_reduction": (
+        "time_reduction", "Time reduction", "timeReduction", "TimeReduction",
+        "time-reduction",
+    ),
 }
 
 _CONSTRAINT_DEFAULTS = {"n_ds_failed_sols": 0, "n_ds_unsati_sols": 0}
@@ -69,8 +73,11 @@ _PARAMETER_DEFAULTS = {
     _OPEX: {},
     _PRESSURE_ADJUSTED: {},
     _CONSTRAINTS: _CONSTRAINT_DEFAULTS,
-    _TRI: {},
-    _TIERED_TRI: {_CONSTRAINTS: _CONSTRAINT_DEFAULTS, _TRI: {}},
+    _TRI: {"time_reduction": "mean"},
+    _TIERED_TRI: {
+        _CONSTRAINTS: _CONSTRAINT_DEFAULTS,
+        _TRI: {"time_reduction": "mean"},
+    },
     _MRE: {},
     _TIERED_MRE: {_CONSTRAINTS: _CONSTRAINT_DEFAULTS, _MRE: {}},
     _FIRE: {},
@@ -203,6 +210,17 @@ def _downgrade(simr: Simulator) -> None:
         objective_type = objective["type"]
         if objective_type in (_MULTI_MRE, _MULTI_FIRE):
             raise ValueError("Cannot downgrade a Systol multi objective.")
+        if objective_type == _TRI:
+            time_reduction = objective["parameters"]["time_reduction"]
+        elif objective_type == _TIERED_TRI:
+            time_reduction = objective["parameters"][_TRI]["time_reduction"]
+        else:
+            time_reduction = "mean"
+        if time_reduction != "mean":
+            raise ValueError(
+                "Cannot downgrade a Todini objective with a non-mean "
+                "time reduction."
+            )
         params = _compact_parameters(
             objective["parameters"], _PARAMETER_DEFAULTS[objective_type]
         )
