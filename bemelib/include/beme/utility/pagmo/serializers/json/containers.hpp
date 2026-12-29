@@ -39,6 +39,11 @@ struct adl_serializer<pagmo::algorithm>
             j[bevarmejo::io::key::type()] = "pagmo::nsga2";
             j[bevarmejo::io::key::params()] = *algo.extract<pagmo::nsga2>();
         }
+        else if ( algo.is<pagmo::nsga3>() )
+        {
+            j[bevarmejo::io::key::type()] = "pagmo::nsga3";
+            j[bevarmejo::io::key::params()] = *algo.extract<pagmo::nsga3>();
+        }
         else
         {
             beme_throw(std::runtime_error,
@@ -60,12 +65,16 @@ struct adl_serializer<pagmo::algorithm>
         
         auto algo_type = j.at(bevarmejo::io::key::type.as_in(j)).get<std::string>();
 
-        auto algo_params = j.value(bevarmejo::io::key::params.as_in(j), Json{});
+        auto algo_params = j.value(bevarmejo::io::key::params.as_in(j), Json::object());
 
         // Based on the algo_type, I have to build the algorithm
         if (algo_type == "pagmo::nsga2")
         {
             algo = algo_params.get<pagmo::nsga2>();
+        }
+        else if (algo_type == "pagmo::nsga3")
+        {
+            algo = algo_params.get<pagmo::nsga3>();
         }
         else
         {
