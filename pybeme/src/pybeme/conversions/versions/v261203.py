@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from ...simulator import Simulator
 
 VERSION = Version("26.12.3")
-RESULTS_CHANGE = True
 WARNING_MESSAGE = "The Todini Resilience Index Pressure Adjusted returns a different value when a simulation fails (Todini Ir = 0.0)."
 
 _NPC = "anytown_net_present_cost"
@@ -66,6 +65,15 @@ _OBJECTIVES_KEYS = (
     "objectives", "Objectives",
 )
 _TIERED_OBJECTIVES = {_TIERED_TRI, _TIERED_MRE, _TIERED_FIRE}
+
+def _results_change(simr: Simulator) -> bool:
+    problem = simr.data["problem"]
+    if not problem["type"].startswith("bevarmejo::anytown::"):
+        return False
+
+    return any(f == _PRESSURE_ADJUSTED for f in _DEFAULT_OBJECTIVES[problem["type"]])
+
+RESULTS_CHANGE = _results_change
 
 
 def _upgrade(simr: Simulator) -> None:

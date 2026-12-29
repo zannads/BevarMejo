@@ -7,6 +7,8 @@
 
 #include "beme/wds/elements/network_element.hpp"
 
+#include "types.h"
+
 namespace bevarmejo::wds
 {
 
@@ -35,7 +37,11 @@ public:
     using self_traits = TypeTraits<self_type>;
     using inherited = NetworkElement;
     using Node_ptr = const Node*;
-    using StatusSeries = aux::QuantitySeries<int>;
+    enum class Status : int {
+        Closed = 0, // in EPANET: "StatusType::CLOSED = 2", but the interface requires 0 or 1
+        Open = 1 // in EPANET: "StatusType::OPEN = 3", ...
+    };
+    using StatusSeries = aux::QuantitySeries<Status>;
     using FlowSeries = aux::QuantitySeries<double>;
 private:
     friend class WaterDistributionSystem;
@@ -74,8 +80,8 @@ public:
 
     Node_ptr to_node() const;
 
-    StatusSeries& initial_status();
-    const StatusSeries& initial_status() const;
+    StatusSeries& initial_status() noexcept;
+    const StatusSeries& initial_status() const noexcept;
 
     // === Results ===
     const FlowSeries& flow() const noexcept;
@@ -98,7 +104,7 @@ public:
 
     void to_node(Node_ptr a_node);
 
-    void initial_status(int a_status);
+    void initial_status(Status a_status);
 
 }; // class Link
 

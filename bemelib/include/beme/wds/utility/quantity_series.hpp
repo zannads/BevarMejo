@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "beme/io/json.hpp"
 #include "beme/io/streams.hpp"
 
 #include "beme/utility/epanet/time.hpp"
@@ -345,10 +346,9 @@ private:
     private:
         TS* m_qs;
         size_type m_index;
-        mutable value_type _temp_; // Just for the operator->
 
     public:
-        Iterator(TS* qs, size_type index) : m_qs(qs), m_index(index), _temp_({0l, T()}) { }
+        Iterator(TS* qs, size_type index) : m_qs(qs), m_index(index) { }
 
         value_type operator*() const {
             assert(m_index < m_qs->size() && "Dereferencing the end iterator.");
@@ -358,7 +358,7 @@ private:
 
             return {m_qs->time_series().at(m_index), m_qs->values()[m_index]};
         }
-        // pointer operator->() const { _temp_= **this; return &_temp_; }
+        
         value_type operator[](difference_type n) const { return *(*this + n); }
 
         Iterator& operator++() { 
@@ -433,7 +433,6 @@ private:
     private:
         TS* m_qs;
         size_type m_index;
-        mutable value_type _temp_; // Just for the operator->
 
     public:
         ReverseIterator(TS* qs, size_type index) : m_qs(qs), m_index(index) { }
@@ -446,7 +445,7 @@ private:
 
             return {m_qs->time_steps().at(m_index - 1), m_qs->values()[m_index - 1]};
         }
-        pointer operator->() const { _temp_= **this; return &_temp_; }
+
         value_type operator[](difference_type n) const { return *(*this + n); }
 
         ReverseIterator& operator++() { 
@@ -699,18 +698,31 @@ public:
     // Upper_bound_pos, returns the array position to the first time that is greater than the given time
     size_type upper_bound_pos( time_t time_s ) const { return m_time_series.upper_bound_pos(time_s); }
 
+    time_t duration() const { return back().first - front().first; }
 
 /*--- Operations ---*/
 public:
     // Forward integration of the values
-    T integrate_forward(T init = T()) const
-    {
+    T integrate_forward(T init = T()) const {
         T result= std::move(init);
         for (auto curr= begin(), next = begin()+1; next != end(); ++curr, ++next)
-        {
             result += (*curr).second * ((*next).first - (*curr).first);
-        }
         return result;
+    }
+
+    double mean() const {
+        auto dur = duration();
+        if (dur > 0) return (double)integrate_forward()/(double)dur;
+
+        return value();
+    }
+
+    T min() const {
+        auto min = begin();
+        for (auto curr = begin()+1; curr != end(); ++curr) {
+            if ((*curr).second < (*min).second) min = curr;
+        }
+        return (*min).second;
     }
 };
 
@@ -727,6 +739,24 @@ QuantitySeries<T>& extract_quantity_series(QuantitiesMap& quantities, const std:
         "Key: ", key);
 
     return dynamic_cast<QuantitySeries<T>&>(*it->second);
+}
+
+template <typename T>
+inline void to_json(Json& j, const QuantitySeries<T>& obj) {
+    j = Json::array();
+
+    for (auto&& [time, value] : obj) {
+        Json entry = Json::object();
+        entry[std::to_string(time)] = value;
+        j.push_back(std::move(entry));
+    }
+}
+
+template <typename T>
+inline void from_json(const Json& j, QuantitySeries<T>& reduction) {
+    beme_throw(std::logic_error,
+        "Cannot deserialise `QuantitySeries`, yet.",
+        "Operator not implemented.");
 }
 
 } // namespace aux

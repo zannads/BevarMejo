@@ -55,7 +55,7 @@ def test_bemelib_is_unchanged(
     log_dir = Path.home() / ".local" / "var" / "log" / "bevarmejo.testing"
     log_dir.mkdir(parents=True, exist_ok=True)
 
-    run_id = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    run_id = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S")
     log_test_file = log_dir / f"test-bemelib-{run_id}.jsonl"
     log_test_dir = log_dir / f"test-bemelib-{run_id}.d"
 
@@ -301,7 +301,7 @@ def main() -> int:
     parser.add_argument(
         "--experiments-dir",
         type=Path,
-        default=Path(__file__).parent / ".." / "data" / "test_fixtures"
+        default=Path(__file__).parent / ".." / "data" / "test"/ "fixtures" / "latest"
     ) 
     parser.add_argument(
         "--coverage-pct",

@@ -1,7 +1,9 @@
 #ifndef BEMELIB_PROBLEM_OBJECTIVE_FUNCTION_HPP
 #define BEMELIB_PROBLEM_OBJECTIVE_FUNCTION_HPP
 
+#include "beme/io/aliased_key.hpp"
 #include "beme/io/json.hpp"
+namespace bemeio = bevarmejo::io;
 
 #include <memory>
 #include <string_view>
@@ -12,6 +14,12 @@ template <typename Metrics>
 class ObjectiveFunction {
 public:
     virtual std::string_view type() const noexcept = 0;
+
+public:
+    static constexpr auto key_time_reduction = bemeio::AliasedKey{"Time reduction"};
+
+public:
+    static constexpr std::string_view default_time_reduction = "mean";
 
 public:
     virtual ~ObjectiveFunction() = default;

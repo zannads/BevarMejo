@@ -48,6 +48,7 @@ static constexpr bemeio::AliasedKey eps_inp {"EPS inp"}; // "EPS inp"
 static constexpr bemeio::AliasedKey eps_subnets {"EPS subnetworks"}; // "EPS subnetworks"
 static constexpr bemeio::AliasedKey mrs_inp {"MRS inp"}; // "MRS inp"
 static constexpr bemeio::AliasedKey ff_inp {"Fireflow inp"}; // "Fireflow inp"
+static constexpr auto pcs_inp = bemeio::AliasedKey{"PCS inp"}; // "PCS inp"
 static constexpr bemeio::AliasedKey exi_pipe_opts {"Existing pipe options"}; // "Existing pipe options"
 static constexpr bemeio::AliasedKey new_pipe_opts {"New pipe options"}; // "New pipe options"
 static constexpr bemeio::AliasedKey tank_opts {"Tank options"}; // "Tank options"
@@ -1684,6 +1685,13 @@ public:
 	}
 
 public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */true,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */false};
+
+public:
 	DailyOpex() = default;
 
 public:
@@ -1713,6 +1721,13 @@ public:
 	std::string_view type() const noexcept override {
 		return type_str;
 	}
+
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */true,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */false};
 
 private:
 	static constexpr auto key_discount_rate = bemeio::AliasedKey{"Discount rate"}; // "Discount rate"
@@ -1789,22 +1804,6 @@ public:
 // 2. Reliability
 //------------------------------------------------------------------------------
 
-auto mean_todini_resilience_index(
-    const WDS& anytown,
-    const double min_pressure_m
-) -> double {
-    const auto ir_daily = resilience_index_from_min_pressure(
-        anytown,
-        min_pressure_m
-    );
-
-	if (ir_daily.back().first == 0) {
-        return ir_daily.value();
-    }
-    
-    return  ir_daily.integrate_forward() / ir_daily.back().first;
-}
-
 auto mean_pressure_deficit(
 	const WDS& a_wds,
     const double min_pressure_m
@@ -1828,6 +1827,13 @@ public:
 		return type_str;
 	}
 
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */true,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */false};
+
 private:
 	// No defaults or keys
 private:
@@ -1840,7 +1846,7 @@ public:
 	double compute(const CachedMetrics& cms) const override {
 
 		// I want to maximize the resilience index
-		double value = - cms.mean_tri_eps;
+		double value = - cms.tri_eps->mean();
 
 		// ---------------------------------------------------
 		// Constraints 
@@ -1985,6 +1991,13 @@ public:
 		return type_str;
 	}
 
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */true,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */false};
+
 private:
 	static constexpr auto key_ds_fail_sols = bemeio::AliasedKey{"N ds failed sols"}; // "N ds failed sols"
 	static constexpr std::size_t default_ds_fail_sols = 0;
@@ -2078,27 +2091,47 @@ public:
 		return type_str;
 	}
 
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */true,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */false};
+
 private:
-	// No defaults or keys
+	// No defaults or keys (some available in parent class)
 private:
-	// No data members
+	std::string m_time_reduction_operator;
 
 public:
 	TodResIdx() = default;
 
 public:
 	double compute(const CachedMetrics& cms) const override {
-		return - cms.mean_tri_eps;
+		if (m_time_reduction_operator == default_time_reduction)
+			return - cms.tri_eps->mean();
+
+		if (m_time_reduction_operator == "min")
+			return - cms.tri_eps->min();
+		
+		beme_throw(std::logic_error,
+			"Cannot compute `Todini Resilience Index` objective function.",
+			"Operator not implemented.");
 	}
 
 	Json params_to_json() const override {return Json(*this);}
 
-	friend void to_json(Json& j, const TodResIdx&) {j = Json::object();}
+	friend void to_json(Json& j, const TodResIdx& obj) {
+		j = {{obj.key_time_reduction(), obj.m_time_reduction_operator}};
+	}
 
-	friend void from_json(const Json& j, TodResIdx&) {
-		beme_throw_if(! (j.is_object() && j.empty()), std::invalid_argument,
+	friend void from_json(const Json& j, TodResIdx& obj) {
+		beme_throw_if(! j.is_object(), std::invalid_argument,
 			"Cannot construct 'TodResIdx'.",
-			"This objective function does not accept additional parameters.");
+			"The parameters are not a JSON object.");
+
+		obj.m_time_reduction_operator = j.value(obj.key_time_reduction.as_in(j),
+			obj.default_time_reduction);
 	}
 };
 
@@ -2110,6 +2143,10 @@ public:
 	std::string_view type() const noexcept override {
 		return type_str;
 	}
+
+public:
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations | TodResIdx::required_simulations;
 
 private:
 	// No defaults or keys
@@ -2186,6 +2223,13 @@ public:
 		return type_str;
 	}
 
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */false,
+		/*mrs = */true,
+		/*ffs = */false,
+		/*pcs = */false};
+
 private:
 	// No defaults or keys
 private:
@@ -2218,6 +2262,10 @@ public:
 	std::string_view type() const noexcept override {
 		return type_str;
 	}
+
+public:
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations | MecRelEst::required_simulations;
 
 private:
 	// No defaults or keys
@@ -2260,6 +2308,42 @@ public:
 			.get<MecRelEst>();
 
 		obj = TieredMecRelEst(std::move(constraints), std::move(mre));
+	}
+};
+
+class SystolMultiMecRelEst final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str =
+		"anytown_systol_multi_mechanical_reliability_estimator";
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations | MecRelEst::required_simulations;
+
+	std::string_view type() const noexcept override { return type_str; }
+
+private:
+	TieredConstraints m_constraints;
+	MecRelEst m_mre;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		return m_constraints(cms) > 0.0 ? 0.0 : m_mre(cms);
+	}
+
+	Json params_to_json() const override { return Json(*this); }
+
+	friend void to_json(Json& j, const SystolMultiMecRelEst& obj) {
+		j = {{TieredConstraints::type_str, obj.m_constraints},
+			 {MecRelEst::type_str, obj.m_mre}};
+	}
+
+	friend void from_json(const Json& j, SystolMultiMecRelEst& obj) {
+		beme_throw_if(!j.is_object(), std::invalid_argument,
+			"Cannot construct 'SystolMultiMecRelEst'.",
+			"The parameters must be an object.");
+		obj.m_constraints = j.value(TieredConstraints::type_str, Json::object())
+			.get<TieredConstraints>();
+		obj.m_mre = j.value(MecRelEst::type_str, Json::object())
+			.get<MecRelEst>();
 	}
 };
 
@@ -2311,6 +2395,13 @@ public:
 		return type_str;
 	}
 
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */false,
+		/*mrs = */false,
+		/*ffs = */true,
+		/*pcs = */false};
+
 private:
 	// No defaults or keys
 private:
@@ -2357,6 +2448,10 @@ public:
 		return type_str;
 	}
 
+public:
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations | FireUndDem::required_simulations;
+
 private:
 	// No defaults or keys
 private:
@@ -2401,6 +2496,132 @@ public:
 	}
 };
 
+class SystolMultiFireUndDem final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str =
+		"anytown_systol_multi_fire_undelivered_demand";
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations | FireUndDem::required_simulations;
+
+	std::string_view type() const noexcept override { return type_str; }
+
+private:
+	TieredConstraints m_constraints;
+	FireUndDem m_fire_ud;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		return m_constraints(cms) > 0.0 ? 0.0 : m_fire_ud(cms);
+	}
+
+	Json params_to_json() const override { return Json(*this); }
+
+	friend void to_json(Json& j, const SystolMultiFireUndDem& obj) {
+		j = {{TieredConstraints::type_str, obj.m_constraints},
+			 {FireUndDem::type_str, obj.m_fire_ud}};
+	}
+
+	friend void from_json(const Json& j, SystolMultiFireUndDem& obj) {
+		beme_throw_if(!j.is_object(), std::invalid_argument,
+			"Cannot construct 'SystolMultiFireUndDem'.",
+			"The parameters must be an object.");
+		obj.m_constraints = j.value(TieredConstraints::type_str, Json::object())
+			.get<TieredConstraints>();
+		obj.m_fire_ud = j.value(FireUndDem::type_str, Json::object())
+			.get<FireUndDem>();
+	}
+};
+
+class PipeClUndDem final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str =
+		"anytown_pipe_closure_undelivered_demand";
+
+	std::string_view type() const noexcept override { return type_str; }
+
+public:
+	static constexpr Problem::SimulationRequirements required_simulations{
+		/*eps = */false,
+		/*mrs = */false,
+		/*ffs = */false,
+		/*pcs = */true};
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		const auto n_scenarios = cms.share_unsuccess_steps_pcs.size();
+		double mean_unsuccessful_steps = 0.0;
+		for (const auto unsuccessful_steps : cms.share_unsuccess_steps_pcs) {
+			mean_unsuccessful_steps += unsuccessful_steps;
+		}
+		mean_unsuccessful_steps /= n_scenarios;
+
+		if (mean_unsuccessful_steps > 0.0) {
+			return mean_unsuccessful_steps;
+		}
+
+		double mean_delivered_demand = 0.0;
+		for (std::size_t i = 0; i < n_scenarios; ++i) {
+			mean_delivered_demand +=
+				cms.total_w_consumption_pcs[i] / cms.total_w_demand_pcs[i];
+		}
+
+		return -mean_delivered_demand / n_scenarios;
+	}
+
+	Json params_to_json() const override { return Json(*this); }
+
+	friend void to_json(Json& j, const PipeClUndDem&) {
+		j = Json::object();
+	}
+
+	friend void from_json(const Json& j, PipeClUndDem&) {
+		beme_throw_if(! (j.is_object() && j.empty()), std::invalid_argument,
+			"Cannot construct 'PipeClUndDem'.",
+			"This objective function does not accept additional parameters.");
+	}
+};
+
+class TieredPipeClUndDem final : public ObjectiveFunction<CachedMetrics> {
+public:
+	static constexpr std::string_view type_str =
+		"anytown_tiered_pipe_closure_undelivered_demand";
+	static constexpr auto required_simulations =
+		TieredConstraints::required_simulations |
+		PipeClUndDem::required_simulations;
+
+	std::string_view type() const noexcept override { return type_str; }
+
+private:
+	TieredConstraints m_constraints;
+	PipeClUndDem m_pipe_cl_ud;
+
+public:
+	double compute(const CachedMetrics& cms) const override {
+		auto value = m_constraints(cms);
+		if (value > 0.0) return value;
+
+		value = m_pipe_cl_ud(cms);
+		return value > 0.0 ? 0.0 : value;
+	}
+
+	Json params_to_json() const override { return Json(*this); }
+
+	friend void to_json(Json& j, const TieredPipeClUndDem& obj) {
+		j = {{TieredConstraints::type_str, obj.m_constraints},
+			 {PipeClUndDem::type_str, obj.m_pipe_cl_ud}};
+	}
+
+	friend void from_json(const Json& j, TieredPipeClUndDem& obj) {
+		beme_throw_if(!j.is_object(), std::invalid_argument,
+			"Cannot construct 'TieredPipeClUndDem'.",
+			"The parameters must be an object.");
+		obj.m_constraints = j.value(TieredConstraints::type_str, Json::object())
+			.get<TieredConstraints>();
+		obj.m_pipe_cl_ud = j.value(PipeClUndDem::type_str, Json::object())
+			.get<PipeClUndDem>();
+	}
+};
+
 //==============================================================================
 // Constructors, special member functions, and construction helpers
 //==============================================================================
@@ -2434,10 +2655,12 @@ Problem::Problem(
     m_wds_base_ff(),
     m_wds_base_ff_filename(),
     m_ffs_settings(),
+	m_wds_base_pcs(),
+	m_wds_base_pcs_filename(),
+	m_pcs_settings(),
     m_timings(),
 	m_dvs_counters()
 {
-	Json default_objectives = Json::array();
     if (a_formulation_str == io::value::rehab_f1) {
         m_formulation = Formulation::rehab_f1;
         m_has_design = true;
@@ -2445,8 +2668,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = false;
         extra_info(io::other::rehab_f1_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f1) {
         m_formulation = Formulation::mixed_f1;
@@ -2455,16 +2676,12 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = true;
         extra_info(io::other::mixed_f1_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
     }
     else if (a_formulation_str == io::value::opertns_f1) {
         m_formulation = Formulation::opertns_f1;
         m_has_design = false;
         m_has_operations = true;
         extra_info(io::other::opertns_f1_exinfo);
-		default_objectives.push_back(DailyOpex::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
     }
     else if (a_formulation_str == io::value::twoph_f1) {
         m_formulation = Formulation::twoph_f1;
@@ -2473,8 +2690,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = false;
         extra_info(io::other::twoph_f1_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
         beme_throw(std::invalid_argument, "Impossible to construct the anytown Problem.",
             "Formulation 1 of two-phase problem is not supported anymore.");
     }
@@ -2485,8 +2700,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = false;
         extra_info(io::other::rehab_f2_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f2) {
         m_formulation = Formulation::mixed_f2;
@@ -2495,8 +2708,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = true;
         extra_info(io::other::mixed_f2_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TodResIdxPressureAdjusted::type_str);
     }
     else if (a_formulation_str == io::value::rehab_f3) {
         m_formulation = Formulation::rehab_f3;
@@ -2505,8 +2716,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = false;
         extra_info(io::other::rehab_f3_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f3) {
         m_formulation = Formulation::mixed_f3;
@@ -2515,8 +2724,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = true;
         extra_info(io::other::mixed_f3_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::rehab_f4) {
         m_formulation = Formulation::rehab_f4;
@@ -2525,8 +2732,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = false;
         extra_info(io::other::rehab_f4_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f4) {
         m_formulation = Formulation::mixed_f4;
@@ -2535,8 +2740,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::Simple;
         m_has_operations = true;
         extra_info(io::other::mixed_f4_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::rehab_f5) {
         m_formulation = Formulation::rehab_f5;
@@ -2545,8 +2748,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
         m_has_operations = false;
         extra_info(io::other::rehab_f5_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f5) {
         m_formulation = Formulation::mixed_f5;
@@ -2555,8 +2756,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::FarmaniEtAl2005;
         m_has_operations = true;
         extra_info(io::other::mixed_f5_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::rehab_f6) {
         m_formulation = Formulation::rehab_f6;
@@ -2565,8 +2764,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = false;
         extra_info(io::other::rehab_f6_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::mixed_f6) {
         m_formulation = Formulation::mixed_f6;
@@ -2575,16 +2772,12 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = true;
         extra_info(io::other::mixed_f6_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::opertns_f2) {
         m_formulation = Formulation::opertns_f2;
         m_has_design = false;
         m_has_operations = true;
         extra_info(io::other::opertns_f2_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::systol_hr) {
         m_formulation = Formulation::systol_hr;
@@ -2593,8 +2786,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = true;
         extra_info(io::other::systol_hr_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
     }
     else if (a_formulation_str == io::value::systol_mr) {
         m_formulation = Formulation::systol_mr;
@@ -2603,8 +2794,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = false;
         extra_info(io::other::systol_mr_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredMecRelEst::type_str);
     }
     else if (a_formulation_str == io::value::systol_fr) {
         m_formulation = Formulation::systol_fr;
@@ -2613,8 +2802,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = false;
         extra_info(io::other::systol_fr_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredFireUndDem::type_str);
     }
     else if (a_formulation_str == io::value::systol_ar) {
         m_formulation = Formulation::systol_ar;
@@ -2623,10 +2810,6 @@ Problem::Problem(
         m_new_tanks_formulation = NewTanksFormulation::LocVolRisDiamH2DRatio;
         m_has_operations = true;
         extra_info(io::other::systol_ar_exinfo);
-		default_objectives.push_back(NetPresentCost::type_str);
-		default_objectives.push_back(TieredTodResIdx::type_str);
-		default_objectives.push_back(MecRelEst::type_str);
-		default_objectives.push_back(FireUndDem::type_str);
     }
     else {
         beme_throw(std::invalid_argument, "Impossible to construct the anytown Problem.",
@@ -2641,13 +2824,17 @@ Problem::Problem(
         std::string(a_formulation_str)
     );
 
-	const auto objectives = settings.value(
-		WDSProblem::key_objectives.as_in(settings),
-		default_objectives);
+	check_mandatory_field(WDSProblem::key_objectives, settings);
+	const auto& objectives = settings.at(
+		WDSProblem::key_objectives.as_in(settings));
 
-	load_objectives(objectives, lookup_paths);
+	auto needed_networks = load_objectives(objectives, lookup_paths);
 
-    load_networks(settings, lookup_paths);
+	beme_throw_if(!needed_networks.eps, std::invalid_argument,
+		"Cannot construct the Anytown problem.",
+		"At least one objective must require the EPS network.");
+
+    load_networks(settings, lookup_paths, needed_networks);
 
 	load_other_data(settings, lookup_paths);
 	
@@ -2655,10 +2842,10 @@ Problem::Problem(
 	reconfigure_adapter();
 } // Problem::Problem
 
-void Problem::load_objectives(
+auto Problem::load_objectives(
 	const Json& objectives,
 	const bemeio::Paths& lookup_paths
-) {
+) -> Problem::SimulationRequirements {
     beme_throw_if(!objectives.is_array() || objectives.empty(),
         std::invalid_argument,
         "Cannot construct the Anytown problem.",
@@ -2668,20 +2855,45 @@ void Problem::load_objectives(
     using Factory = std::shared_ptr<const ObjectiveFunction<CachedMetrics>> (*)(
         const Json&
     );
+	using Info = std::pair<Factory, Problem::SimulationRequirements>;
 
-    static const std::unordered_map<std::string_view, Factory> factories{
-        {DailyOpex::type_str, &make_anytown_objective<DailyOpex>},
-        {NetPresentCost::type_str, &make_anytown_objective<NetPresentCost>},
-        {TodResIdxPressureAdjusted::type_str,
-            &make_anytown_objective<TodResIdxPressureAdjusted>},
-        {TieredConstraints::type_str, &make_anytown_objective<TieredConstraints>},
-        {TodResIdx::type_str, &make_anytown_objective<TodResIdx>},
-        {TieredTodResIdx::type_str, &make_anytown_objective<TieredTodResIdx>},
-        {MecRelEst::type_str, &make_anytown_objective<MecRelEst>},
-        {TieredMecRelEst::type_str, &make_anytown_objective<TieredMecRelEst>},
-        {FireUndDem::type_str, &make_anytown_objective<FireUndDem>},
-        {TieredFireUndDem::type_str, &make_anytown_objective<TieredFireUndDem>}
+    static const std::unordered_map<std::string_view, Info> factories{
+        {DailyOpex::type_str, {
+            &make_anytown_objective<DailyOpex>, DailyOpex::required_simulations}},
+        {NetPresentCost::type_str, {
+            &make_anytown_objective<NetPresentCost>, NetPresentCost::required_simulations}},
+        {TodResIdxPressureAdjusted::type_str, {
+            &make_anytown_objective<TodResIdxPressureAdjusted>,
+            TodResIdxPressureAdjusted::required_simulations}},
+        {TieredConstraints::type_str, {
+            &make_anytown_objective<TieredConstraints>, TieredConstraints::required_simulations}},
+        {TodResIdx::type_str, {
+            &make_anytown_objective<TodResIdx>, TodResIdx::required_simulations}},
+        {TieredTodResIdx::type_str, {
+            &make_anytown_objective<TieredTodResIdx>, TieredTodResIdx::required_simulations}},
+        {MecRelEst::type_str, {
+            &make_anytown_objective<MecRelEst>, MecRelEst::required_simulations}},
+        {TieredMecRelEst::type_str, {
+            &make_anytown_objective<TieredMecRelEst>, TieredMecRelEst::required_simulations}},
+        {SystolMultiMecRelEst::type_str, {
+            &make_anytown_objective<SystolMultiMecRelEst>,
+            SystolMultiMecRelEst::required_simulations}},
+        {FireUndDem::type_str, {
+            &make_anytown_objective<FireUndDem>, FireUndDem::required_simulations}},
+        {TieredFireUndDem::type_str, {
+            &make_anytown_objective<TieredFireUndDem>, TieredFireUndDem::required_simulations}},
+        {SystolMultiFireUndDem::type_str, {
+            &make_anytown_objective<SystolMultiFireUndDem>,
+            SystolMultiFireUndDem::required_simulations}},
+        {PipeClUndDem::type_str, {
+            &make_anytown_objective<PipeClUndDem>,
+            PipeClUndDem::required_simulations}},
+        {TieredPipeClUndDem::type_str, {
+            &make_anytown_objective<TieredPipeClUndDem>,
+            TieredPipeClUndDem::required_simulations}}
     };
+
+    SimulationRequirements required_simulations{};
 
     for (const auto& entry : objectives) {
         beme_throw_if(!entry.is_string() && !entry.is_object(),
@@ -2726,15 +2938,21 @@ void Problem::load_objectives(
             "Cannot load Anytown objective.",
             "Unknown objective type: ", type);
 
-        m_objectives.push_back(factory->second(params));
+        const auto& [make, requirements] = factory->second;
+        m_objectives.push_back(make(params));
+        required_simulations = required_simulations | requirements;
     }
+
+    return required_simulations;
 } // Problem::load_objectives
 
 void Problem::load_networks(
     const Json& settings, 
-    const bemeio::Paths& lookup_paths
+    const bemeio::Paths& lookup_paths,
+	const SimulationRequirements& needs_network
 ) {
     assert(settings != nullptr && io::key::eps_inp.exists_in(settings));
+	assert(needs_network.eps && "For some reason the EPS network is flagged as not required");
     auto a_inp_filepath = settings.at(io::key::eps_inp.as_in(settings)).get<fsys::path>();
 
     // TODO:  check if newer versions of EPANET don't have this bug anymore
@@ -2865,10 +3083,7 @@ void Problem::load_networks(
 
     m_eps_settings.report_resolution(r_step);
 
-    if (
-        m_formulation == Formulation::systol_mr ||
-        m_formulation == Formulation::systol_ar
-    ) {
+    if (needs_network.mrs) {
 		bool use_file_time_p = false;
 		if(io::key::mrs_inp.exists_in(settings)) {
 			a_inp_filepath = settings.at(io::key::mrs_inp.as_in(settings)).get<fsys::path>();
@@ -2917,10 +3132,7 @@ void Problem::load_networks(
 			.horizon(horizon);
     }
 
-    if (
-        m_formulation == Formulation::systol_fr ||
-        m_formulation == Formulation::systol_ar
-    ) {
+    if (needs_network.ffs) {
         // Upload the second network and do more or less the same actions
         assert(io::key::ff_inp.exists_in(settings));
         a_inp_filepath = settings.at(io::key::ff_inp.as_in(settings)).get<fsys::path>();
@@ -2966,6 +3178,56 @@ void Problem::load_networks(
             .resolution(h_step)
             .horizon(horizon);
     }
+
+	if(needs_network.pcs) {
+		check_mandatory_field(io::key::pcs_inp, settings);
+		a_inp_filepath = settings.at(
+			io::key::pcs_inp.as_in(settings)
+		).get<fsys::path>();
+		m_wds_base_pcs_filename = a_inp_filepath.string();
+
+		m_wds_base_pcs = std::make_shared<WDS>(
+			bemeio::locate_file</*log = */true>(a_inp_filepath, lookup_paths),
+			[](EN_Project ph) {
+				// change curve ID 2 to a pump curve
+				assert(ph != nullptr);
+				std::string curve_id = "2";
+				int curve_idx = 0;
+				int errorcode = EN_getcurveindex(ph, curve_id.c_str(), &curve_idx);
+				assert(errorcode <= 100);
+
+				errorcode = EN_setcurvetype(ph, curve_idx, EN_PUMP_CURVE);
+				assert(errorcode <= 100);
+			}
+		);
+
+        validate_HW_coeffs(*m_wds_base_pcs, a_inp_filepath.string());
+
+		for (const auto& [_, pipe] : m_wds_base_pcs->pipes())
+			assert(pipe.initial_status().value() == WDS::Pipe::Status::Open);
+
+		for (const auto& [name, sequence] : m_wds_base_eps->id_sequences())
+			m_wds_base_pcs->submit_id_sequence(name, sequence);
+
+		errorcode = EN_gettimeparam(m_wds_base_pcs->ph(), EN_HYDSTEP, &h_step);
+		assert(errorcode < 100);
+		errorcode = EN_gettimeparam(m_wds_base_pcs->ph(), EN_DURATION, &horizon);
+		assert(errorcode < 100);
+		errorcode = EN_gettimeparam(m_wds_base_pcs->ph(), EN_REPORTSTEP, &r_step);
+		assert(errorcode < 100);
+		double pcs_dem_mult = 0.0;
+		errorcode = EN_getoption(m_wds_base_pcs->ph(), EN_DEMANDMULT, &pcs_dem_mult);
+		assert(errorcode < 100);
+		m_pcs_settings.demand_multiplier(pcs_dem_mult)
+			.pressure_driven_analysis(
+				0.0,
+				data::min_pressure_fireflow_psi/PSIperFT*MperFT,
+				0.5
+			)
+			.report_resolution(r_step)
+			.resolution(h_step)
+			.horizon(horizon);
+	}
 } // Problem::load_networks
 
 void Problem::load_other_data(
@@ -3069,14 +3331,6 @@ void Problem::load_other_data(
 	if (io::key::cap_cost.exists_in(settings)) {
 		m_additional_capital_cost = settings[io::key::cap_cost.as_in(settings)];
 	}
-
-	// if (io::key::ds_fail_sols.exists_in(settings)) {
-	// 	m_ds_failed_sols = settings[io::key::ds_fail_sols.as_in(settings)];
-	// }
-
-	// if (io::key::ds_unsat_sols.exists_in(settings)) {
-	// 	m_ds_unsati_sols = settings[io::key::ds_unsat_sols.as_in(settings)];
-	// }
 
 	if (m_formulation == Formulation::twoph_f1) {
 		/*
@@ -3385,10 +3639,7 @@ auto Problem::save_inps_impl() const -> void {
 		out_file
 	);
 
-	if(
-		m_formulation == Formulation::systol_mr ||
-		m_formulation == Formulation::systol_ar
-	) {
+	if(m_wds_base_mrs) {
 		if( ! m_wds_base_mrs_filename.empty() ) {
 			orig_filename_stem = fsys::path(m_wds_base_mrs_filename).stem().string();
 		}
@@ -3411,10 +3662,7 @@ auto Problem::save_inps_impl() const -> void {
 		);
 	}
 
-	if (
-		m_formulation == Formulation::systol_fr ||
-		m_formulation == Formulation::systol_ar
-	) {
+	if (m_wds_base_ff) {
 
 		orig_filename_stem = fsys::path(m_wds_base_ff_filename).stem().string();
 
@@ -3440,6 +3688,32 @@ auto Problem::save_inps_impl() const -> void {
 			);
 
 			reset_fireflow_scenario(*m_wds_base_ff, ff_test);
+		}
+	}
+
+	if (m_wds_base_pcs) {
+		orig_filename_stem = fsys::path(m_wds_base_pcs_filename).stem().string();
+
+		for (auto&& [pipe_id, pipe] : m_wds_base_pcs->pipes()) {
+
+			out_file = fsys::current_path()/fsys::path(
+				inp_base_filename() +
+				bemeio::other::sep_beme_filenames +
+				orig_filename_stem +
+				bemeio::other::sep_beme_filenames +
+				"PCS-" + pipe_id +
+				bemeio::other::sep_beme_filenames +
+				"0" +
+				bemeio::other::ext_inp
+			);
+
+			pipe.initial_status(WDS::Pipe::Status::Closed);
+			sim::solvers::epanet::save_inp(
+				*m_wds_base_pcs,
+				m_pcs_settings,
+				out_file
+			);
+			pipe.initial_status(WDS::Pipe::Status::Open);
 		}
 	}
 }
@@ -3477,15 +3751,12 @@ auto Problem::_compute_metrics(
 		);
 	}
 
-	cms.mean_tri_eps = mean_todini_resilience_index(
+	cms.tri_eps = resilience_index_from_min_pressure(
 		*m_wds_base_eps,
 		data::min_pressure_psi*MperFT/PSIperFT
 	);
 
-	if (
-		m_formulation == Formulation::systol_mr ||
-		m_formulation == Formulation::systol_ar
-	) {
+	if (m_wds_base_mrs) {
 		const auto mrs_res = sim::solvers::epanet::solve_hydraulics(
 			*m_wds_base_mrs,
 			m_mrs_settings
@@ -3496,10 +3767,7 @@ auto Problem::_compute_metrics(
 		cms.mean_mre_mrs = mean_mre(*m_wds_base_mrs, mrs_res);
 	}
 
-	if (
-		m_formulation == Formulation::systol_fr ||
-		m_formulation == Formulation::systol_ar
-	) {
+	if (m_wds_base_ff) {
 		unsigned int ff_test_idx = 0;
 		for (const auto& ff_test : data::fireflow_test_values) {
 			// 1. Apply the additional demand;
@@ -3533,6 +3801,40 @@ auto Problem::_compute_metrics(
 		}
 	}
 
+	if (m_wds_base_pcs) {
+
+		// Allocate the space for the results.
+		auto n_pipes = m_wds_base_pcs->n_pipes();
+
+		cms.share_unsuccess_steps_pcs.reserve(n_pipes);
+		cms.total_w_demand_pcs.reserve(n_pipes);
+		cms.total_w_consumption_pcs.reserve(n_pipes);
+
+		for (auto&& [_, pipe] : m_wds_base_pcs->pipes()) {
+
+			pipe.initial_status(WDS::Pipe::Status::Closed);
+
+			const auto pcs_res = sim::solvers::epanet::solve_hydraulics(
+				*m_wds_base_pcs,
+				m_pcs_settings
+			);
+
+			cms.share_unsuccess_steps_pcs.push_back(share_unsuccessful_steps(
+				pcs_res
+			));
+
+			cms.total_w_demand_pcs.push_back(eval::metrics::total_water_demand(
+				*m_wds_base_pcs
+			).integrate_forward());
+
+			cms.total_w_consumption_pcs.push_back(eval::metrics::total_water_consumption(
+				*m_wds_base_pcs
+			).integrate_forward());
+
+			pipe.initial_status(WDS::Pipe::Status::Open);
+		}
+	}
+
 	return cms;
 }
 
@@ -3548,13 +3850,6 @@ auto Problem::_compute_fitness(
 
 	for (size_t i = 0; i < m_objectives.size(); ++i)
     	fv[i] = m_objectives[i]->compute(cms);
-
-	if (m_formulation == Formulation::systol_ar) {
-		if (fv[1] > 0.0) {
-			fv[2] = 0.0;
-			fv[3] = 0.0;
-		}
-	}
 
 	return fv;
 }
@@ -3777,12 +4072,15 @@ auto Problem::get_continuous_dvs_mask() const -> std::vector<bool> {
 
 auto Problem::water_distribution_systems() const -> std::vector<std::shared_ptr<WDS>> {
     std::vector<std::shared_ptr<WDS>> nets{m_wds_base_eps};
-	if (m_wds_base_mrs) {
+	if (m_wds_base_mrs)
 		nets.push_back(m_wds_base_mrs);
-	}
-    if (m_wds_base_ff) {
+
+    if (m_wds_base_ff)
         nets.push_back(m_wds_base_ff);
-    }
+
+	if (m_wds_base_pcs)
+		nets.push_back(m_wds_base_pcs);
+	
     return nets;
 }
 
@@ -3798,13 +4096,9 @@ auto Problem::get_nobj() const -> std::vector<double>::size_type {
 	return m_objectives.size();
 }
 
-auto Problem::get_nec() const -> std::vector<double>::size_type {
-	return 0ul;
-}
+auto Problem::get_nec() const -> std::vector<double>::size_type { return 0ul; }
 
-auto Problem::get_nic() const -> std::vector<double>::size_type {
-	return 0ul;
-}
+auto Problem::get_nic() const -> std::vector<double>::size_type { return 0ul; }
 
 //------------------------------------------------------------------------------
 // Mandatory
@@ -3909,6 +4203,21 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	// Reset, just in case.
 	j = Json{};
 
+	auto objectives = Json::array();
+
+	for (const auto& objective : prob.m_objectives) {
+		beme_throw_if(!objective, std::logic_error,
+			"Cannot serialize Anytown objective.",
+			"Objective pointer is null.");
+
+		Json entry = Json::object();
+		entry[bemeio::key::type()] = std::string(objective->type());
+		entry[bemeio::key::params()] = objective->params_to_json();
+		objectives.push_back(std::move(entry));
+	}
+
+	j[Problem::key_objectives()] = std::move(objectives);
+
 	if (prob.m_exi_pipe_options) {
 		j[io::key::exi_pipe_opts()] = *prob.m_exi_pipe_options;
 	}
@@ -3944,6 +4253,8 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	) {
 		j[io::key::mrs_inp()] = prob.m_wds_base_mrs_filename;
 	}
+	if (prob.m_wds_base_pcs)
+		j[io::key::pcs_inp()] = prob.m_wds_base_pcs_filename;
 
 	j[io::key::eps_subnets()] = Json{};
 	for (const auto& [name, sequence] : prob.m_wds_base_eps->id_sequences()) {
@@ -3962,14 +4273,6 @@ void to_json(Json& j, const bevarmejo::anytown::Problem &prob)
 	if (prob.m_additional_capital_cost != 0.0) {
 		j[io::key::cap_cost()] = prob.m_additional_capital_cost;
 	}
-
-	// if (prob.m_ds_failed_sols != 0) {
-	// 	j[io::key::ds_fail_sols()] = prob.m_ds_failed_sols;
-	// }
-
-	// if (prob.m_ds_unsati_sols != 0) {
-	// 	j[io::key::ds_unsat_sols()] = prob.m_ds_unsati_sols;
-	// }
 }
 
 void profiling_to_json(Json& j, const Problem &prob) {

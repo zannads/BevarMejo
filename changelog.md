@@ -1,5 +1,36 @@
 # Changelog
 
+## BèvarMéjo: Data and Software [`v26.12.4`](DOILINK)
+
+**Dependency** | Version |
+--- | ---
+| Compatible from             | `v26.12.2`        |
+`pagmo`| `2.20.0`
+`EPANET` | `2.3.5` (`beme-v26.02.19`)
+
+**Release Date:** 29 December 2026
+
+Anytown requires an explicit objective configuration and problem formulations don't influence objectives anymore.
+Also, can finally use NSGA-III.
+
+### What's New
+
+- **bemelib**
+  - Serialise and deserialise `pagmo::nsga3`
+
+### What's Changed
+
+- **bemelib**
+  - Anytown configurations must provide a non-empty `objectives` array with at least one objective requiring EPS.
+  Entries accept a type string or an object with `type` and `parameters`.
+  - Fix UB in `mechanical_reliability_estimator`
+  - Pipe closure scenarios and objective
+  - `time_reduction` operator for Todini Resilience Index objectives
+- **pybeme**
+  - Old experiments are reproduced by the migration file adding the explicit objective configuration at this version.
+
+---
+
 ## BèvarMéjo: Data and Software [`v26.12.3`](DOILINK)
 
 **Dependency** | Version |

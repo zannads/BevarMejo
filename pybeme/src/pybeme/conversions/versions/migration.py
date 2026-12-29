@@ -20,7 +20,7 @@ class MigrationModule(Protocol):
     def VERSION(self) -> Version: ...
 
     @property
-    def RESULTS_CHANGE(self) -> bool: ...
+    def RESULTS_CHANGE(self) -> bool | Callable[["Simulator"], bool]: ...
 
     @property
     def WARNING_MESSAGE(self) -> str | None: ...
@@ -38,7 +38,7 @@ class Migration:
     version: Version
     upgrade_fn: MigrationFn
     downgrade_fn: MigrationFn | None
-    results_change: bool
+    results_change: bool | Callable[["Simulator"], bool]
     warning_message: str | None = None
 
     @classmethod
@@ -75,7 +75,11 @@ class Migration:
         self._finish(simr, self.previous_bc, silence=silence, keep_fv=keep_fv)
 
     def _finish(self, simr: Simulator, version: Version, *, silence: bool, keep_fv: bool) -> None:
-        if self.results_change:
+        results_change = (
+            self.results_change(simr)
+            if callable(self.results_change) else self.results_change
+        )
+        if results_change:
             if not silence:
                 warnings.warn(
                     self.warning_message or f"Results may change across version {self.version}.",

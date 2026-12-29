@@ -168,7 +168,7 @@ class Simulator:
         os.makedirs(directory, exist_ok=True)
         
         # Run the simulator with the saveinp flag
-        self.run("--saveinp")
+        self.run(cli_flags="--saveinp")
 
         # List the inp files with the id in the name
         inp_files = [f for f in os.listdir() if f.startswith(f"{self.data['id']}") and f.endswith(".inp")]
