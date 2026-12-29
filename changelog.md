@@ -8,34 +8,26 @@
 `pagmo`| `2.20.0`
 `EPANET` | `2.3.5` (`beme-v26.02.19`)
 
-**Release Date:** ?? December 2026
+**Release Date:** 29 December 2026
 
 Anytown requires an explicit objective configuration and problem formulations don't influence objectives anymore.
+Also, can finally use NSGA-III.
 
 ### What's New
 
-- **repository**
-  - feat 1
-  - feat 2
 - **bemelib**
-  - feat 1
-  - feat 2
-- **pybeme**
-  - feat 1
-  - feat 2
+  - Serialise and deserialise `pagmo::nsga3`
 
 ### What's Changed
 
-- **repository**
-  - change 1
-  - change 2
 - **bemelib**
   - Anytown configurations must provide a non-empty `objectives` array with at least one objective requiring EPS.
   Entries accept a type string or an object with `type` and `parameters`.
-  Old experiments are reproduce by the migration file adding the explicit objective configuration at this version.
+  - Fix UB in `mechanical_reliability_estimator`
+  - Pipe closure scenarios and objective
+  - `time_reduction` operator for Todini Resilience Index objectives
 - **pybeme**
-  - change 1
-  - change 2
+  - Old experiments are reproduced by the migration file adding the explicit objective configuration at this version.
 
 ---
 
